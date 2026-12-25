@@ -1,11 +1,11 @@
 // ============================================================ the look: light, fog, sky, ink lines
-const W = { x: -270, z: -480, size: 640 };                       // the mapped square of ground
-const HN = 256, HC = W.size / HN;                                // height grid
+const W = { x: -460, z: -650, w: 1120, h: 800 };                 // the mapped rectangle of ground
+const HC = 2.5, HX = W.w / HC, HZ = W.h / HC;                    // height grid
 const sunset = new THREE.Vector3(-.83, .02, .56).normalize();    // where the afterglow sits (south-west)
 const moonDir = new THREE.Vector3(.5, .52, -.62).normalize();
 const col = c => ({ value: new THREE.Color(c) });
 const U = {
-  uTime: { value: 0 }, uTex: { value: makeTexArray() }, uLM: { value: null }, uLMr: { value: new THREE.Vector3(W.x, W.z, 1 / W.size) },
+  uTime: { value: 0 }, uTex: { value: makeTexArray() }, uLM: { value: null }, uLMr: { value: new THREE.Vector4(W.x, W.z, 1 / W.w, 1 / W.h) },
   uGH: { value: null }, uInside: { value: 0 }, uLocal: { value: 1.35 }, uFogD: { value: 330 }, uFogK: { value: 1 },
   uSunset: { value: sunset }, uMoon: { value: moonDir }, uAurora: { value: 0 },
   uTop: col('#1c2160'), uMid: col('#4a4aa6'), uLow: col('#9a78c4'), uGlow: col('#ffa56e'), uSnow: col('#eef2ff'), uMask: { value: null }
@@ -39,15 +39,15 @@ function dress(mat, kind) {      // adds our lamplight, snow, texture array and 
         w4=instanceMatrix*w4; wn=mat3(instanceMatrix)*wn;
       #endif
       w4=modelMatrix*w4; vWP=w4.xyz; vWN=normalize(mat3(modelMatrix)*wn); vTuv=uv;
-      vGH=uInside>.5?0.:texture2D(uGH,((w4.xz-vec2(${W.x}.,${W.z}.))/${HC.toFixed(3)}+.5)/${HN + 1}.).r;
+      vGH=uInside>.5?0.:texture2D(uGH,((w4.xz-vec2(${W.x}.,${W.z}.))/${HC.toFixed(3)}+.5)/vec2(${HX + 1}.,${HZ + 1}.)).r;
       ${sign ? 'vEm=aEm;' : land || far ? '' : 'vM=aMat;'}`);
     let f = sh.fragmentShader.replace('#include <common>', `#include <common>
       precision highp sampler2DArray;
       varying vec3 vWP; varying vec3 vWN; varying float vGH; varying vec2 vTuv; ${sign ? 'varying float vEm;' : land || far ? '' : 'varying vec4 vM;'}
-      uniform sampler2DArray uTex; uniform sampler2D uLM,uMask; uniform vec3 uLMr,uSnow,uMoon; uniform float uTime,uInside,uLocal,uFogD,uFogK;
+      uniform sampler2DArray uTex; uniform sampler2D uLM,uMask; uniform vec4 uLMr; uniform vec3 uSnow,uMoon; uniform float uTime,uInside,uLocal,uFogD,uFogK;
       ${GLSL_NOISE}${GLSL_SKY}`);
     if (land) f = f.replace('#include <color_fragment>', `
-      vec4 mk=texture2D(uMask,(vWP.xz-vec2(${W.x}.,${W.z}.))/${W.size}.);
+      vec4 mk=texture2D(uMask,(vWP.xz-vec2(${W.x}.,${W.z}.))/vec2(${W.w}.,${W.h}.));
       float n1=vn(vWP.xz*.85),n2=vn(vWP.xz*3.6),n3=vn(vWP.xz*.16);
       float nd=length(vWP-cameraPosition);
       float road=smoothstep(.40,.56,mk.r+(n1-.5)*.2+(n2-.5)*.16);
@@ -71,7 +71,7 @@ function dress(mat, kind) {      // adds our lamplight, snow, texture array and 
       float dr=(1.-smoothstep(.02,.34,vWP.y-vGH+(nz-.5)*.42))*(1.-uInside);
       diffuseColor.rgb=mix(diffuseColor.rgb,uSnow,max(top,dr*.92)*sk);`);
     f = f.replace('#include <opaque_fragment>', `
-      vec3 lm=texture2D(uLM,(vWP.xz+vWN.xz*1.9-uLMr.xy)*uLMr.z).rgb; float hh=max(0.,vWP.y-vGH);
+      vec3 lm=texture2D(uLM,(vWP.xz+vWN.xz*1.9-uLMr.xy)*uLMr.zw).rgb; float hh=max(0.,vWP.y-vGH);
       lm*=exp(-hh*hh/62.)*uLocal*(vWN.y<-.5?.5:1.);
       outgoingLight+=diffuseColor.rgb*lm;
       ${sign ? 'outgoingLight+=diffuseColor.rgb*vEm;' : land || far ? '' : `float em=vM.y/64.; if(vM.w>.5) em*=.55+.45*sin(uTime*(1.5+vM.w*.011)+vM.w*1.7); outgoingLight+=diffuseColor.rgb*em;`}

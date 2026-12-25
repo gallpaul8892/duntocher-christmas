@@ -53,8 +53,13 @@ function lin(c) {
 const L = { plain: 0, brick: 1, stone: 2, slate: 3, harl: 4, wood: 5, block: 6, knit: 7 };
 const TILE = [4, 2.4, 3.2, 2.4, 3, 2, 2.4, .5];
 
+class Grow {                                                     // a typed array that grows as you push
+  constructor(T) { this.T = T; this.a = new T(256); this.length = 0; }
+  push(...v) { const n = this.length + v.length; if (n > this.a.length) { const b = new this.T(Math.max(n, this.a.length * 2)); b.set(this.a); this.a = b; } for (let i = 0; i < v.length; i++) this.a[this.length + i] = v[i]; this.length = n; }
+  done() { return this.a.slice(0, this.length); }
+}
 class Geo {
-  constructor() { this.P = []; this.N = []; this.K = []; this.T = []; this.M = []; this.I = []; this.st = []; this.t = [0, 0, 0, 1, 0]; }
+  constructor() { this.P = new Grow(Float32Array); this.N = new Grow(Int8Array); this.K = new Grow(Uint8Array); this.T = new Grow(Float32Array); this.M = new Grow(Uint8Array); this.I = new Grow(Uint32Array); this.st = []; this.t = [0, 0, 0, 1, 0]; }
   push(x, y, z, r = 0) {
     const t = this.t, c = Math.cos(r), s = Math.sin(r); this.st.push(t);
     this.t = [t[0] + x * t[3] + z * t[4], t[1] + y, t[2] - x * t[4] + z * t[3], t[3] * c - t[4] * s, t[4] * c + t[3] * s];
@@ -133,12 +138,12 @@ class Geo {
   }
   build() {
     const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(this.P), 3));
-    g.setAttribute('normal', new THREE.BufferAttribute(new Int8Array(this.N), 4, true));
-    g.setAttribute('color', new THREE.BufferAttribute(new Uint8Array(this.K), 4, true));
-    g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(this.T), 2));
-    g.setAttribute('aMat', new THREE.BufferAttribute(new Uint8Array(this.M), 4, false));
-    g.setIndex(this.P.length / 3 > 65535 ? new THREE.BufferAttribute(new Uint32Array(this.I), 1) : new THREE.BufferAttribute(new Uint16Array(this.I), 1));
+    g.setAttribute('position', new THREE.BufferAttribute(this.P.done(), 3));
+    g.setAttribute('normal', new THREE.BufferAttribute(this.N.done(), 4, true));
+    g.setAttribute('color', new THREE.BufferAttribute(this.K.done(), 4, true));
+    g.setAttribute('uv', new THREE.BufferAttribute(this.T.done(), 2));
+    g.setAttribute('aMat', new THREE.BufferAttribute(this.M.done(), 4, false));
+    g.setIndex(this.P.length / 3 > 65535 ? new THREE.BufferAttribute(this.I.done(), 1) : new THREE.BufferAttribute(new Uint16Array(this.I.done()), 1));
     g.computeBoundingSphere(); return g;
   }
 }
@@ -178,14 +183,14 @@ function makeTexArray() {
 }
 
 // Signs, posters and stained glass share one atlas.
-const atlas = document.createElement('canvas'); atlas.width = atlas.height = 2048;
-const ag = atlas.getContext('2d'); ag.fillStyle = '#888'; ag.fillRect(0, 0, 2048, 2048);
+const AH = 3072, atlas = document.createElement('canvas'); atlas.width = 2048; atlas.height = AH;
+const ag = atlas.getContext('2d'); ag.fillStyle = '#888'; ag.fillRect(0, 0, 2048, AH);
 let ax = 0, ay = 0, arow = 0;
 function cell(w, h, draw) {
   if (ax + w + 4 > 2048) { ax = 0; ay += arow + 4; arow = 0; }
-  if (ay + h > 2048) console.warn('sign atlas full');
+  if (ay + h > AH) console.warn('sign atlas full');
   ag.save(); ag.beginPath(); ag.rect(ax, ay, w, h); ag.clip(); ag.translate(ax, ay); draw(ag, w, h); ag.restore();
-  const uv = [(ax + 1) / 2048, 1 - (ay + h - 1) / 2048, (ax + w - 1) / 2048, 1 - (ay + 1) / 2048];
+  const uv = [(ax + 1) / 2048, 1 - (ay + h - 1) / AH, (ax + w - 1) / 2048, 1 - (ay + 1) / AH];
   ax += w + 4; arow = Math.max(arow, h); return uv;
 }
 const fit = (g, text, x, y, maxW, size, font, w = 800) => { g.font = `${w} ${size}px ${font}`; const m = g.measureText(text).width; if (m > maxW) g.font = `${w} ${size * maxW / m}px ${font}`; g.fillText(text, x, y); };
