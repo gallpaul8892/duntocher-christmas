@@ -7,6 +7,7 @@ bar(.54, 'Lighting the windows…'); await tick();
   for (const r of ROADS) { const k = plan[r.n]; if (!k) continue; for (const side of [1, -1]) { let s = 12; while (s < r.path.len - 9) { const t = pick(k); s += plot(r, s, side, t) ? step[t] : 4; } } }
   for (const side of [1, -1]) { let s = 14; while (s < MAIN.len - 10) { const q = MAIN.at(s); const t = q.x < -110 ? pick(['tenement', 'terrace']) : q.x > 130 ? pick(['tenement', 'terrace', 'semi']) : 'tenement'; s += plot(ROADS[0], s, side, t) ? step[t] : 4; } }
 }
+await buildEast();
 bar(.62, 'Hanging the lights on Dumbarton Road…'); await tick();
 { // street lamps
   const put = [];
@@ -14,7 +15,7 @@ bar(.62, 'Hanging the lights on Dumbarton Road…'); await tick();
     const gap = r.main ? 25 : r.big || r.ring ? 27 : 34; let side = 1, m = 0;
     for (let s = r.main ? 8 : 16; s < r.path.len - 5; s += gap) {
       side = -side; const q = r.path.at(s), o = r.w / 2 + 1.15; let ok = false, x, z;
-      for (const sd of [side, -side]) { x = q.x - q.dz * sd * o; z = q.z + q.dx * sd * o; if (roadGap(x, z, r) > 1.2 && put.every(p => Math.hypot(p[0] - x, p[1] - z) > 13) && !near(x, z).some(c => inBox(c, x, z, .5)) && x > W.x + 6 && x < W.x + W.w - 6 && z < 146) { ok = sd; break; } }
+      for (const sd of [side, -side]) { x = q.x - q.dz * sd * o; z = q.z + q.dx * sd * o; if (roadGap(x, z, r) > 1.2 && put.every(p => Math.hypot(p[0] - x, p[1] - z) > 13) && !near(x, z).some(c => inBox(c, x, z, .5)) && x > W.x + 6 && x < W.x + W.w - 6 && z > W.z + 6 && z < 146) { ok = sd; break; } }
       if (!ok) continue; put.push([x, z]); lampPost(tile(x, z), x, z, Math.atan2(q.dz * ok, -q.dx * ok), { h: r.w > 7.2 ? 6.6 : 5.4, motif: r.main ? ++m : 0 });
     }
   }
@@ -27,7 +28,7 @@ bar(.62, 'Hanging the lights on Dumbarton Road…'); await tick();
     glow(q.x, q.z, 10, i % 2 ? '#ff9a7a' : '#ffd58a', .32);
   }
   // street name plates
-  for (const r of ROADS) { if (r.ring) continue; const s = r.main ? MAIN.near(-6, 6).s : Math.min(9, r.path.len / 3), q = r.path.at(s), x = q.x - q.dz * (r.w / 2 + 1.7), z = q.z + q.dx * (r.w / 2 + 1.7), g = tile(x, z); g.push(x, H(x, z), z, Math.atan2(q.dz, -q.dx)); for (const e of [-.8, .8]) g.box(e, -.3, 0, .07, 1.2, .07, '#26233f', { sn: 0 }); g.box(0, .55, 0, 2, .42, .06, '#f6f7ff', { sn: 0 }); signs.add(g, 0, .76, .04, 1.95, .38, label(236, 46, '#f6f7ff', '#1c1a30', [r.n], { size: .66, span: 1, dy: 2, edge: '#1c1a30', ew: 3 }), .3); g.pop(); }
+  const plated = new Set(); for (const r of ROADS) { if (r.ring || !r.n || (r.e && plated.has(r.n))) continue; plated.add(r.n); const s = r.main ? MAIN.near(-6, 6).s : Math.min(9, r.path.len / 3), q = r.path.at(s), x = q.x - q.dz * (r.w / 2 + 1.7), z = q.z + q.dx * (r.w / 2 + 1.7), g = tile(x, z); g.push(x, H(x, z), z, Math.atan2(q.dz, -q.dx)); for (const e of [-.8, .8]) g.box(e, -.3, 0, .07, 1.2, .07, '#26233f', { sn: 0 }); g.box(0, .55, 0, 2, .42, .06, '#f6f7ff', { sn: 0 }); signs.add(g, 0, .76, .04, 1.95, .38, label(236, 46, '#f6f7ff', '#1c1a30', [r.n], { size: .66, span: 1, dy: 2, edge: '#1c1a30', ew: 3 }), .3); g.pop(); }
 }
 const telSign = label(200, 48, '#f6f7ff', '#1c1a30', ['Telephone'], { size: .72, span: 1, dy: 2 });
 { // stone parapets where roads cross the burn, and a lit tree in the middle of Hardgate Roundabout
@@ -45,13 +46,14 @@ const treeLod = [], woods = [];
 // ============================================================ trees and bushes (instanced, grouped by area)
 bar(.7, 'Shaking snow onto the trees…'); await tick();
 {
-  const r = rng(404), ok = (x, z, q) => x > W.x + 4 && x < W.x + W.w - 4 && z > W.z + 4 && z < W.z + W.h - 4 && free(x, z, q) && roadGap(x, z) > q + 1.6 && !near(x, z).some(c => inBox(c, x, z, q)) && !FOOT.some(f => f.near(x, z, 3.2)) && !(BURN.near(x, z, 3.6)) && PADS.every(p => rect(p, x, z) > .5);
+  const r = rng(404), ok = (x, z, q) => x > W.x + 4 && x < W.x + W.w - 4 && z > W.z + 4 && z < W.z + W.h - 4 && free(x, z, q) && roadGap(x, z) > q + 1.6 && !near(x, z).some(c => inBox(c, x, z, q)) && !FOOT.some(f => f.near(x, z, 3.2)) && !BURNS.some(B => B.near(x, z, 3.6)) && PADS.every(p => rect(p, x, z) > .5);
   const scatter = (n, x0, x1, z0, z1, k, s0, s1, q = 2, test) => { for (let i = 0; i < n; i++) { const x = lerp(x0, x1, r()), z = lerp(z0, z1, r()); if (test && !test(x, z)) continue; if (ok(x, z, q)) { trees.push({ k: Array.isArray(k) ? pick(k, r) : k, x, z, s: lerp(s0, s1, r()) }); taken.push([x, z, q]); } } };
-  for (let s = 20; s < BURN.len - 10; s += 5) for (const sd of [-1, 1]) { const q = BURN.at(s), o = 7 + r() * 7, x = q.x - q.dz * sd * o, z = q.z + q.dx * sd * o; if (ok(x, z, 2)) { trees.push({ k: r() < .7 ? 'bare' : r() < .5 ? 'pine' : 'bush', x, z, s: .8 + r() * .6 }); taken.push([x, z, 2]); } }
+  for (const B of BURNS) for (let s = 20; s < B.len - 10; s += B === BURN ? 5 : 7) for (const sd of [-1, 1]) { const q = B.at(s), o = 7 + r() * 7, x = q.x - q.dz * sd * o, z = q.z + q.dx * sd * o; if (ok(x, z, 2)) { trees.push({ k: r() < .7 ? 'bare' : r() < .5 ? 'pine' : 'bush', x, z, s: .8 + r() * .6 }); taken.push([x, z, 2]); } }
   scatter(120, 262, 362, -72, 80, ['pine', 'bare', 'pine'], .7, 1.4, 3, (x, z) => Math.hypot(x - 318, z - 6) > 24 && Math.hypot(x - 286, z + 40) > 11);
   scatter(230, -456, 656, -646, -592, ['pine', 'pine', 'bare'], .9, 1.6, 2.6); scatter(120, -456, -290, -592, -290, ['pine', 'pine', 'bare'], .8, 1.4, 2.8); scatter(110, -60, 330, -592, -455, ['bare', 'pine', 'bare'], .8, 1.3, 3);
-  scatter(26, 40, 262, -206, -176, ['bare', 'pine', 'bush'], .6, 1.1, 2.4); scatter(40, 126, 205, -66, 110, ['bare', 'bush'], .7, 1.2, 3); scatter(120, -456, 656, 112, 146, ['pine', 'bare'], .8, 1.4, 3); scatter(60, 235, 420, -340, -190, ['bare', 'bush'], .6, 1.1, 2.6);
-  scatter(150, 505, 656, -560, -120, ['bare', 'pine', 'bare'], .8, 1.4, 3, (x, z) => x > 545 - (z + 120) * -.09); scatter(60, 380, 560, -60, 110, ['bare', 'pine'], .7, 1.3, 3); scatter(60, -456, -290, 40, 112, ['bare', 'pine'], .7, 1.3, 3);
+  scatter(26, 40, 262, -206, -176, ['bare', 'pine', 'bush'], .6, 1.1, 2.4); scatter(40, 126, 205, -66, 110, ['bare', 'bush'], .7, 1.2, 3); scatter(210, -456, 1536, 120, 146, ['pine', 'bare'], .8, 1.4, 3); scatter(60, 235, 420, -340, -190, ['bare', 'bush'], .6, 1.1, 2.6);
+  scatter(110, 500, 640, -640, -150, ['bare', 'pine', 'bare'], .8, 1.4, 3, (x, z) => x > 545 - (z + 120) * -.09);
+  scatter(260, -456, 1536, -726, -690, ['pine', 'pine', 'bare'], .9, 1.6, 2.6); scatter(120, 640, 1160, -690, -600, ['bare', 'pine', 'pine'], .8, 1.4, 3.2, (x, z) => Math.hypot(x - 905, z + 668) > 14); scatter(90, 1310, 1536, -700, -480, ['pine', 'bare'], .8, 1.5, 3.4); scatter(120, 1180, 1420, -240, -60, ['bare', 'pine', 'bare'], .8, 1.4, 4); scatter(60, 830, 1180, -190, -85, ['bare', 'bush'], .8, 1.3, 3.4); scatter(120, 760, 1536, -30, 118, ['pine', 'pine', 'bare'], .8, 1.5, 5, (x, z) => noise(x / 42 + 7, z / 42) > .56); scatter(70, 1450, 1536, -480, 110, ['pine', 'bare'], .8, 1.4, 4); scatter(40, 690, 860, -230, -100, ['bare', 'bush'], .7, 1.2, 3); scatter(60, 380, 560, -60, 110, ['bare', 'pine'], .7, 1.3, 3); scatter(60, -456, -290, 40, 112, ['bare', 'pine'], .7, 1.3, 3);
   for (const [hx, hz] of homes) for (let i = 0; i < 3; i++) { const a = r() * TAU, d = 9 + r() * 5, x = hx + Math.sin(a) * d, z = hz + Math.cos(a) * d; if (r() < .62 && ok(x, z, 1.1)) { trees.push({ k: r() < .55 ? 'bush' : r() < .55 ? 'pine' : 'bare', x, z, s: .42 + r() * .34 }); taken.push([x, z, 1.1]); } }
 
   const mk = { pine: [], bare: [], bush: [], low: [] };
@@ -71,10 +73,10 @@ const fineMeshes = [];                                            // [mesh, x, z
 const shells = [];                                                // [mesh, x, z, radius]
 for (const g of tiles.values()) { const m = new THREE.Mesh(g.build(), M.solid); { const b = m.geometry.boundingSphere; shells.push([m, b.center.x, b.center.z, b.radius]); } m.castShadow = m.receiveShadow = true; m.matrixAutoUpdate = false; outdoors.add(m); if (g.det) { const d = new THREE.Mesh(g.det.build(), M.solid), b = d.geometry.boundingSphere; d.receiveShadow = true; d.matrixAutoUpdate = false; outdoors.add(d); fineMeshes.push([d, b.center.x, b.center.z, b.radius]); } }
 tiles.clear(); fineMeshes.push(...treeLod);
-function lod(x, z) { const far = Q.tier === 'high' ? 125 : 80; for (const f of fineMeshes) { const on = Math.hypot(f[1] - x, f[2] - z) - f[3] < far; f[0].visible = on; if (f[4]) f[4].visible = !on; } const high = Q.tier === 'high', out = high ? 480 : 300, wood = high ? 330 : 190; for (const w of woods) if (Math.hypot(w[2] - x, w[3] - z) - w[4] > wood) { w[0].visible = false; if (w[1]) w[1].visible = false; } else if (!w[1]) w[0].visible = true; for (const f of shells) f[0].visible = Math.hypot(f[1] - x, f[2] - z) - f[3] < out; }
-{ const t = new THREE.CanvasTexture(mask); t.flipY = false; t.colorSpace = THREE.NoColorSpace; t.anisotropy = 4; U.uMask.value = t; const l = new THREE.CanvasTexture(lmC); l.flipY = false; l.colorSpace = THREE.SRGBColorSpace; U.uLM.value = l; }
-{ // the burn: dark water with ice along both banks
-  const P = [], T = [], I = []; for (let i = 0; i <= 340; i++) { const s = i / 340 * BURN.len, q = BURN.at(s); for (const k of [-1, 1]) { P.push(q.x - q.dz * k * 4.4, bedAt(s) + .55, q.z + q.dx * k * 4.4); T.push(k, s); } if (i) { const a = i * 2 - 2; I.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } }
+function lod(x, z) { const far = Q.tier === 'high' ? 125 : 80; for (const f of fineMeshes) { const on = Math.hypot(f[1] - x, f[2] - z) - f[3] < far; f[0].visible = on; if (f[4]) f[4].visible = !on; } const high = Q.tier === 'high', out = high ? 415 : 270, wood = high ? 280 : 165; for (const w of woods) if (Math.hypot(w[2] - x, w[3] - z) - w[4] > wood) { w[0].visible = false; if (w[1]) w[1].visible = false; } else if (!w[1]) w[0].visible = true; for (const f of shells) f[0].visible = Math.hypot(f[1] - x, f[2] - z) - f[3] < out; }
+{ const t = new THREE.CanvasTexture(mask); t.flipY = false; t.colorSpace = THREE.NoColorSpace; t.anisotropy = 4; U.uMask.value = t; t.onUpdate = () => { mask.width = mask.height = 1; }; const l = new THREE.CanvasTexture(lmC); l.onUpdate = () => { lmC.width = lmC.height = 1; }; l.flipY = false; l.colorSpace = THREE.SRGBColorSpace; U.uLM.value = l; }
+{ // the burns: dark water with ice along both banks
+  const P = [], T = [], I = []; for (const B of BURNS) { const n = Math.round(B.len / 3.5), v0 = P.length / 3, wd = B === BURN || B.len > 500 ? 4.4 : 3.4; for (let i = 0; i <= n; i++) { const s = i / n * B.len, q = B.at(s); for (const k of [-1, 1]) { P.push(q.x - q.dz * k * wd, bedAt(s, B) + .55, q.z + q.dx * k * wd); T.push(k, s + v0); } if (i) { const a = v0 + i * 2 - 2; I.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } } }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(T, 2)); g.setIndex(I);
   const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: U, vertexShader: `varying vec2 v; varying vec3 w; void main(){v=uv; w=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
     fragmentShader: `varying vec2 v; varying vec3 w; uniform float uTime,uFogD; uniform sampler2D uLM; uniform vec4 uLMr; ${GLSL_NOISE}${GLSL_SKY} void main(){ float n=vn(vec2(v.x*3.,v.y*.55+uTime*.9)),n2=vn(vec2(v.x*7.,v.y*1.6+uTime*1.7)); vec3 c=mix(vec3(.05,.08,.22),vec3(.16,.22,.50),n); c+=vec3(.55,.62,.95)*smoothstep(.66,.74,n*.6+n2*.4); float ice=smoothstep(.52,.62,abs(v.x)+(vn(vec2(v.x*2.,v.y*.8))-.5)*.5); c=mix(c,vec3(.55,.66,.95),ice); c+=c*texture2D(uLM,(w.xz-uLMr.xy)*uLMr.zw).rgb*1.5; vec3 d=w-cameraPosition; float f=length(d); d/=f; c=mix(c,skyCol(vec3(d.x,.015,d.z)),.86*(1.-exp(-pow(f/uFogD,1.4)))); gl_FragColor=vec4(c,1.); }` })); outdoors.add(m);

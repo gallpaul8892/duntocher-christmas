@@ -3,20 +3,17 @@
 // x runs east, z runs south, and (0,0) is where Chapel Road meets Dumbarton Road.
 bar(.12, 'Laying out the streets…'); await tick();
 const ROADS = [
-  { n: 'Dumbarton Road', w: 8, main: 1, p: [[-282.8, 83.6], [-275.5, 57.4], [-249.7, 56.6], [-218.2, 53.4], [-172.4, 47.5], [-123.5, 38.9], [-81.8, 30.4], [-69.1, 27.4], [-41.9, 19.4], [13.2, -0.4], [28.8, -7.9], [61.7, -25.4], [116.7, -60], [167.2, -85], [198.4, -96.5], [224.7, -103.7], [310.2, -124.1], [329.3, -127.3], [342.7, -127.7], [352.9, -126.8], [417.3, -108.6], [464.7, -96.7], [521, -87.4], [582.4, -67.5]] },
+  { n: 'Dumbarton Road', w: 8, main: 1, p: [[-282.8, 83.6], [-275.5, 57.4], [-249.7, 56.6], [-218.2, 53.4], [-172.4, 47.5], [-123.5, 38.9], [-81.8, 30.4], [-69.1, 27.4], [-41.9, 19.4], [13.2, -0.4], [28.8, -7.9], [61.7, -25.4], [116.7, -60], [167.2, -85], [198.4, -96.5], [224.7, -103.7], [310.2, -124.1], [329.3, -127.3], [342.7, -127.7], [352.9, -126.8], [417.3, -108.6], [464.7, -96.7], [521, -87.4], [580.200, -66]] },
   { n: 'Breval Crescent', w: 6.4, p: [[-4, -275.5], [45.7, -276.5], [76.7, -281.9], [103.2, -295.6], [126, -314.2], [141.1, -329.7], [183.5, -356.1], [283.1, -412.9], [303.1, -422.4], [322.2, -429.4], [337.8, -434], [365.2, -440.7], [387.9, -442.2]] },
   { n: 'Farm Road', w: 6.2, p: [[-11, -129.3], [-10.3, -211.2], [-6.3, -237.7], [-4, -275.5], [-5.7, -301.7], [-8.8, -331.5], [-12, -341.4], [-45.4, -402.8], [-55.9, -438.8], [-74.7, -510.7], [-92, -511]] },
   { n: 'Beeches Road', w: 6.4, p: [[-472.6, -157.3], [-451.5, -160.2], [-421.3, -162.6], [-346.6, -161], [-262.5, -151.1], [-201.3, -147.6], [-139.3, -141.2], [-70.7, -135.3], [-35.5, -134.5], [-11, -129.3], [67, -109.9], [79.2, -104.3], [89.5, -97.3], [97, -89.3], [104.3, -80], [116.7, -60]] },
-  { n: 'Cochno Road', w: 7, p: [[521, -87.4], [535.4, -122.6], [537.6, -130.7], [537.3, -139], [517.1, -204.1], [471.3, -371.8], [464.2, -399.7], [429.2, -557.4], [426.2, -566.7], [414.8, -587.6], [401.6, -615.8], [397.8, -628.6], [395.7, -645.8]] },
+  { n: 'Cochno Road', w: 7, p: [[521, -87.4], [535.4, -122.6], [537.6, -130.7], [537.3, -139], [517.1, -204.1], [471.3, -371.8], [464.2, -399.7], [429.2, -557.4], [426.2, -566.7], [414.8, -587.6], [401.6, -615.8], [397.8, -628.6], [395.7, -645.8], ...EAST.cochno] },
   { n: 'Chapel Road', w: 6, p: [[-46.7, -135.2], [1.3, 4.1]] },
   { n: 'Roman Road', w: 5.8, p: [[198.4, -96.5], [218.5, -51.1], [218.8, -44.8], [210.8, -13.7], [209.3, -2.5], [209.8, 2.2], [212.9, 12.8], [218.6, 24.4], [228, 38.2], [231.1, 46.9], [231.6, 51.8], [232, 115.1]] },
   { n: 'Craigielea Road', w: 6, p: [[-5.7, -301.7], [-62.9, -294.8], [-131, -290.2], [-150.6, -282.4], [-159.6, -275.7], [-182.1, -250], [-193.2, -241.1], [-205, -234.3], [-215.5, -229.8], [-228.3, -226], [-280.7, -225.2], [-295.4, -226.5], [-386.3, -240], [-423.8, -236.5], [-449.5, -219.3], [-465.7, -194.5]] },
   { n: 'Duntiglennan Road', w: 5.4, p: [[27.7, -120], [25.3, -107.8], [57.2, -34.3], [61.7, -25.4]] },
   { n: 'Great Western Road', w: 13, big: 1, p: [[-600, -5.1], [-542.4, -0.3], [-489.1, 9.9], [-435.9, 22.6], [-395.9, 33.7], [-364.9, 44], [-329.4, 59], [-289.5, 80.4], [-254, 103.4], [-169.7, 172.3]] },
-  { n: 'Hardgate Roundabout', w: 8, ring: 1, p: [[599.4, -82.5], [606.7, -80.8], [612.7, -76.1], [615.9, -69.3], [615.9, -61.7], [612.7, -54.9], [606.7, -50.2], [599.4, -48.5], [592, -50.2], [586.1, -54.9], [582.8, -61.7], [582.8, -69.3], [586.1, -76.1], [592, -80.8], [599.4, -82.5]] },
-  { n: 'Faifley Road', w: 7.4, p: [[599.9, -83.4], [603.3, -118.7], [610, -157.9], [619, -191.5], [631.3, -222.3], [638.6, -253.1], [639.1, -275.5], [630.2, -300.7], [603.3, -367.9], [592.3, -412], [605.2, -432.8], [632.1, -442.3], [703.2, -432.8]] },
-  { n: 'Kilbowie Road', w: 8, p: [[599.4, -48.2], [601, -6.7], [605.5, 31.4], [610, 122.1]] },
-  { n: 'Glasgow Road', w: 8, p: [[617.8, -60.5], [681.7, -50.4], [792, -45.4]] },
+  ...EAST.main,
   { n: 'Glenhead Crescent', w: 5.4, p: [[183.5, -356.1], [160.1, -395.1], [119, -371.6], [63.7, -330.5], [44.6, -328.4], [40, -336.8], [27.3, -376.2], [4.6, -416], [-5.1, -449.1]] },
   { n: 'Mirren Drive', w: 5.4, p: [[-45.4, -402.8], [-67.2, -396.4], [-88.4, -394.2], [-146, -395], [-216.2, -390.4], [-223.2, -388.1], [-232.9, -380.6], [-235.1, -364.9], [-228.8, -345.9], [-220.6, -334.8], [-199.1, -330.5], [-152.5, -337.2], [-105.6, -335.3], [-83.1, -342.5]] },
   { n: 'Mirren Drive', w: 5.4, p: [[-88.4, -394.2], [-87.7, -372.9], [-82.8, -355.3], [-83.1, -342.5], [-58.8, -339]] },
@@ -49,7 +46,8 @@ const ROADS = [
   { n: 'Carleith Terrace', w: 5.4, p: [[-362.3, -79.5], [-378, -57.1], [-397.6, -33.6]] },
   { n: 'Beeches Avenue', w: 5.4, p: [[-393.7, -140.6], [-268.8, -142.2], [-261.5, -149.5]] },
   { n: 'Cunningham Drive', w: 5.4, p: [[-290.6, -23.5], [-304.1, -1.1], [-313.6, 26.9]] },
-  { n: 'Dunn Street', w: 5.4, p: [[-204.4, -118.2], [-180.9, -98], [-142.8, -94.6], [-122.1, -93.5]] }
+  { n: 'Dunn Street', w: 5.4, p: [[-204.4, -118.2], [-180.9, -98], [-142.8, -94.6], [-122.1, -93.5]] },
+  ...EAST.roads
 ];
 function curve(pts, step = 5) {                                   // smooth line through the surveyed points (centripetal, so it never bulges off the road)
   const o = [], n = pts.length, mir = (a, b) => [2 * a[0] - b[0], 2 * a[1] - b[1]], g = i => i < 0 ? mir(pts[0], pts[1]) : i >= n ? mir(pts[n - 1], pts[n - 2]) : pts[i];
@@ -81,29 +79,42 @@ class Path {
   }
 }
 for (const r of ROADS) r.path = new Path(r.p);
+const RC = 40, rcells = new Map(), NONE = []; for (const r of ROADS) { const seen = new Set(); for (const q of r.path.p) for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const k = (Math.floor(q[0] / RC) + a) * 1009 + Math.floor(q[1] / RC) + b; if (!seen.has(k)) { seen.add(k); let l = rcells.get(k); if (!l) rcells.set(k, l = []); l.push(r); } } }
+const roadsAt = (x, z) => rcells.get(Math.floor(x / RC) * 1009 + Math.floor(z / RC)) || NONE;   // every road within 40 units
 const MAIN = ROADS[0].path;
 const BURN = new Path([[-103.1, -782.6], [-77.4, -734.7], [-78.6, -713.1], [-48, -681.4], [-51.6, -653.8], [-40.2, -611.9], [-22.3, -565.2], [7.1, -517.9], [19.1, -501.8], [34, -496.4], [44.2, -505.3], [50.2, -514.3], [61, -508.3], [76.5, -485], [110.1, -468.2], [141.8, -444.3], [168.2, -432.3], [190.3, -400], [212.5, -383.2], [236.7, -377.3], [262.4, -368.3], [288.2, -344.3], [300.5, -308.2], [295.8, -291.1], [301.5, -256.3], [340.5, -230.5], [398.6, -224.5], [416.7, -197.2], [419.1, -178.6], [407.2, -145.4], [403, -120.5], [387.7, -98.4], [371, -92.5], [325.3, -109.3], [272, -80.7], [228.4, -61.1], [132, -25.5], [128.2, -16], [151.1, 50.3], [131.1, 119.8], [126.7, 141.6], [124, 175]]);   // Loch Humphrey Burn, then the Duntocher Burn
+const BURNS = [BURN, ...EAST.burns.map(p => new Path(p))];          // Loch Humphrey Burn, then the Cochno Burn, the Faifley Burn and their feeders
 const FOOT = [                                                    // trodden paths through the parks and grounds
   [[230, -46], [248, -44], [262, -38], [282, -42], [300, -30], [312, -12], [318, 4]], [[262, -38], [286, -56], [310, -60]], [[236, -36], [232, -14]],
   [[-33, -86], [-24, -87], [-14, -89]], [[-104, -439], [-134, -454], [-164, -471], [-178, -487]], [[-61, -455], [-84, -447], [-104, -439]], [[-134, -454], [-148, -433], [-176, -427], [-194, -439]], [[309, -426], [322, -440], [330, -462]],
   [[8, 12], [18, 21]], [[42, -122], [44, -134]], [[116, -59], [122, -46], [146, -52], [176, -62], [214, -66]], [[66, -8], [96, -14], [122, -46]]
-].map(p => new Path(p, 4));
+].concat(EAST.foot).map(p => new Path(p, 4));
 const PADS = [                                                    // level ground: x, z, half width, half depth, turn, blend
   [3, -96, 27, 20, -1.247, 12], [-46, 6, 24, 7, .3, 6], [-20, -1, 8, 7, .3, 6], [-87, 17, 8, 8, .26, 6], [18, 22, 11, 10, 0, 8], [2, 62, 26, 17, 0, 9], [92, 50, 15, 24, 0, 9],
-  [39, -150, 27, 17, -.22, 8], [-60, -78, 18, 24, -.32, 9], [60, -82, 10, 12, .35, 6], [174, -8, 15, 12, .2, 6], [240, -12, 12, 11, 0, 8], [-101, 48, 9, 9, .26, 6], [286, -58, 12, 10, 0, 7], [-118, -513, 16, 12, 0, 9], [318, 6, 10, 9, 0, 9], [99, -66, 8, 7, .55, 6]
+  [39, -150, 27, 17, -.22, 8], [-60, -78, 18, 24, -.32, 9], [60, -82, 10, 12, .35, 6], [174, -8, 15, 12, .2, 6], [240, -12, 12, 11, 0, 8], [-101, 48, 9, 9, .26, 6], [286, -58, 12, 10, 0, 7], [-118, -513, 16, 12, 0, 9], [318, 6, 10, 9, 0, 9], [99, -66, 8, 7, .55, 6],
+  [537, -92, 11, 7, -.33, 5], [479, -117, 8, 11, -.18, 5], [765, -386, 13, 15, 0, 9], [1339, -459, 12, 12, -1.2, 8], [657, -31, 27, 13, 0, 9], [651, -84, 25, 9, -.22, 6], [703, -81, 26, 9, -.08, 6], [626, -16, 9, 18, 0, 6],
+  [476, 52, 23, 12, -.35, 9], [950, -556, 23, 11, -.19, 10], [1306, -392, 28, 13, 2.38, 9], [890, -512, 15, 12, -1.81, 8], [905, -668, 8, 7, .5, 9], [752, -350, 12, 8, .25, 9], [958, 24, 17, 14, -.25, 9], [1437, -181, 5, 4, -.6, 5]
 ].map(([x, z, hw, hd, r, b]) => ({ x, z, hw, hd, c: Math.cos(r), s: Math.sin(r), b, r }));
 
+const demG = (i, j) => EAST.dem[clamp(j, 0, 11) * 21 + clamp(i, 0, 20)] * .7114, crm = (a, b, c, d, t) => b + .5 * t * (c - a + t * (2 * a - 5 * b + 4 * c - d + t * (3 * (b - c) + d - a)));
+function survey(x, z) {                                           // real hills east of Cochno Road, set so they meet the village at the roundabout
+  const u = (x + 460) / 100, v = (z + 730) / 80, i = Math.floor(u), j = Math.floor(v), q = [0, 0, 0, 0]; for (let k = 0; k < 4; k++) q[k] = crm(demG(i - 1, j + k - 1), demG(i, j + k - 1), demG(i + 1, j + k - 1), demG(i + 2, j + k - 1), u - i);
+  return crm(q[0], q[1], q[2], q[3], v - j) - 49.6 + 1.6 * noise(x / 60 + 3, z / 60) - .8 + .5 * noise(x / 21, z / 21 + 5) - .25;
+}
 function wild(x, z) {                                             // the lie of the land before anyone built on it
   let h = 44 * smooth((-z - 10) / 700) + 2.4 * noise(x / 70 + 9, z / 70) - 1.2 + .7 * noise(x / 21, z / 21 + 5);
   const gx = (x - 318) / 58, gz = (z - 8) / 52; h += 19 * Math.exp(-(gx * gx + gz * gz));           // Golden Hill
   const sx = (x + 180) / 34, sz = (z + 501) / 30; h += 15 * Math.exp(-(sx * sx + sz * sz));         // the sledging brae
   h -= 4 * smooth((z - 20) / 100);
-  const b = BURN.near(x, z, 60); if (b) h -= 2.2 * Math.exp(-(b.d * b.d) / 500);
+  const e = smooth((x - 545) / 150); if (e > 0) h = lerp(h, survey(x, z), e);
+  for (const B of BURNS) { const b = B.near(x, z, 60); if (b) h -= 2.2 * Math.exp(-(b.d * b.d) / 500); }
   return h;
 }
-BURN.bed = []; for (let i = 0, y = 1e9; i < BURN.p.length; i++) BURN.bed.push(y = Math.min(y - .01, wild(...BURN.p[i]) - 1.9));    // always runs downhill
-for (let k = 0; k < 3; k++) BURN.bed = BURN.bed.map((v, i, a) => (a[Math.max(0, i - 1)] + v * 2 + a[Math.min(a.length - 1, i + 1)]) / 4);
-const bedAt = s => { const q = BURN.at(s); return lerp(BURN.bed[q.i], BURN.bed[q.i + 1], q.t); };
+for (const B of BURNS) {                                          // always runs downhill, whichever way it was surveyed
+  if (wild(...B.p[0]) < wild(...B.p[B.p.length - 1])) { B.p.reverse(); const L0 = B.len; B.s = B.s.map(v => L0 - v).reverse(); }
+  B.bed = []; for (let i = 0, y = 1e9; i < B.p.length; i++) B.bed.push(y = Math.min(y - .01, wild(...B.p[i]) - 1.9)); for (let k = 0; k < 3; k++) B.bed = B.bed.map((v, i, a) => (a[Math.max(0, i - 1)] + v * 2 + a[Math.min(a.length - 1, i + 1)]) / 4);
+}
+const bedAt = (s, B = BURN) => { const q = B.at(s); return lerp(B.bed[q.i], B.bed[q.i + 1], q.t); };
 for (const r of ROADS) {
   const h = r.path.p.map(q => wild(q[0], q[1])), o = h.slice();
   for (let k = 0; k < 4; k++) for (let i = 1; i < h.length - 1; i++) o[i] = (o[i - 1] + o[i] * 2 + o[i + 1]) / 4;
@@ -113,14 +124,14 @@ for (const p of PADS) p.y = (wild(p.x, p.z) + wild(p.x + p.hw * .6, p.z) + wild(
 const rect = (p, x, z) => { const dx = x - p.x, dz = z - p.z, lx = dx * p.c - dz * p.s, lz = dx * p.s + dz * p.c; return Math.hypot(Math.max(0, Math.abs(lx) - p.hw), Math.max(0, Math.abs(lz) - p.hd)); };
 const BRIDGE = (() => { const p = ROADS.find(r => r.n === 'Roman Road').path; let b = 1e9, bs = 0; for (let s = 0; s < p.len; s += .5) { const q = p.at(s), n = BURN.near(q.x, q.z); if (n.d < b) { b = n.d; bs = s; } } const q = p.at(bs), y = lerp(p.h[q.i], p.h[q.i + 1], q.t); return { x: q.x, z: q.z, r: Math.atan2(q.dx, q.dz), y: y + .15, hw: 3.6, hl: 8.5 }; })();
 // where a road crosses the burn it runs over the top on a bank (the Roman Bridge is a proper arch)
-const CROSS = []; for (const r of ROADS) { if (r.n === 'Roman Road') continue; let b = 1e9, bs = 0; for (let s = 0; s < r.path.len; s += 1) { const q = r.path.at(s), n = BURN.near(q.x, q.z, 30); if (n && n.d < b) { b = n.d; bs = s; } } if (b < 2) { const q = r.path.at(bs); CROSS.push({ r, s: bs, x: q.x, z: q.z, dx: q.dx, dz: q.dz }); } }
+const CROSS = []; for (const B of BURNS) for (const r of ROADS) { if (r.n === 'Roman Road') continue; let b = 1e9, bs = 0; if (!(r.path.b[0] < B.b[1] + 9 && r.path.b[1] > B.b[0] - 9 && r.path.b[2] < B.b[3] + 9 && r.path.b[3] > B.b[2] - 9)) continue; for (let s = 0; s < r.path.len; s += 1) { const q = r.path.at(s), n = B.near(q.x, q.z, 30); if (n && n.d < b) { b = n.d; bs = s; } } if (b < 2) { const q = r.path.at(bs); CROSS.push({ r, s: bs, x: q.x, z: q.z, dx: q.dx, dz: q.dz }); } }
 function groundPlan(x, z) {
   let h = wild(x, z);
   for (const p of PADS) { const d = rect(p, x, z); if (d < p.b) h = lerp(p.y, h, smooth(d / p.b)); }
   let sw = 0, sh = 0, mw = 0;
-  for (const r of ROADS) { const n = r.path.near(x, z, r.w / 2 + 13); if (!n) continue; const w = 1 - smooth((n.d - r.w / 2 - 2.2) / 10.5); if (w <= 0) continue; const y = lerp(r.path.h[n.i], r.path.h[n.i + 1], n.t), q = w * w / (1 + n.d * n.d * .15) + 1e-6; sw += q; sh += q * y; if (w > mw) mw = w; }
+  for (const r of roadsAt(x, z)) { const n = r.path.near(x, z, r.w / 2 + 13); if (!n) continue; const w = 1 - smooth((n.d - r.w / 2 - 2.2) / 10.5); if (w <= 0) continue; const y = lerp(r.path.h[n.i], r.path.h[n.i + 1], n.t), q = w * w / (1 + n.d * n.d * .15) + 1e-6; sw += q; sh += q * y; if (w > mw) mw = w; }
   if (sw) h = lerp(h, sh / sw, mw);
-  const b = BURN.near(x, z, 14); if (b) { let k = smooth((b.d - 2.7) / 5.6); for (const c of CROSS) if (Math.hypot(c.x - x, c.z - z) < 20) { const n = c.r.path.near(x, z); k = Math.max(k, 1 - smooth((n.d - c.r.w / 2 - 2.6) / 3.4)); } h = lerp(Math.min(h, bedAt(b.s)), h, k); }
+  for (const B of BURNS) { const b = B.near(x, z, 14); if (!b) continue; let k = smooth((b.d - 2.7) / 5.6); for (const c of CROSS) if (Math.hypot(c.x - x, c.z - z) < 20) { const n = c.r.path.near(x, z); k = Math.max(k, 1 - smooth((n.d - c.r.w / 2 - 2.6) / 3.4)); } h = lerp(Math.min(h, bedAt(b.s, B)), h, k); }
   return h;
 }
 bar(.2, 'Shaping the hills…'); await tick();
@@ -145,9 +156,9 @@ const slope = (x, z) => [(H(x + .8, z) - H(x - .8, z)) / 1.6, (H(x, z + .8) - H(
   }
 }
 { // the country beyond: Kilpatrick Hills to the north, the Clyde plain to the south
-  const cx = W.x + W.w / 2, cz = W.z + W.h / 2, A = 144, Rr = [-14, 5, 50, 130, 240, 370, 520, 690, 880, 1100], P = [], I = [];
+  const cx = W.x + W.w / 2, cz = W.z + W.h / 2, A = 320, Rr = [-14, 5, 50, 130, 240, 370, 520, 690, 880, 1100], P = [], I = [];
   Rr.forEach((e, j) => { for (let i = 0; i <= A; i++) {
-    const a = i / A * TAU, sa = Math.sin(a), ca = Math.cos(a), m = Math.min(W.w / 2 / Math.max(1e-6, Math.abs(sa)), W.h / 2 / Math.max(1e-6, Math.abs(ca))), k = j < 2 ? 0 : clamp((j - 1) / 5), rr = lerp(m, 640, k) + e, x = cx + sa * rr, z = cz - ca * rr;
+    const a = i / A * TAU, sa = Math.sin(a), ca = Math.cos(a), m = Math.min(W.w / 2 / Math.max(1e-6, Math.abs(sa)), W.h / 2 / Math.max(1e-6, Math.abs(ca))), k = j < 2 ? 0 : clamp((j - 1) / 5), rr = lerp(m, Math.max(m, 760), k) + e, x = cx + sa * rr, z = cz - ca * rr;
     let y = groundPlan(clamp(x, W.x, W.x + W.w), clamp(z, W.z, W.z + W.h)); const f = smooth((rr - m - 15) / 560);
     const hill = 30 + (95 + 85 * noise(a * 3.2 + 20, rr / 330) + 38 * noise(a * 9 + 4, rr / 160)) * smooth((ca + .22) / .75);
     y = lerp(y, hill + 8 * noise(a * 6, rr / 200) - 40 * smooth(.2 - ca), f); if (j === 0) y -= 3; P.push(x, y, z); } });
@@ -157,7 +168,7 @@ const slope = (x, z) => [(H(x + .8, z) - H(x - .8, z)) / 1.6, (H(x, z + .8) - H(
 }
 
 // --- painted ground: roads (red), pavements and paths (green), tyre tracks and pitch lines (blue)
-const MS = 2.9, mask = document.createElement('canvas'); mask.width = Math.round(W.w * MS); mask.height = Math.round(W.h * MS); const mg = mask.getContext('2d');
+const MS = 2.5, mask = document.createElement('canvas'); mask.width = Math.round(W.w * MS); mask.height = Math.round(W.h * MS); const mg = mask.getContext('2d');
 mg.fillStyle = '#000'; mg.fillRect(0, 0, mask.width, mask.height); mg.scale(MS, MS); mg.translate(-W.x, -W.z); mg.lineCap = mg.lineJoin = 'round'; mg.globalCompositeOperation = 'lighter';
 const line = (g, p, c, w, off = 0) => { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); p.forEach((q, i) => { let x = q[0], z = q[1]; if (off) { const a = p[Math.max(0, i - 1)], b = p[Math.min(p.length - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; x += -(b[1] - a[1]) / l * off; z += (b[0] - a[0]) / l * off; } i ? g.lineTo(x, z) : g.moveTo(x, z); }); g.stroke(); };
 for (const r of ROADS) { line(mg, r.path.p, '#0f0', r.w + 4.6); }
@@ -186,4 +197,4 @@ const tiles = new Map();
 const tile = (x, z) => { const k = Math.floor((x - W.x) / 80) * 100 + Math.floor((z - W.z) / 80); let t = tiles.get(k); if (!t) tiles.set(k, t = new Geo()); return t; };
 const taken = [];                                                 // circles already built on
 const free = (x, z, r) => taken.every(t => Math.hypot(t[0] - x, t[1] - z) > t[2] + r);
-const roadGap = (x, z, skip) => { let m = 1e9; for (const r of ROADS) if (r !== skip) { const n = r.path.near(x, z, 40); if (n) m = Math.min(m, n.d - r.w / 2); } return m; };
+const roadGap = (x, z, skip) => { let m = 1e9; for (const r of roadsAt(x, z)) if (r !== skip) { const n = r.path.near(x, z, 40); if (n) m = Math.min(m, n.d - r.w / 2); } return m; };

@@ -128,7 +128,7 @@ const homes = [];
 function plot(road, s, side, kind) {
   const q = road.path.at(s), nx = -q.dz * side, nz = q.dx * side, dep = kind === 'bungalow' ? 8.2 : kind === 'tenement' ? 9 : 7.8, wid = { flats: 11.5, semi: 12, terrace: 18, bungalow: 10.500, tenement: 17 }[kind];
   const set = kind === 'tenement' ? 5.5 : 7.2, off = road.w / 2 + 2.2 + set + dep / 2, x = q.x + nx * off, z = q.z + nz * off, rad = Math.max(wid, dep) / 2 + .8;
-  if (x < W.x + 14 || x > W.x + W.w - 14 || z < W.z + 40 || z > 112 || (road.n === 'Farm Road' && z < -466)) return false;
+  if (x > 545 || (x > 404 && z > 30) || x < W.x + 14 || z < -610 || z > 112 || (road.n === 'Farm Road' && z < -466)) return false;
   if (!free(x, z, rad)) return false;
   for (const p of PADS) if (rect(p, x, z) < rad + .5) return false;
   if (roadGap(x, z, road) < rad * .82 + 2.4) return false; const own = road.path.near(x, z); if (own.d < off - 1.2) return false;

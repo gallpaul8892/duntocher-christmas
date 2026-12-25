@@ -1,5 +1,5 @@
 // ============================================================ the look: light, fog, sky, ink lines
-const W = { x: -460, z: -650, w: 1120, h: 800 };                 // the mapped rectangle of ground
+const W = { x: -460, z: -730, w: 2000, h: 880 };                 // the mapped rectangle of ground
 const HC = 2.5, HX = W.w / HC, HZ = W.h / HC;                    // height grid
 const sunset = new THREE.Vector3(-.83, .02, .56).normalize();    // where the afterglow sits (south-west)
 const moonDir = new THREE.Vector3(.5, .52, -.62).normalize();

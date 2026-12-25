@@ -18,7 +18,7 @@ const lerp = (a, b, t) => a + (b - a) * t;
 const smooth = t => { t = clamp(t); return t * t * (3 - 2 * t); };
 const angDiff = (a, b) => { let d = (b - a) % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; return d; };
 function rng(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
-const R = rng(1225);
+let dice = rng(1225); const R = () => dice();                     // swapped for a separate set while the east is built, so the village stays exactly as it was
 const pick = (a, r = R) => a[Math.floor(r() * a.length)];
 const hash2 = (i, j) => { let h = Math.imul(i, 374761393) + Math.imul(j, 668265263) | 0; h = Math.imul(h ^ h >>> 13, 1274126177); return ((h ^ h >>> 16) >>> 0) / 4294967296; };
 function noise(x, z) {
@@ -144,9 +144,10 @@ class Geo {
     g.setAttribute('uv', new THREE.BufferAttribute(this.T.done(), 2));
     g.setAttribute('aMat', new THREE.BufferAttribute(this.M.done(), 4, false));
     g.setIndex(this.P.length / 3 > 65535 ? new THREE.BufferAttribute(this.I.done(), 1) : new THREE.BufferAttribute(new Uint16Array(this.I.done()), 1));
-    g.computeBoundingSphere(); return g;
+    g.computeBoundingSphere(); const drop = function () { if (!KEEP) this.array = null; }; for (const k in g.attributes) g.attributes[k].onUpload(drop); g.index.onUpload(drop); return g;   // once the graphics card has it, the phone needn't keep a copy
   }
 }
+const KEEP = false;
 
 // ============================================================ painted textures
 // One texture array with hand-drawn, tileable cartoon surfaces.
@@ -183,15 +184,14 @@ function makeTexArray() {
 }
 
 // Signs, posters and stained glass share one atlas.
-const AH = 3072, atlas = document.createElement('canvas'); atlas.width = 2048; atlas.height = AH;
+const AH = 4096, atlas = document.createElement('canvas'); atlas.width = 2048; atlas.height = AH;
 const ag = atlas.getContext('2d'); ag.fillStyle = '#888'; ag.fillRect(0, 0, 2048, AH);
-let ax = 0, ay = 0, arow = 0;
+let ay = 0;
+const shelves = [];                                               // labels are packed on shelves of similar height
 function cell(w, h, draw) {
-  if (ax + w + 4 > 2048) { ax = 0; ay += arow + 4; arow = 0; }
-  if (ay + h > AH) console.warn('sign atlas full');
-  ag.save(); ag.beginPath(); ag.rect(ax, ay, w, h); ag.clip(); ag.translate(ax, ay); draw(ag, w, h); ag.restore();
-  const uv = [(ax + 1) / 2048, 1 - (ay + h - 1) / AH, (ax + w - 1) / 2048, 1 - (ay + 1) / AH];
-  ax += w + 4; arow = Math.max(arow, h); return uv;
+  let f = null; for (const q of shelves) if (q.h >= h && q.h <= h * 1.3 + 6 && q.x + w <= 2048 && (!f || q.h < f.h)) f = q; if (!f) { f = { x: 0, y: ay, h: h + 1 }; ay += h + 1; shelves.push(f); if (ay > AH) console.warn('sign atlas full', w, h); }
+  const x = f.x, y = f.y; f.x += w + 1;
+  ag.save(); ag.translate(x, y); ag.beginPath(); ag.rect(0, 0, w, h); ag.clip(); draw(ag, w, h); ag.restore(); return [(x + 1) / 2048, 1 - (y + h - 1) / AH, (x + w - 1) / 2048, 1 - (y + 1) / AH];
 }
 const fit = (g, text, x, y, maxW, size, font, w = 800) => { g.font = `${w} ${size}px ${font}`; const m = g.measureText(text).width; if (m > maxW) g.font = `${w} ${size * maxW / m}px ${font}`; g.fillText(text, x, y); };
 const GOTH = '"Grenze Gotisch",Georgia,serif', SANS = 'Figtree,system-ui,sans-serif';
