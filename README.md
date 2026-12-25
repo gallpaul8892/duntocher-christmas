@@ -6,16 +6,19 @@ A 3D cartoon open-world game set in a snowy Duntocher, Clydebank, at dusk on Chr
 
 Walk the streets, go inside the Village Tavern, the Duntiglennan and St Mary's, sledge down Duntiglennan Fields, and find the twelve presents that fell off Santa's sleigh. Santa flies over once a minute.
 
+Every house is open too. Behind the front doors are five interiors: a cosy front room, a family living room, a big kitchen, a wee stone cottage and a grand parlour. In some houses everybody's asleep and Santa comes down the chimney while you watch. He only comes to each house once.
+
 ## Controls
 
 | | Phone | Computer |
 |---|---|---|
 | Walk | Left thumb | W A S D |
-| Run | Push the stick to its edge | Shift |
+| Run | Run button, tap on and off | Hold Shift, or R to keep running |
 | Look | Right thumb | Mouse |
 | Jump | Arrow button | Space |
 | Snowball | Snowball button | F |
 | Talk, go in | Yellow button | E |
+| Fast travel | Signpost button | T |
 | Map | Map button | M |
 
 ## Changing the game
@@ -36,10 +39,11 @@ Walk the streets, go inside the Village Tavern, the Duntiglennan and St Mary's, 
 | `src/06-places.js` | Pubs, churches, bridge, fort, farm, tree |
 | `src/07-dress.js` | Street lamps, trees, falling snow |
 | `src/08-folk.js` | People, traffic, Santa, building interiors |
-| `src/09-game.js` | Player, quests, sound, map, controls |
+| `src/08b-homes.js` | The five house interiors |
+| `src/09-game.js` | Player, quests, sound, map, controls, Santa's chimney visits |
 
 To try it locally, run `python3 -m http.server` in this folder and open http://localhost:8000. It needs an internet connection, because three.js and the fonts load from public CDNs.
 
 ## Credits
 
-Streets are based on [OpenStreetMap](https://www.openstreetmap.org/copyright) data, © OpenStreetMap contributors. Built with [three.js](https://threejs.org). The people, shops and events in the game are made up.
+Streets are based on [OpenStreetMap](https://www.openstreetmap.org/copyright) data, © OpenStreetMap contributors. Built with [three.js](https://threejs.org). The people, shops and events in the game are made up, and so is everything inside the houses.

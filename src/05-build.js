@@ -17,7 +17,9 @@ function pane(g, x, y, w, h, o = {}) {
   for (let i = 1; i < ny; i++) g.fine.box(x, y + h * i / ny - .03, .09, w, .06, .05, fr, { sn: 0, only: 'ft' });
   if (o.sill !== 0) { g.fine.box(x, y - .2, .12, w + .34, .1, .26, o.sillc || '#cfc9bd', { sn: 0, only: 'flr' }); g.fine.box(x, y - .1, .13, w + .28, .1, .22, SNOWC, { only: 'flrt' }); }
 }
+const HOUSES = []; let doorKind = null;                            // every front door on a house is noted here as it's hung
 function door(g, x, y, w, h, c, o = {}) {
+  if (doorKind) { const p = g.world(x, 0, .1); HOUSES.push({ x: p[0], z: p[2], ry: Math.atan2(g.t[4], g.t[3]), k: doorKind }); }
   g.box(x, y, .04, w + .34, h + .24, .1, o.sur || '#d9d2c4', { sn: 0, only: 'flrt' });
   g.box(x, y, .08, w, h, .08, c, { L: L.wood, sn: 0, only: 'f' });
   if (o.glass !== 0) g.box(x, y + h * .56, .1, w * .5, h * .3, .06, '#ffd48c', { em: 1.2, sn: 0, only: 'f' });
@@ -133,7 +135,7 @@ function plot(road, s, side, kind) {
   const b = BURN.near(x, z, 40); if (b && b.d < rad + 6) return false;
   const ry = Math.atan2(-nx, -nz), cr = Math.cos(ry), sr = Math.sin(ry); let y = -1e9, lo = 1e9; for (const [a, c] of [[-1, -1], [1, -1], [-1, 1], [1, 1], [0, 0]]) { const h = H(x + a * wid / 2 * cr + c * dep / 2 * sr, z - a * wid / 2 * sr + c * dep / 2 * cr); y = Math.max(y, h); lo = Math.min(lo, h); }
   y = Math.max(lo + (y - lo) * .55, H(x + sr * dep / 2, z + cr * dep / 2) - .15);
-  taken.push([x, z, rad]); const g = tile(x, z); g.push(x, y, z, ry); house(g, kind, y);
+  taken.push([x, z, rad]); const g = tile(x, z); g.push(x, y, z, ry); doorKind = kind; house(g, kind, y); doorKind = null;
   // garden: path to the door, wall along the pavement
   const fz = dep / 2 + set, half = Math.min(wid / 2 + 1.4, 9.4), kindE = pick(['wall', 'wall', 'hedge', 'fence']), dx = kind === 'terrace' || kind === 'bungalow' || kind === 'tenement' ? 0 : pick([-1.3, 1.3]);
   const a = g.world(dx, 0, dep / 2), b2 = g.world(dx, 0, fz + 1); line(mg, [[a[0], a[2]], [b2[0], b2[2]]], '#0c0', 1.5);
