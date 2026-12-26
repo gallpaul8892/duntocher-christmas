@@ -308,8 +308,8 @@ function syncSet() { syncReal(); for (const id in segs) for (const b of $('#' + 
 for (const id in segs) $('#' + id).addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const k = segs[id]; S[k] = k === 'q' ? b.dataset.v : +b.dataset.v; save(); syncSet(); if (AU.ctx) { AU.mus.gain.value = S.music ? 1 : 0; AU.sfx.gain.value = S.sfx ? 1 : 0; } if (k === 'q') { Q.tier = S.q === 'low' ? 'low' : 'high'; Q.scale = 1; resize(); } if (k === 'coat') recolour(); });
 const realNote = $('#realnote'), REALTXT = realNote.textContent;
 async function setReal(m) {                                       // 0 off, 1 day, 2 snowy night
-  if (REAL.busy || busy || m === REAL.mode) return; if (show || eve) { toast('Try again in a moment.', 2.5); return; } const b = [...$('#sreal').children].find(q => +q.dataset.v === m), name = b.textContent; if (m) b.textContent = 'Loading';
-  try { await REAL.set(m, f => { realNote.textContent = `Getting the street ready: ${Math.round(f * 100)}%`; }); near1 = null; closeSheet(); realNote.textContent = REALTXT; } catch (e) { console.warn(e); S.real = 0; save(); realNote.textContent = 'The photo-real street couldn’t load. Check your connection and try again.'; toast('The photo-real street couldn’t load.', 3.5); }
+  if (REAL.busy || busy || m === REAL.mode) return; if (show || eve) { toast('Try again in a moment.', 2.5); return; } const b = [...$('#sreal').children].find(q => +q.dataset.v === m), name = b.textContent; if (m) b.textContent = 'Loading'; let live = 1;
+  try { await REAL.set(m, f => { if (live) realNote.textContent = `Getting the street ready: ${Math.round(f * 100)}%`; }); near1 = null; closeSheet(); realNote.textContent = REALTXT; } catch (e) { live = 0; console.warn(e); S.real = 0; save(); realNote.textContent = 'The photo-real street couldn’t load. Check your connection and try again.'; toast('The photo-real street couldn’t load.', 3.5); }
   b.textContent = name; syncReal();
 }
 const syncReal = () => { for (const b of $('#sreal').children) b.setAttribute('aria-pressed', String(+b.dataset.v === REAL.mode)); };
