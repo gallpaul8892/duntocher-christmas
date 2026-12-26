@@ -135,6 +135,9 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 #set .rows{display:grid;gap:12px;max-width:560px;overflow:auto;touch-action:pan-y}
 #set .row{display:flex;justify-content:space-between;align-items:center;gap:12px;background:var(--night2);border-radius:16px;padding:12px 14px;flex-wrap:wrap}
 #set .row>span{font-weight:700}
+#realnote{flex-basis:100%;margin:0;font-size:13.5px;line-height:1.45;opacity:.8}
+body.real #btrav,body.real #bmap,body.real #count,body.real #ball,body.real #act{display:none!important}
+body.real #top{justify-content:flex-end}
 .seg{display:flex;gap:6px;flex-wrap:wrap}
 .seg button{background:#12113a;border-radius:10px;padding:11px 14px;min-height:44px}
 .seg button[aria-pressed=true]{background:var(--gold);color:#3a1204}
@@ -171,6 +174,7 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
     <div class="row"><span>Sound effects</span><div class="seg" id="ssfx"><button data-v="1">On</button><button data-v="0">Off</button></div></div>
     <div class="row"><span>Graphics</span><div class="seg" id="sq"><button data-v="auto">Auto</button><button data-v="high">High</button><button data-v="low">Light</button></div></div>
     <div class="row"><span>Look speed</span><div class="seg" id="slook"><button data-v="0.7">Slow</button><button data-v="1">Normal</button><button data-v="1.5">Fast</button></div></div>
+    <div class="row"><span>Photo-real street</span><div class="seg" id="sreal"><button data-v="1">On</button><button data-v="0">Off</button></div><p id="realnote">Preview: Dumbarton Road by day, from the Village Tavern to the Glenhead Tavern. You stay on that stretch while it’s on. Downloads about 6 MB the first time. Street plan © OpenStreetMap contributors. Surfaces, leaves and sky scanned by Poly Haven and ambientCG.</p></div>
     <div class="row"><span>Your coat</span><div class="seg" id="scoat"></div></div>
     <p id="keyhelp"></p>
   </div>
@@ -576,6 +580,7 @@ function resize() {
 }
 function pass(m, target) { fsq.material = m; renderer.setRenderTarget(target); renderer.render(fscene, fcam); }
 function draw() {
+  if (REAL.on) return REAL.draw();
   renderer.info.reset();
   renderer.setRenderTarget(rtS); renderer.clear(); renderer.render(scene, camera);
   let src = rtS;
@@ -1899,6 +1904,159 @@ const tapAct = (rm, x, z, r, label, fn) => rm.act.push({ x: rm.x + x, z: rm.z + 
   for (const s of [-1, 1]) for (let i = 0; i < 12; i++) { const t = i / 11, x = s * lerp(.2, 4.8, t), f = q => [s * lerp(.2, 4.8, q), 3.45 - Math.sin(q * Math.PI) * .3, -3.86], y = f(t)[1]; if (i < 11) g.beam(f(t), f((i + 1) / 11), .055, .055, '#24704a', { sn: 0, seg: 5 }); g.sph(x, y, -3.85, .2, .1, .1, i % 2 ? '#24704a' : '#2f8a4e', { sn: 0, seg: 6, rings: 4 }); rm.pt(x, y - .06, -3.72, '#ffe2a8', .22, .1 + (i * .29) % .9); }
   lives(rm, 'Miss Fairlie', -1.9, .45, -1, { coat: '#5c3f86', hat: 'none', hair: '#c9c4bd', long: 1, specs: 1 }, ['Do you play? Nobody’s touched that piano since Easter.', 'The tree took four of us and a ladder.', 'Do come in. Boots on the mat, please.']); lives(rm, 'Hector', 2, -.5, .3, { coat: '#26304f', hat: 'none', hair: '#4a2f22', beard: '#4a2f22' }, ['I’ve been sent to check the fairy lights. One’s out. One’s always out.', 'The pie by the fire’s for Himself, so no touching.']); rm.spawn = [.85, 2.8, Math.PI]; finish(rm);
 }
+// ============================================================ the photo-real street (Settings, "Photo-real street")
+// Dumbarton Road from the Village Tavern to the Glenhead Tavern, in daylight. Made in advance by real/src (Python):
+// footprints from OpenStreetMap, surfaces from scanned CC0 materials, sun and sky light worked out beforehand and stored in
+// pictures, so a phone only has to draw it. Nothing here is fetched until the setting is switched on.
+const REAL = { on: false, busy: false, base: 'real/' };
+{
+  const SUNC = 'vec3(3.35,3.08,2.62)', LO = [-260, -20, -190], SCL = 520; let RS, H, uni, mats, finR, ps, saved, cube, lightAt = null;
+  const NOISE = `float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
+    float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}`;
+  const LIGHT = `uniform sampler2D uLS,uLA,uGS,uGA,uPS,uSky; uniform samplerCube uEnv; uniform mat4 uPM; uniform vec4 uG0,uG1; uniform vec3 uSun; uniform float uAM,uEnvK,uTime,uCut; uniform vec3 uCam;
+    vec2 gUV(vec2 p){ return vec2((dot(p,uG1.xy)-uG0.x)*uG0.z,(dot(p,uG1.zw)-uG0.y)*uG0.w); }
+    vec3 skyAt(vec3 d){ float a=atan(d.x,d.z)-atan(uSun.x,uSun.z); vec3 c=texture2D(uSky,vec2(fract(.5-a/6.28318),clamp(asin(clamp(d.y,0.,1.))/1.5708,.004,.996))).rgb; return c*c*4.*SKYG; }
+    vec3 envAt(vec3 d,float r){ return uEnvK>0.?textureLod(uEnv,d,r*7.).rgb:vec3(.5,.62,.8); }
+    vec3 hazed(vec3 c,vec3 v){ float d=length(v); return mix(c,vec3(.62,.72,.86),(1.-exp(-d/620.))*.8); }`.replace('SKYG', '1.95');
+  const VERT = `attribute vec4 aL; attribute vec4 aC; varying vec3 vP,vN; varying vec2 vU; varying vec4 vC; varying vec3 vL;
+    void main(){ vec3 p=position*${SCL.toFixed(1)}+vec3(${LO.map(v => v.toFixed(1)).join()}); vP=p; vN=normal; vU=uv; vC=vec4(aC.rgb*aC.rgb,aC.a*1.275); vL=vec3(aL.xy,floor(aL.z*65535.+.5)); gl_Position=projectionMatrix*viewMatrix*vec4(p,1.); }`;
+  const FRAG = k => `precision highp float; varying vec3 vP,vN; varying vec2 vU; varying vec4 vC; varying vec3 vL; uniform sampler2D uD,uD2,uN,uA; uniform float uTile; ${NOISE}${LIGHT}
+    float shadeMe(vec3 p){ vec4 q=uPM*vec4(p,1.); vec3 c=q.xyz/q.w*.5+.5; if(any(lessThan(c.xy,vec2(.02)))||any(greaterThan(c.xy,vec2(.98)))||c.z<.30) return 1.; float s=0.; for(int i=-1;i<=1;i++) for(int j=-1;j<=1;j++) s+=texture2D(uPS,c.xy+vec2(i,j)*.007).a; return 1.-s/9.; }
+    void main(){ vec3 N=normalize(vN),V=normalize(uCam-vP); float dist=length(uCam-vP);
+      float sun; vec3 amb;
+      if(vL.z>1.5){ sun=vL.x; amb=vec3(.86,.97,1.17)*vL.y*uAM; } else { vec2 q=vL.z>.5?gUV(vP.xz):vL.xy; bool g=vL.z>.5; vec3 a=g?texture2D(uGA,q).rgb:texture2D(uLA,q).rgb; amb=a*a*uAM; sun=g?texture2D(uGS,q).r:texture2D(uLS,q).r; if(g&&(q.x<.002||q.x>.998||q.y<.002||q.y>.998)){ sun=1.; amb=vec3(.52,.64,.86); } }
+      vec3 T=abs(N.y)>.98?vec3(1,0,0):normalize(cross(vec3(0,1,0),N)),B=cross(N,T); vec3 alb=vC.rgb; float rough=${k.rough || '.75'},spec=.04,ao=1.; vec3 n=N; vec3 add=vec3(0.); float alpha=1.;
+      ${k.tex ? `vec2 tu=vU/uTile; vec3 t=texture2D(uD,tu).rgb/.22; float l2=dot(texture2D(uD,tu*.31+.37).rgb,vec3(.33))/.22;
+      t*=mix(1.,clamp(l2,.55,1.6),${k.mix || '.4'}); alb*=t; vec3 nm=texture2D(uN,tu*${k.ns || '1.'}).rgb; vec2 xy=(nm.rg*2.-1.)*${k.bump || '1.'}; n=normalize(N+T*xy.x+B*xy.y); rough=clamp(nm.b*${k.rk || '1.'},.3,1.);` : ''}
+      ${k.code || ''}
+      ${k.noDirt ? '' : `{ float hor=abs(N.y); vec2 q=mix(vec2(vU.x*1.7,vU.y*.22),vP.xz*.55,step(.6,hor)); float s=vn(q*1.6+7.)*.6+vn(q*4.7)*.4; float big=vn(vP.xz*.21+vP.y*.17+3.); alb*=1.-vC.a*(.34*smoothstep(.42,.85,s)+.16*smoothstep(.5,.9,big)); alb*=1.+(big-.5)*.16; }`}
+      sun*=shadeMe(vP);
+      float nl=max(dot(n,uSun),0.); vec3 dif=alb*(amb*(1.+.45*(n.y-N.y))*ao+${SUNC}*nl*sun);
+      vec3 Hh=normalize(V+uSun); float nh=max(dot(n,Hh),0.),nv=max(dot(n,V),.05),vh=max(dot(V,Hh),0.),a2=rough*rough*rough*rough; float D=a2/(3.1416*pow(nh*nh*(a2-1.)+1.,2.)); float F=spec+(1.-spec)*pow(1.-vh,5.); float G=.25/(mix(nl,1.,rough*.5)*mix(nv,1.,rough*.5)+.05);
+      vec3 sp=${SUNC}*nl*sun*min(D*F*G,6.); float fr=spec+(max(1.-rough,spec)-spec)*pow(1.-nv,5.); vec3 R=reflect(-V,n); sp+=envAt(R,rough)*fr*(1.-rough*.75)*ao*clamp(dot(amb,vec3(.6)),0.,1.);
+      vec3 col=dif+sp+add; ${k.post || ''}
+      gl_FragColor=vec4(hazed(col,vP-uCam),alpha); }`;
+  const KIND = {
+    road: { tex: 'road', tile: 2.1, bump: '1.1', mix: '.25', code: `{ float w=vn(vP.xz*.35)*.6+vn(vP.xz*1.3)*.4; alb*=.86+.30*w; }` },
+    buff: { tex: 'road', tile: 1.7, bump: '1.2', mix: '.2', code: `{ float w=vn(vP.xz*.5)*.6+vn(vP.xz*2.3)*.4; alb*=.82+.34*w; alpha=smoothstep(.16,.42,w+.25-vC.a*.12); }`, blend: 1, noDirt: 1 },
+    pave: { tex: 'pave', tile: 2.9, bump: '.9', mix: '.35', code: `{ float w=vn(vP.xz*.6)*.55+vn(vP.xz*2.1)*.45; alb*=.80+.42*w; vec2 q=vP.xz*.17; float pt=step(.68,h21(floor(vec2(dot(q,vec2(.94,-.34)),dot(q,vec2(.34,.94))*2.)))); alb*=1.-.13*pt; }` },
+    grass: { tex: 'grass', tile: 1.5, bump: '1.3', mix: '.5', code: `{ vec3 t2=texture2D(uD2,vU/2.6).rgb/.22; float w=smoothstep(.38,.75,vn(vP.xz*.55)*.6+vn(vP.xz*1.9)*.4); alb=mix(alb,vec3(.105,.112,.036)*t2,w*.5); alb*=.8+.45*vn(vP.xz*.12); }`, noDirt: 1 },
+    kerb: { tex: 'dash', tile: .9, bump: '.8' }, rubble: { tex: 'rubble', tile: 1.18, bump: '1.1', mix: '.3' }, rubble2: { tex: 'rubble2', tile: 1.55, bump: '1.4', mix: '.4', code: 'alb=mix(alb,vec3(.055,.06,.03),smoothstep(.62,.9,vn(vP.xz*1.1+vP.y*2.))*.5);' }, brick: { tex: 'brick', tile: 1.5, bump: '1.', mix: '.3' },
+    harl: { tex: 'harl', tile: 1.25, bump: '1.5', mix: '.35' }, dash: { tex: 'dash', tile: 1.15, bump: '1.5', mix: '.35' }, plain: { tex: 'plain', tile: 1.6, bump: '.8', rk: '.8' }, slate: { tex: 'slate', tile: 3.0, bump: '1.4', rk: '.9', mix: '.45' }, tile: { tex: 'slate', tile: 4.3, bump: '1.8', mix: '.4' }, felt: { tex: 'road', tile: 2 }, shut: { tex: 'shut', tile: 1.3, bump: '1.2', rk: '.8', mix: '.1' },
+    cloth: { rough: '.95' }, trim: { rough: '.5' }, metal: { rough: '.45' },
+    clad: { rough: '.7', code: `{ float y=fract(vU.y*7.); n=normalize(N+B*(y-.5)*-.35); alb*=.72+.28*smoothstep(0.,.14,y); ao=smoothstep(0.,.1,y)*.4+.6; }` },
+    tact: { rough: '.8', code: `{ vec2 q=fract(vU*21.)-.5; float r=length(q); n=normalize(N+(T*q.x+B*q.y)*2.2*smoothstep(.2,.3,r)*smoothstep(.42,.34,r)); vec2 e=abs(fract(vU*3.5)-.5); alb*=.9+.1*step(max(e.x,e.y),.485); alb*=.85+.3*h21(floor(vU*3.5)); }` },
+    iron: { rough: '.5', code: `{ vec2 q=abs(fract(vU*9.)-.5); float r=max(q.x,q.y); n=normalize(N+(T*(q.x-.25)+B*(q.y-.25))*.7); alb*=.7+.6*smoothstep(.3,.42,r); vec2 e=abs(vU-.5); alb*=step(max(e.x,e.y),.47)*.7+.3; }` },
+    paint: { rough: '.62', tex: 'road', tile: 2.1, bump: '.8', mix: '.0', blend: 1, noDirt: 1, code: `{ float w=vn(vP.xz*9.)*.45+vn(vP.xz*31.)*.35+vn(vP.xz*1.7)*.2; float lum=dot(t,vec3(.33)); alb=vC.rgb*(.72+.28*lum)*(.82+.3*vn(vP.xz*2.6)); alpha=smoothstep(vC.a*.62,vC.a*.62+.22,w+(lum-1.)*.10+.10)*.95; }` },
+    sign: { rough: '.45', noDirt: 1, code: 'alb=texture2D(uA,vU).rgb*.92;' },
+    glass: { rough: '.5', noDirt: 1, code: 'alb=texture2D(uA,vU).rgb*.72; sun*=.35;', post: `{ vec2 w=vec2(vn(vP.xy*1.9+vP.z*1.7),vn(vP.zy*1.7+9.))-.5; vec3 g=normalize(N+T*w.x*.05+B*w.y*.05),Rg=reflect(-V,g); float f=.09+.91*pow(1.-max(dot(g,V),0.),4.); vec3 e=envAt(Rg,.02); col=mix(col,e,clamp(f,0.,.95)); col+=${SUNC}*sun*pow(max(dot(Rg,uSun),0.),900.)*18.; }` },
+    clear: { rough: '.3', noDirt: 1, blend: 1, post: '{ vec3 Rg=reflect(-V,N); float f=.10+.9*pow(1.-abs(dot(N,V)),4.); col=envAt(Rg,.05)*.9+vec3(.05); alpha=f*.75+.07; }' },
+    glow: { noDirt: 1, post: 'col=vC.rgb*2.6;' }
+  };
+  const LV = `attribute vec2 aL; attribute vec4 aI; varying vec3 vP,vN; varying vec2 vU,vL; varying float vV; uniform float uTime; ${NOISE}
+    void main(){ vec3 p=position*aI.w+aI.xyz; float s=vn(p.xz*.13+uTime*.35)-.5; float k=clamp(position.y,0.,1.); p.x+=s*.16*k*k*SWAY; p.z+=(vn(p.zx*.17-uTime*.3)-.5)*.12*k*k*SWAY; p.y+=sin(uTime*2.1+p.x*2.3+p.z*1.9)*.012*SWAY; vP=p; vN=normal; vU=uv; vL=aL; vV=h21(aI.xz); gl_Position=projectionMatrix*viewMatrix*vec4(p,1.); }`;
+  const LF = `precision highp float; varying vec3 vP,vN; varying vec2 vU,vL; varying float vV; uniform sampler2D uD; ${NOISE}${LIGHT}
+    void main(){ vec4 t=texture2D(uD,vU); vec2 sz=vec2(2048.,1024.); vec2 dx=dFdx(vU*sz),dy=dFdy(vU*sz); float mip=max(0.,.5*log2(max(dot(dx,dx),dot(dy,dy)))); float a=t.a*(1.+mip*.28); a=(a-.42)/max(fwidth(a),.001)+.5; if(a<uCut) discard;
+      vec3 V=normalize(uCam-vP),N=normalize(vN); vec3 alb=t.rgb*TINT*(.82+.36*vV); float nl=dot(N,uSun); float w=clamp(nl*.62+.38,0.,1.); float tr=pow(max(dot(-V,uSun),0.),3.);
+      vec3 col=alb*(vec3(.60,.72,.95)*vL.y*1.15+${SUNC}*vL.x*w*.62)+alb*vec3(1.2,1.2,.3)*${SUNC}*vL.x*(.07+.55*tr); col+=vec3(.9,.95,1.)*.035*vL.x*pow(max(dot(reflect(-V,N),uSun),0.),6.);
+      gl_FragColor=vec4(hazed(col,vP-uCam),clamp(a,0.,1.)); }`;
+  const WF = `precision highp float; varying vec3 vP,vN; varying vec2 vU,vL; varying float vV; uniform sampler2D uD,uN; ${NOISE}${LIGHT}
+    void main(){ vec3 N=normalize(vN); vec3 T=normalize(cross(vec3(0,1,.01),N)),B=cross(N,T); vec2 u=vU*vec2(2.,3.); vec3 t=texture2D(uD,u).rgb/.22*vec3(.105,.092,.068); vec3 nm=texture2D(uN,u).rgb; vec2 q=nm.rg*2.-1.; vec3 n=normalize(N+T*q.x*1.3+B*q.y*1.3); t=mix(t,vec3(.05,.06,.025),smoothstep(.5,.8,vn(vP.xz*3.+vP.y))*.4);
+      gl_FragColor=vec4(hazed(t*(vec3(.60,.72,.95)*vL.y*1.1+${SUNC}*vL.x*max(dot(n,uSun),0.)),vP-uCam),1.); }`;
+  const GV = `attribute vec4 aI; varying vec2 vU; varying vec3 vP; varying vec4 vX; varying float vV; ${NOISE}${LIGHT}
+    void main(){ float r=h21(aI.xz)*6.283,d=length(aI.xyz-uCam),k=smoothstep(46.,30.,d); vec3 q=position; float c=cos(r),s=sin(r); q=vec3(q.x*c+q.z*s,q.y,-q.x*s+q.z*c); float g=(vn(aI.xz*.4+uTime*.7)-.5)*.5; q.xz+=vec2(g,g*.6)*q.y*q.y; vec3 p=aI.xyz+q*aI.w*k; vP=p; vV=h21(aI.zx+3.); vU=vec2((uv.x+(vV>.5?2.:3.))*.25,uv.y*.5); vec2 e=gUV(aI.xz); vec3 a=texture2D(uGA,e).rgb; vX=vec4(a*a*uAM,texture2D(uGS,e).r); vX.xyz*=.6+.4*uv.y; vX.w*=.5+.5*uv.y; gl_Position=projectionMatrix*viewMatrix*vec4(p,1.); }`;
+  const GF = `precision highp float; varying vec2 vU; varying vec3 vP; varying vec4 vX; varying float vV; uniform sampler2D uD; ${LIGHT}
+    void main(){ vec4 t=texture2D(uD,vU); float a=(t.a*1.15-.4)/max(fwidth(t.a),.001)+.5; if(a<uCut) discard; vec3 alb=t.rgb*mix(vec3(1.10,1.18,.74),vec3(1.48,1.38,.92),vV*vV); vec3 V=normalize(uCam-vP); float tr=pow(max(dot(-V,uSun),0.),3.); gl_FragColor=vec4(hazed(alb*(vX.xyz*1.1+${SUNC}*vX.w*(.62+.7*tr)),vP-uCam),clamp(a,0.,1.)); }`;
+  const mk = (vs, fs, u, o = {}) => new THREE.ShaderMaterial({ uniforms: { ...uni, ...u }, vertexShader: vs, fragmentShader: fs, ...o });
+  const pic = (f, o = {}) => new Promise((ok, no) => new THREE.TextureLoader().load(REAL.base + f, t => { t.wrapS = t.wrapT = o.clamp ? THREE.ClampToEdgeWrapping : THREE.RepeatWrapping; t.colorSpace = o.srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; if (o.red) t.format = THREE.RedFormat; t.anisotropy = o.an ?? (Q.tier === 'high' ? 8 : 2); if (o.flat) { t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; } if (o.keep) o.keep(t.image); t.onUpdate = () => { t.image?.close?.(); }; ok(t); }, undefined, () => no(new Error('missing ' + f))));
+
+  async function load(say) {
+    let done = 0; const all = [], P = (p, w = 1) => { all.push(w); return p.then(r => { done += w; say(done / all.reduce((a, b) => a + b, 0)); return r; }); };
+    const names = [...new Set(Object.values(KIND).map(k => k.tex).filter(Boolean))]; const T = {};
+    const bin = P((async () => { const r = await fetch(REAL.base + 'street.bin'); if (!r.ok) throw new Error('missing street.bin'); let b = await r.arrayBuffer(); const u = new Uint8Array(b); if (u[0] === 31 && u[1] === 139) b = await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(); return b; })(), 4);
+    const jobs = [...names.flatMap(n => [P(pic(`t_${n}.webp`, { srgb: 1 })).then(t => T['t_' + n] = t), P(pic(`n_${n}.jpg`)).then(t => T['n_' + n] = t)]), P(pic('t_turf.webp', { srgb: 1 })).then(t => T.turf = t), P(pic('t_bark.webp', { srgb: 1 })).then(t => T.bark = t), P(pic('n_bark.jpg')).then(t => T.barkN = t),
+      P(pic('leaf.webp', { srgb: 1, clamp: 1, an: 4 })).then(t => T.leaf = t), P(pic('sheet.webp', { srgb: 1, clamp: 1 })).then(t => T.sheet = t), P(pic('sky.webp', { flat: 1 })).then(t => T.sky = t), P(pic('ls.webp', { red: 1, clamp: 1, flat: 1, an: 1 })).then(t => T.ls = t), P(pic('la.webp', { clamp: 1, flat: 1, an: 1 })).then(t => T.la = t), P(pic('ga.webp', { clamp: 1, flat: 1, an: 1 })).then(t => T.ga = t),
+      P(pic('gs.webp', { red: 1, clamp: 1, flat: 1, an: 4, keep(im) { const c = document.createElement('canvas'); c.width = 1024; c.height = 160; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0, 1024, 160); const d = g.getImageData(0, 0, 1024, 160).data; lightAt = (u, v) => u < 0 || u > 1 || v < 0 || v > 1 ? 1 : d[(Math.min(159, Math.floor((1 - v) * 160)) * 1024 + Math.min(1023, Math.floor(u * 1024))) * 4] / 255; } })).then(t => T.gs = t)];
+    const [B] = await Promise.all([bin, ...jobs]); T.leaf.premultiplyAlpha = false;
+    const hl = new Uint32Array(B, 0, 1)[0]; H = JSON.parse(new TextDecoder().decode(new Uint8Array(B, 4, hl))); const at = 4 + hl, arr = (K, q) => new K(B, at + q[0], q[1]);
+    cube = new THREE.WebGLCubeRenderTarget(256, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter });
+    ps = { rt: new THREE.WebGLRenderTarget(192, 192), cam: new THREE.OrthographicCamera(-1.5, 1.5, 1.5, -1.5, .1, 24), mat: new THREE.MeshBasicMaterial({ color: '#fff' }), scene: new THREE.Scene() }; ps.scene.overrideMaterial = ps.mat;
+    const sun = new THREE.Vector3(...H.sun); uni = { uLS: { value: T.ls }, uLA: { value: T.la }, uGS: { value: T.gs }, uGA: { value: T.ga }, uSky: { value: T.sky }, uA: { value: T.sheet }, uD2: { value: T.turf }, uPS: { value: ps.rt.texture }, uPM: { value: new THREE.Matrix4() }, uEnv: { value: cube.texture }, uG0: { value: new THREE.Vector4(...H.g.slice(0, 4)) }, uG1: { value: new THREE.Vector4(...H.g.slice(4)) }, uSun: { value: sun }, uAM: { value: H.am }, uEnvK: { value: 0 }, uCut: { value: .05 }, uTime: U.uTime, uCam: { value: new THREE.Vector3() } };
+    RS = new THREE.Scene(); RS.matrixAutoUpdate = false; const add = (g, m, o = 0) => { const q = new THREE.Mesh(g, m); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 9999); q.frustumCulled = false; q.matrixAutoUpdate = false; q.renderOrder = o; RS.add(q); return q; };
+    const free = g => { for (const a of [...Object.values(g.attributes), g.index]) a?.onUpload(function () { this.array = null; }); return g; };
+    for (const [n, m] of Object.entries(H.mesh)) {
+      const k = KIND[n]; if (!k) { console.warn('no look for', n); continue; } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(arr(Uint16Array, m.p), 4, true)); g.setAttribute('normal', new THREE.BufferAttribute(arr(Int8Array, m.nr), 4, true)); g.setAttribute('uv', new THREE.BufferAttribute(arr(Float32Array, m.uv), 2)); g.setAttribute('aC', new THREE.BufferAttribute(arr(Uint8Array, m.c), 4, true)); g.setAttribute('aL', new THREE.BufferAttribute(arr(Uint16Array, m.l), 4, true)); g.setIndex(new THREE.BufferAttribute(arr(m.w ? Uint32Array : Uint16Array, m.i), 1));
+      add(free(g), mk(VERT, FRAG(k), { uD: { value: T['t_' + k.tex] || null }, uN: { value: T['n_' + k.tex] || null }, uTile: { value: k.tile || 1 } }, k.blend ? { transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, side: n === 'clear' ? THREE.DoubleSide : THREE.FrontSide } : {}), k.blend ? (n === 'clear' ? 6 : n === 'buff' ? 1 : 2) : 0);
+    }
+    const inst = (m, list) => { const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(arr(Float32Array, m.p), 3)); g.setAttribute('normal', new THREE.BufferAttribute(arr(Int8Array, m.nr), 4, true)); g.setAttribute('uv', new THREE.BufferAttribute(arr(Float32Array, m.uv), 2)); g.setAttribute('aL', new THREE.BufferAttribute(arr(Uint8Array, m.l), 2, true)); g.setIndex(new THREE.BufferAttribute(arr(Uint16Array, m.i), 1)); g.setAttribute('aI', new THREE.InstancedBufferAttribute(new Float32Array(list), 4)); g.instanceCount = list.length / 4; return g; };
+    H.tree.forEach((t, i) => {                                      // trees well back from the road carry half the leaves
+      const bush = i > 3, tint = ['vec3(.70,.66,.62)', 'vec3(.72,.70,.66)', 'vec3(.80,.72,.62)', 'vec3(.80,.72,.66)', 'vec3(.68,.68,.62)', 'vec3(.66,.64,.60)'][i], dfn = { defines: { SWAY: bush ? '.4' : '1.', TINT: tint } }, mL = mk(LV, LF, { uD: { value: T.leaf } }, { side: THREE.DoubleSide, alphaToCoverage: true, ...dfn }), mW = mk(LV, WF, { uD: { value: T.bark }, uN: { value: T.barkN } }, dfn);
+      for (const far of bush ? [0] : [0, 1]) {
+        const l = t.at.filter(q => bush || q[5] === far).flatMap(q => q.slice(0, 4)); if (i === 4) for (const b of H.ball) l.push(b[0], b[1] - b[3] * .25, b[2], b[3]); if (!l.length) continue;
+        const g = inst(t, l); if (far) g.setDrawRange(0, Math.floor(t.i[1] * .45 / 6) * 6); add(g, mL, 3); if (t.wood) { const w = inst(t.wood, l); if (far) w.setDrawRange(0, Math.floor(t.wood.i[1] * .4 / 3) * 3); add(w, mW); }
+      }
+    });
+    { const g = new THREE.InstancedBufferGeometry(), p = [], u = [], ix = []; for (let i = 0; i < 2; i++) { const a = i * 1.57, c = Math.cos(a) * .75, s = Math.sin(a) * .75, o = i * 4; p.push(-c, 0, -s, c, 0, s, c, 1, s, -c, 1, -s); u.push(.01, .01, .99, .01, .99, .99, .01, .99); ix.push(o, o + 1, o + 2, o, o + 2, o + 3); } g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(u, 2)); g.setIndex(ix); g.setAttribute('aI', new THREE.InstancedBufferAttribute(arr(Float32Array, H.grass), 4)); g.instanceCount = H.grassN; REAL.grass = add(g, mk(GV, GF, { uD: { value: T.leaf } }, { side: THREE.DoubleSide, alphaToCoverage: true }), 3); }
+    const dome = add(new THREE.SphereGeometry(900, 48, 24), mk(`varying vec3 vD; void main(){ vD=position; gl_Position=projectionMatrix*viewMatrix*vec4(position+cameraPosition,1.); }`, `precision highp float; varying vec3 vD; ${LIGHT} void main(){ vec3 d=normalize(vD); vec3 c=d.y>0.?skyAt(d):vec3(.62,.72,.86); c=mix(vec3(.66,.76,.9),c,smoothstep(-.02,.13,d.y)); gl_FragColor=vec4(c,1.); }`, {}, { side: THREE.BackSide, depthWrite: false }), -10); dome.name = 'sky';
+    {                                                                 // the Kilpatrick Hills and the far side of the Clyde, in the haze
+      const n = 160, p = [], c = [], ix = []; for (let i = 0; i <= n; i++) { const a = i / n * TAU, north = Math.max(0, -Math.cos(a)), h = 9 + 9 * noise(i * .31, 4) + 5 * noise(i * .9, 9) + (north ** 1.5) * (52 + 26 * noise(i * .17, 2)); for (const [r, y] of [[330, -12], [420, h * .55], [560, h * 1.05]]) p.push(Math.sin(a) * r, y, Math.cos(a) * r); if (i < n) { const o = i * 3; ix.push(o, o + 1, o + 3, o + 1, o + 4, o + 3, o + 1, o + 2, o + 4, o + 2, o + 5, o + 4); } }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setIndex(ix); add(g, mk(`varying vec3 vP; void main(){ vP=position; gl_Position=projectionMatrix*viewMatrix*vec4(position,1.); }`, `precision highp float; varying vec3 vP; ${NOISE}${LIGHT} void main(){ float w=smoothstep(.45,.6,vn(vP.xz*.035)*.6+vn(vP.xz*.11)*.4); vec3 c=mix(vec3(.16,.22,.085),vec3(.05,.085,.035),w)*(.75+.5*vn(vP.xz*.4)); c=mix(c,vec3(.17,.15,.10),smoothstep(26.,60.,vP.y)); gl_FragColor=vec4(hazed(c*2.1,(vP-uCam)*1.5),1.); }`, {}, { side: THREE.DoubleSide }), -5);
+    }
+    RS.add(new THREE.HemisphereLight('#c9dcff', '#8d8674', 2.1)); const L = new THREE.DirectionalLight('#fff0d8', 3.1); L.position.copy(sun).multiplyScalar(50); RS.add(L); REAL.lamp = L; REAL.hemi = RS.children[RS.children.length - 2];
+    finR = fmat({ t: { value: null }, b: { value: null }, uTime: U.uTime }, `varying vec2 v; uniform sampler2D t,b; uniform float uTime; float h(vec2 q){return fract(sin(dot(q,vec2(12.9898,78.233)))*43758.5453);}
+      vec3 aces(vec3 x){ mat3 a=mat3(.59719,.076,.0284,.35458,.90834,.13383,.04823,.01566,.83777),c=mat3(1.60475,-.10208,-.00327,-.53108,1.10813,-.07276,-.07367,-.00605,1.07602); x=a*x; x=(x*(x+.0245786)-.000090537)/(x*(.983729*x+.4329510)+.238081); return clamp(c*x,0.,1.); }
+      void main(){ vec3 c=texture2D(t,v).rgb+texture2D(b,v).rgb*.045; vec2 q=v-.5; c*=1.-dot(q,q)*.35; c=aces(c*1.12); float g=dot(c,vec3(.3,.59,.11)); c=mix(vec3(g),c,1.04); c=mix(c*12.92,1.055*pow(max(c,1e-5),vec3(1./2.4))-.055,step(.0031308,c)); c+=(h(gl_FragCoord.xy+fract(uTime))-.5)/110.; gl_FragColor=vec4(c,1.); }`);
+    // the line of the road, for the limits, and the things you can't walk through
+    let s = H.csx[0]; REAL.cl = H.cl.map((p, i) => { if (i) s += Math.hypot(p[0] - H.cl[i - 1][0], p[1] - H.cl[i - 1][1]); return [p[0], p[1], s]; });
+    REAL.box = H.box.map(([p, h]) => { const [a, b] = p, c = p[2] || b, l = Math.hypot(b[0] - a[0], b[1] - a[1]) || .01, w = p[2] ? Math.hypot(c[0] - b[0], c[1] - b[1]) : .1, e = p[2] ? [(p[0][0] + p[2][0]) / 2, (p[0][1] + p[2][1]) / 2] : [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; return { x: e[0], z: e[1], ux: (b[0] - a[0]) / l, uz: (b[1] - a[1]) / l, hw: l / 2, hd: w / 2, h }; });
+    const [hw, hh, q] = H.hm; REAL.hm = arr(Uint16Array, q).slice(); REAL.hw = hw; REAL.hh = hh; H.mesh = H.tree = H.grass = H.box = null;
+  }
+  const guv = (x, z) => { const g = H.g; return [(x * g[4] + z * g[5] - g[0]) * g[2], (x * g[6] + z * g[7] - g[1]) * g[3]]; };
+  const ground = (x, z) => { const [u, v] = guv(x, z), a = clamp(u * REAL.hw - .5, 0, REAL.hw - 1.01), b = clamp(v * REAL.hh - .5, 0, REAL.hh - 1.01), i = a | 0, j = b | 0, f = a - i, k = b - j, m = REAL.hm, w = REAL.hw, o = j * w + i; return (lerp(lerp(m[o], m[o + 1], f), lerp(m[o + w], m[o + w + 1], f), k) - 2000) / 200; };
+  const onRoad = (x, z) => { let b = [1e9]; const c = REAL.cl; for (let i = 1; i < c.length; i++) { const p = c[i - 1], q = c[i], dx = q[0] - p[0], dz = q[1] - p[1], n = dx * dx + dz * dz, t = clamp(((x - p[0]) * dx + (z - p[1]) * dz) / n), ex = p[0] + dx * t, ez = p[1] + dz * t, d = Math.hypot(x - ex, z - ez); if (d < b[0]) { const l = Math.sqrt(n); b = [d, p[2] + l * t, d * Math.sign(dz * (x - ex) - dx * (z - ez)), ex, ez, dx / l, dz / l]; } } return b; };
+  const place = (s, t) => { const c = REAL.cl; let i = 1; while (i < c.length - 1 && c[i][2] < s) i++; const p = c[i - 1], q = c[i], l = q[2] - p[2], k = (s - p[2]) / l, dx = (q[0] - p[0]) / l, dz = (q[1] - p[1]) / l; return [p[0] + (q[0] - p[0]) * k + dz * t, p[1] + (q[1] - p[1]) * k - dx * t]; };
+  const sFor = x => { const c = REAL.cl; for (let i = 1; i < c.length; i++) if (c[i][0] >= x) return lerp(c[i - 1][2], c[i][2], (x - c[i - 1][0]) / (c[i][0] - c[i - 1][0])); return c.at(-1)[2]; };
+  function push(o, r) { for (let k = 0; k < 2; k++) for (const c of REAL.box) { const dx = o.x - c.x, dz = o.z - c.z; if (Math.abs(dx) + Math.abs(dz) > c.hw + c.hd + 2) continue; const a = dx * c.ux + dz * c.uz, b = -dx * c.uz + dz * c.ux, ox = c.hw + r - Math.abs(a), oz = c.hd + r - Math.abs(b); if (ox <= 0 || oz <= 0) continue; let na = a, nb = b; const ia = Math.abs(a) < c.hw, ib = Math.abs(b) < c.hd; if (!ia && !ib) { const ea = Math.abs(a) - c.hw, eb = Math.abs(b) - c.hd, d = Math.hypot(ea, eb); if (d >= r) continue; na = Math.sign(a) * (c.hw + ea * r / (d || 1e-4)); nb = Math.sign(b) * (c.hd + eb * r / (d || 1e-4)); } else if (ox < oz) na = (Math.sign(a) || 1) * (c.hw + r); else nb = (Math.sign(b) || 1) * (c.hd + r); o.x = c.x + na * c.ux - nb * c.uz; o.z = c.z + na * c.uz + nb * c.ux; } }
+  const SPOTS = [[-78, 'The Village Tavern'], [-54, 'The tenement on Dumbarton Road'], [-26, 'The shops'], [-19, 'The Spar'], [-9, 'The Duntiglennan'], [9, 'Chapel Road corner'], [35, 'The grass bank'], [70, 'Duntocher Pharmacy'], [89, 'The Glenhead Tavern']]; let spot = null, wx = 0, end = 0;
+  REAL.step = dt => {
+    let ix = stick.x, iy = stick.y; if (keys.has('KeyD') || keys.has('ArrowRight')) ix += 1; if (keys.has('KeyA') || keys.has('ArrowLeft')) ix -= 1; if (keys.has('KeyS') || keys.has('ArrowDown')) iy += 1; if (keys.has('KeyW') || keys.has('ArrowUp')) iy -= 1; let m = Math.hypot(ix, iy); if (m > 1) { ix /= m; iy /= m; m = 1; } if (sheet || busy) ix = iy = m = 0;
+    const run = S.run || keys.has('ShiftLeft') || keys.has('ShiftRight'), sp = m < .12 ? 0 : (run ? 7.4 : 3.1) * Math.max(.4, m), a = cam.yaw; let vx = 0, vz = 0; if (sp) { vx = (-Math.sin(a) * -iy + Math.cos(a) * ix) / (m || 1) * sp; vz = (-Math.cos(a) * -iy - Math.sin(a) * ix) / (m || 1) * sp; pl.yaw += angDiff(pl.yaw, Math.atan2(vx, vz)) * (1 - Math.exp(-13 * dt)); }
+    const k = 1 - Math.exp(-(pl.ground ? 11 : 3) * dt); pl.vx = lerp(pl.vx, vx, k); pl.vz = lerp(pl.vz, vz, k); pl.x += pl.vx * dt; pl.z += pl.vz * dt; push(pl, .28);
+    const o = onRoad(pl.x, pl.z), [s0, s1, t0, t1] = H.lim, s = clamp(o[1], s0, s1), t = clamp(o[2], t0, t1); end -= dt; if (s !== o[1] || t !== o[2]) { [pl.x, pl.z] = place(s, t); if (s !== o[1] && end <= 0) { end = 7; toast(o[1] > s1 ? 'That’s as far as the photo-real street goes, past the Glenhead Tavern.' : 'That’s as far as the photo-real street goes, past the Village Tavern.', 3.5); } }
+    const gy = ground(pl.x, pl.z); if (wantJump > 0 && pl.ground) { pl.vy = 5.2; pl.ground = false; wantJump = 0; thud(600, .08, .12); } wantJump -= dt; if (pl.ground) pl.y = lerp(pl.y, gy, 1 - Math.exp(-20 * dt)); else { pl.vy -= 16 * dt; pl.y += pl.vy * dt; if (pl.y <= gy && pl.vy < 0) { pl.y = gy; pl.ground = true; pl.vy = 0; thud(900, .1, .22); } }
+    const v = Math.hypot(pl.vx, pl.vz); if (pl.ground && v > .6) { stepT += v * dt; if (stepT > (v > 5 ? 1.35 : .82)) { stepT = 0; thud(520, .035, .10, 2); } }
+    pose(me, dt, v * 1.35, { air: !pl.ground && pl.vy !== 0, throwing: 0, nod: 0 }); me.grp.position.set(pl.x, pl.y + .015, pl.z); me.grp.rotation.set(0, pl.yaw, 0);
+    const lit = lightAt(...guv(pl.x + uni.uSun.value.x * .5, pl.z + uni.uSun.value.z * .5)); REAL.lit = lerp(REAL.lit ?? 1, lit, 1 - Math.exp(-9 * dt)); REAL.lamp.intensity = 3.3 * REAL.lit; REAL.hemi.intensity = 1.5 + .7 * REAL.lit;
+    if (Math.abs(o[1] - wx) > .5) { wx = o[1]; let b = 13, n = null; for (const q of SPOTS) { const d = Math.abs(sFor(q[0]) - o[1]); if (d < b) { b = d; n = q; } } if (n && n !== spot && b < 7) { spot = n; banner(n[1], 'Dumbarton Road, Duntocher', 2.6); } }
+    // the camera: same angles as the rest of the game, a little closer
+    const want = clamp(cam.dist * .72, 2.2, 7.5), hy = pl.y + 1.12, cp = Math.cos(cam.pitch), sy = Math.sin(cam.pitch), dx = Math.sin(cam.yaw) * cp, dz = Math.cos(cam.yaw) * cp; let d = want;
+    for (let q = .5; q < want; q += .2) { const x = pl.x + dx * q, z = pl.z + dz * q, y = hy + sy * q; if (y < ground(x, z) + .16) { d = q - .2; break; } let hit = false; for (const c of REAL.box) { if (c.h < 2) continue; const ex = x - c.x, ez = z - c.z; if (Math.abs(ex * c.ux + ez * c.uz) < c.hw + .16 && Math.abs(-ex * c.uz + ez * c.ux) < c.hd + .16) { hit = true; break; } } if (hit) { d = q - .25; break; } }
+    d = Math.max(.7, d); cam.d = d < cam.d ? lerp(cam.d, d, 1 - Math.exp(-18 * dt)) : lerp(cam.d, d, 1 - Math.exp(-3.5 * dt)); camera.position.set(pl.x + dx * cam.d, Math.max(hy + sy * cam.d + .06, ground(pl.x + dx * cam.d, pl.z + dz * cam.d) + .14), pl.z + dz * cam.d); me.grp.visible = cam.d > .95; camera.lookAt(pl.x - dx * 2, hy - sy * 2 + .1, pl.z - dz * 2);
+  };
+  REAL.draw = () => {
+    renderer.info.reset(); uni.uCut.value = rtS.samples ? .05 : .5; uni.uCam.value.copy(camera.position); const old = renderer.shadowMap.enabled; renderer.shadowMap.enabled = false;
+    { const c = ps.cam, s = uni.uSun.value; c.position.set(pl.x + s.x * 8, pl.y + .6 + s.y * 8, pl.z + s.z * 8); c.lookAt(pl.x, pl.y + .6, pl.z); c.updateMatrixWorld(); uni.uPM.value.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse); const vis = me.grp.visible; me.grp.visible = true; ps.scene.add(me.grp); renderer.setRenderTarget(ps.rt); renderer.setClearColor('#000', 0); renderer.clear(); renderer.render(ps.scene, c); RS.add(me.grp); me.grp.visible = vis; renderer.setClearColor('#9fb6d6', 1); }
+    renderer.setRenderTarget(rtS); renderer.clear(); renderer.render(RS, camera); let src = rtS; renderer.autoClear = false;
+    rtB.forEach((r, i) => { mDown.uniforms.t.value = src.texture; mDown.uniforms.p.value.set(.5 / r.width, .5 / r.height); mDown.uniforms.k.value = i === 0 ? 1 : 0; pass(mDown, r); src = r; }); for (let i = rtB.length - 1; i > 0; i--) { mUp.uniforms.t.value = rtB[i].texture; mUp.uniforms.p.value.set(1 / rtB[i].width, 1 / rtB[i].height); pass(mUp, rtB[i - 1]); }
+    finR.uniforms.t.value = rtS.texture; finR.uniforms.b.value = rtB[0].texture; pass(finR, null); renderer.autoClear = true; renderer.shadowMap.enabled = old;
+  };
+  const NOLAMP = (() => { const t = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); t.needsUpdate = true; return t; })();
+  function look(on) {                                              // the player borrows the village's paint, so swap dusk for day
+    if (on) { saved = { mid: U.uMid.value.clone(), low: U.uLow.value.clone(), lm: U.uLM.value, fog: U.uFogK.value, ins: U.uInside.value }; U.uMid.value.set('#7f93ad'); U.uLow.value.set('#8d99a8'); U.uLM.value = NOLAMP; U.uFogK.value = 0; U.uInside.value = 1; me.grp.scale.setScalar(.8); RS.add(me.grp); }
+    else { U.uMid.value.copy(saved.mid); U.uLow.value.copy(saved.low); me.grp.scale.setScalar(1); scene.add(me.grp); renderer.setClearColor('#1a0f1c', 1); outside(); }
+    document.body.classList.toggle('real', on);
+  }
+  REAL.set = async (want, say = () => { }) => {
+    if (REAL.busy || want === REAL.on) return; REAL.busy = true;
+    try {
+      if (want) {
+        if (!RS) { await load(say); for (const g of [[-14, 3], [60, 2]]) { } const cc = new THREE.CubeCamera(.2, 900, cube); const [x, z] = place(sFor(-24), 1); cc.position.set(x, 2.4, z); uni.uCam.value.copy(cc.position); RS.updateMatrixWorld(true); const a = renderer.shadowMap.enabled; renderer.shadowMap.enabled = false; cc.update(renderer, RS); renderer.shadowMap.enabled = a; renderer.setRenderTarget(null); uni.uEnvK.value = 1; }
+        await new Promise(ok => fadeTo(() => { quiet(); dismount(); if (pl.room) outside(); REAL.back = [pl.x, pl.z, pl.yaw, cam.yaw]; const [x, z] = place(sFor(-12), 4.6); Object.assign(pl, { x, z, vx: 0, vz: 0, vy: 0, ground: true, yaw: -1.9 }); pl.y = ground(x, z); cam.yaw = 1.25; cam.pitch = .1; cam.d = 3; look(true); REAL.on = true; spot = null; S.real = 1; save(); banner('Dumbarton Road, as it is', 'From the Village Tavern to the Glenhead Tavern. Turn it off in Settings.', 5); ok(); }));
+      } else await new Promise(ok => fadeTo(() => { REAL.on = false; const b = REAL.back; Object.assign(pl, { x: b[0], z: b[1], yaw: b[2], vx: 0, vz: 0, vy: 0, ground: true }); cam.yaw = b[3]; look(false); pl.y = groundAt(pl.x, pl.z, 99); lod(pl.x, pl.z); S.real = 0; save(); ok(); }));
+    } finally { REAL.busy = false; }
+  };
+  REAL.debug = () => ({ push, RS, uni, H, place, sFor, ground, onRoad });
+}
 // ============================================================ places, presents and the plot
 bar(.97, 'Wrapping the presents…'); await tick();
 const PLACES = [
@@ -2130,7 +2288,7 @@ function dismount() { if (!pl.sled) return; const s = pl.sled; pl.sled = null; s
 const balls = [], ballG = (() => { const g = new Geo(); g.sph(0, 0, 0, .12, .12, .12, SNOWC, { seg: 8, rings: 6, sn: 0, em: .15 }); return g.build(); })(); for (let i = 0; i < 10; i++) { const m = new THREE.Mesh(ballG, M.solid); m.visible = false; m.castShadow = true; scene.add(m); balls.push({ m, t: 0 }); }
 const BN = 220, bp = { p: new Float32Array(BN * 3), k: new Float32Array(BN * 3), v: [], i: 0 }; for (let i = 0; i < BN; i++) bp.v.push([0, 0, 0, 0, 1]); const bGeo = new THREE.BufferGeometry(); bGeo.setAttribute('position', new THREE.BufferAttribute(bp.p, 3)); bGeo.setAttribute('aC', new THREE.BufferAttribute(bp.k, 3)); const bMesh = new THREE.Points(bGeo, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uPx }, vertexShader: 'attribute vec3 aC; varying vec3 c; uniform float uPx; void main(){c=aC; vec4 m=viewMatrix*vec4(position,1.); gl_Position=projectionMatrix*m; gl_PointSize=min(.13*uPx/max(-m.z,.4),40.);}', fragmentShader: 'varying vec3 c; void main(){float r=length(gl_PointCoord-.5)*2.; if(r>1.||c.r+c.g+c.b<.01) discard; gl_FragColor=vec4(c,smoothstep(1.,.3,r));}' })); bMesh.frustumCulled = false; bMesh.renderOrder = 9; scene.add(bMesh);
 const kc = new THREE.Color(); function burst(x, y, z, n, c) { kc.set(c); for (let j = 0; j < n; j++) { const i = bp.i = (bp.i + 1) % BN, a = Math.random() * TAU, e = Math.random() * 2.6; bp.p.set([x, y, z], i * 3); bp.k.set([kc.r * 1.6, kc.g * 1.6, kc.b * 1.6], i * 3); bp.v[i] = [Math.sin(a) * e, 1 + Math.random() * 3, Math.cos(a) * e, .5 + Math.random() * .5, 1]; } }
-function throwBall() { if (talk || pl.throwT > .05 || pl.sled) return; pl.throwT = .45; const b = balls.find(q => q.t <= 0) || balls[0], a = cam.yaw + Math.PI; pl.yaw = a; const p = .30 - cam.pitch * .45, v = 17; b.t = 3; b.x = pl.x + Math.cos(a) * -.0 + Math.sin(a) * .5; b.y = pl.y + 1.5; b.z = pl.z + Math.cos(a) * .5; b.vx = Math.sin(a) * v * Math.cos(p) + pl.vx * .5; b.vy = Math.sin(p) * v; b.vz = Math.cos(a) * v * Math.cos(p) + pl.vz * .5; b.m.visible = true; thud(900, .12, .12); }
+function throwBall() { if (REAL.on || talk || pl.throwT > .05 || pl.sled) return; pl.throwT = .45; const b = balls.find(q => q.t <= 0) || balls[0], a = cam.yaw + Math.PI; pl.yaw = a; const p = .30 - cam.pitch * .45, v = 17; b.t = 3; b.x = pl.x + Math.cos(a) * -.0 + Math.sin(a) * .5; b.y = pl.y + 1.5; b.z = pl.z + Math.cos(a) * .5; b.vx = Math.sin(a) * v * Math.cos(p) + pl.vx * .5; b.vy = Math.sin(p) * v; b.vz = Math.cos(a) * v * Math.cos(p) + pl.vz * .5; b.m.visible = true; thud(900, .12, .12); }
 const OUCH = ['Hoi! Right in the hat!', 'Right, you’ve started it now.', 'Good shot, to be fair.', 'My good scarf!', 'I’m telling Santa.'];
 function ballStep(dt) { for (const b of balls) if (b.t > 0) { b.t -= dt; b.vy -= 13 * dt; const n = 2; let hit = null; for (let i = 0; i < n && !hit; i++) { b.x += b.vx * dt / n; b.y += b.vy * dt / n; b.z += b.vz * dt / n; for (const q of NPC) if (q.p.grp.visible && q.room === (pl.room || undefined) && Math.hypot(q.p.grp.position.x - b.x, q.p.grp.position.z - b.z) < .5 && b.y > q.p.grp.position.y && b.y < q.p.grp.position.y + 1.95 * (q.p.grp.scale.y)) hit = q; if (!hit) for (const c of near(b.x, b.z)) if (!c.npc && b.y > c.y0 && b.y < c.y1 && inBox(c, b.x, b.z, .05)) hit = 1; if (!hit && b.y < (pl.room ? 0 : H(b.x, b.z))) hit = 1; } b.m.position.set(b.x, b.y, b.z); if (hit || b.t <= 0) { b.t = 0; b.m.visible = false; burst(b.x, b.y, b.z, 14, '#dfe6ff'); thud(700, .12, .2); if (hit.p) { hit.p.wave = 1; toast(`${hit.name}: “${pick(OUCH, Math.random)}”`); } } } let live = false; for (let i = 0; i < BN; i++) { const v = bp.v[i]; if (v[3] > 0) { live = true; v[3] -= dt; v[1] -= 7 * dt; bp.p[i * 3] += v[0] * dt; bp.p[i * 3 + 1] += v[1] * dt; bp.p[i * 3 + 2] += v[2] * dt; if (v[3] <= 0) bp.k.fill(0, i * 3, i * 3 + 3); } } if (live || bp.dirty) { bGeo.attributes.position.needsUpdate = bGeo.attributes.aC.needsUpdate = true; bp.dirty = live; } }
 
@@ -2187,6 +2345,7 @@ function paintMap() {
 }
 function pickPlace(p) { picked = p; PLACES.forEach(q => q.b.classList.toggle('pick', q === p)); $('#mapfoot p').textContent = p.f; $('#mapfoot div').hidden = false; }
 function openMap() {
+  if (REAL.on) return;
   if (show) return; if (talk) closeTalk();
   if (!mapReady) paintMap(); sheet = $('#map'); sheet.hidden = false; keys.clear(); document.exitPointerLock?.(); PLACES.forEach(p => p.b.classList.toggle('seen', S.seen.includes(p.id))); const wr = $('#mapwrap'), w = Math.max(wr.clientWidth, Math.min(wr.clientHeight * MB.w / MB.h, 3000), 2700); $('#mapin').style.cssText = `width:${w}px;height:${w * MB.h / MB.w}px`;
   const p = pl.room ? roomDoors[pl.room.id] : pl, u = (p.x - MB.x) / MB.w, v = (p.z - MB.z) / MB.h; $('#me').style.cssText = `left:${u * 100}%;top:${v * 100}%;transform:rotate(${Math.PI - pl.yaw}rad)`; wr.scrollLeft = u * w - wr.clientWidth / 2; wr.scrollTop = v * w * MB.h / MB.w - wr.clientHeight / 2; if (!picked) { $('#mapfoot p').textContent = `Tap a place to see more. You’ve visited ${S.seen.length} of ${PLACES.length}.`; } $('#mapx').focus();
@@ -2194,7 +2353,7 @@ function openMap() {
 function closeSheet() { if (sheet) sheet.hidden = true; sheet = null; canvas.focus({ preventScroll: true }); lastT = performance.now(); }
 const AREAS = ['Duntocher', 'Hardgate', 'Faifley'], areaOf = p => ['goldenhill', 'cross', 'hall', 'golf'].includes(p.id) ? 'Hardgate' : ['kirk', 'skate', 'stone', 'joseph', 'family'].includes(p.id) ? 'Faifley' : 'Duntocher';
 function openTravel() {
-  if (show || busy) return; if (talk) closeTalk(); sheet = $('#trav'); sheet.hidden = false; keys.clear(); document.exitPointerLock?.();
+  if (show || busy || REAL.on) return; if (talk) closeTalk(); sheet = $('#trav'); sheet.hidden = false; keys.clear(); document.exitPointerLock?.();
   const me0 = pl.room ? roomDoors[pl.room.id] : pl, L = $('#trav .list'); L.textContent = ''; let area = ''; for (const p of [...PLACES].sort((a, b) => AREAS.indexOf(areaOf(a)) - AREAS.indexOf(areaOf(b)))) { if (areaOf(p) !== area) { const h = document.createElement('h3'); h.textContent = area = areaOf(p); L.append(h); } const b = document.createElement('button'), n = document.createElement('b'), i = document.createElement('i'), f = document.createElement('span'), d = Math.hypot(p.x - me0.x, p.z - me0.z), here = pl.room ? pl.room.id === p.id : d < p.r * .8; n.textContent = p.n; i.textContent = here ? 'You’re here' : `${Math.max(10, Math.round(d / 10) * 10)} m`; f.textContent = p.f; b.append(n, i, f); if (here) b.setAttribute('aria-disabled', 'true'); b.onclick = () => { if (here) return; closeSheet(); hop(p); }; L.append(b); } L.scrollTop = 0; $('#travx').focus();
 }
 $('#btrav').onclick = openTravel; $('#bmap').onclick = openMap; $('#mapx').onclick = $('#setx').onclick = $('#travx').onclick = closeSheet;
@@ -2204,8 +2363,16 @@ function hop(p) { fadeTo(() => { quiet(); dismount(); outside(); const [x, z, a]
 $('#bset').onclick = () => { sheet = $('#set'); sheet.hidden = false; keys.clear(); document.exitPointerLock?.(); syncSet(); $('#setx').focus(); };
 $('#scoat').innerHTML = COATS.map((c, i) => `<button class="sw" data-v="${i}" style="background:${c}" aria-label="Coat colour ${i + 1}"></button>`).join('');
 const segs = { smus: 'music', ssfx: 'sfx', sq: 'q', slook: 'look', scoat: 'coat' };
-function syncSet() { for (const id in segs) for (const b of $('#' + id).children) b.setAttribute('aria-pressed', String(S[segs[id]]) === b.dataset.v); }
+function syncSet() { syncReal(); for (const id in segs) for (const b of $('#' + id).children) b.setAttribute('aria-pressed', String(S[segs[id]]) === b.dataset.v); }
 for (const id in segs) $('#' + id).addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const k = segs[id]; S[k] = k === 'q' ? b.dataset.v : +b.dataset.v; save(); syncSet(); if (AU.ctx) { AU.mus.gain.value = S.music ? 1 : 0; AU.sfx.gain.value = S.sfx ? 1 : 0; } if (k === 'q') { Q.tier = S.q === 'low' ? 'low' : 'high'; Q.scale = 1; resize(); } if (k === 'coat') recolour(); });
+const realNote = $('#realnote'), REALTXT = realNote.textContent;
+async function setReal(on) {
+  if (REAL.busy || busy || on === REAL.on) return; if (show || eve) { toast('Try again in a moment.', 2.5); return; } const b = $('#sreal').children[0]; b.textContent = on ? 'Loading' : 'On';
+  try { await REAL.set(on, f => { realNote.textContent = `Getting the street ready: ${Math.round(f * 100)}%`; }); near1 = null; closeSheet(); } catch (e) { console.warn(e); S.real = 0; save(); realNote.textContent = 'The photo-real street couldn’t load. Check your connection and try again.'; toast('The photo-real street couldn’t load.', 3.5); b.textContent = 'On'; syncReal(); return; }
+  realNote.textContent = REALTXT; b.textContent = 'On'; syncReal();
+}
+const syncReal = () => { for (const b of $('#sreal').children) b.setAttribute('aria-pressed', String(!!+b.dataset.v === REAL.on)); };
+$('#sreal').onclick = e => { const b = e.target.closest('button'); if (b) setReal(!!+b.dataset.v); };
 $('#keyhelp').textContent = touch ? 'Left thumb walks, right thumb looks around. The Run button keeps you running until you tap it again. The signpost at the top takes you straight to any place.' : 'W A S D to walk, hold Shift to run or press R to keep running, mouse to look, Space to jump, E to talk or go in, F to throw a snowball, T for fast travel, M for the map.';
 
 // ============================================================ finale
@@ -2334,6 +2501,7 @@ function perf(dt) {
 }
 function step(dt) {
   U.uTime.value += dt; frame++; if (toastT > 0 && (toastT -= dt) <= 0) $('#toast').classList.remove('on'); if (banT > 0 && (banT -= dt) <= 0) $('#banner').classList.remove('on'); pl.warm = Math.max(0, pl.warm - dt); edgeMsg.t -= dt;
+  if (REAL.on && playing) { REAL.step(dt); musicTick(); return; }
   if (!playing) { titleCam(U.uTime.value); folkStep(dt); trafficStep(dt); dogStep(dt); lightsAndSnow(); return; }
   if (!sheet) { movePlayer(dt); folkStep(dt); dogStep(dt); trafficStep(dt); ballStep(dt); interactStep(); questStep(dt); pl.room?.tick?.(dt); if (eve) eveStep(dt); if (!showStep(dt)) moveCamera(dt); } musicTick(); lightsAndSnow();
 }
@@ -2347,11 +2515,11 @@ if (S.cam?.every(isFinite)) { if (S.pos) cam.yaw = S.cam[0]; cam.pitch = clamp(S
 pl.y = groundAt(pl.x, pl.z, 99); pushOut(pl, .4); mood('out');
 canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); $('#title').hidden = false; $('#title').classList.add('solid'); $('#loading').hidden = false; oops('The graphics stopped. Reload the page to carry on. Your presents are saved.'); });
 for (const q of Object.values(rooms)) q.grp.visible = false; step(.016); lod(camera.position.x, camera.position.z); renderer.shadowMap.needsUpdate = true; draw(); bar(1, 'Ready'); await tick(); ready = true;
-function start() { if (playing) return; if (!S.tip) { S.tip = 1; setTimeout(() => toast(touch ? 'Tap Run to run, and the signpost to travel. Every house is open!' : 'Hold Shift to run, press T to travel. Every house is open!', 5.5), TEST ? 0 : 7500); } audioOn(); playing = true; $('#title').style.opacity = 0; $('#title').style.pointerEvents = 'none'; setTimeout(() => $('#title').hidden = true, 700); $('#hud').classList.add('on'); canvas.focus({ preventScroll: true }); ft = 16; qT = -2; if (!S.met) setTimeout(() => { if (!talk && !S.met) banner('Christmas Eve, Duntocher', 'Pip the elf is by the village tree. He looks worried.', 6); }, TEST ? 0 : 900); placeNow = PLACES.find(p => p.id === 'tree'); }
+function start() { if (playing) return; if (!S.tip) { S.tip = 1; setTimeout(() => toast(touch ? 'Tap Run to run, and the signpost to travel. Every house is open!' : 'Hold Shift to run, press T to travel. Every house is open!', 5.5), TEST ? 0 : 7500); } audioOn(); playing = true; $('#title').style.opacity = 0; $('#title').style.pointerEvents = 'none'; setTimeout(() => $('#title').hidden = true, 700); $('#hud').classList.add('on'); canvas.focus({ preventScroll: true }); ft = 16; qT = -2; if (!S.met) setTimeout(() => { if (!talk && !S.met) banner('Christmas Eve, Duntocher', 'Pip the elf is by the village tree. He looks worried.', 6); }, TEST ? 0 : 900); placeNow = PLACES.find(p => p.id === 'tree'); if (S.real) setReal(true); }
 $('#start').onclick = start; $('#fresh').onclick = () => { S.got = []; S.seen = []; S.done = false; S.met = 0; S.homes = {}; S.dry = 0; S.pos = null; store.set(S); GIFTS.forEach(p => p.m && (p.m.visible = true)); refreshUnder(); hud(); Object.assign(pl, { x: 8, z: 9.5, yaw: -1.9 }); pl.y = H(8, 9.5); cam.yaw = 1.32; cam.pitch = .2; cam.dist = 6.4; start(); };
 $('#title').classList.remove('solid'); $('#loading').hidden = true; $('#startrow').hidden = false; $('#howto').hidden = false; $('#howto').textContent = touch ? 'Left thumb to walk, right thumb to look around. Tap Run to run, and the signpost to travel. Sound on is best.' : 'W A S D to walk, mouse to look, Shift to run, E to talk and go in, T for fast travel. Sound on is best.'; if (S.got.length || S.done) { $('#start').textContent = 'Carry on'; $('#fresh').hidden = false; }
 window.claude?.hot?.snapshot?.(() => ({ s: S }));
-if (TEST) window.__G = { openTravel, setRun, HOMES, nick, get eve() { return eve; }, sleigh, get fly() { return fly; }, stick, look, get lap() { return lap; }, set lap(v) { lap = v; }, THREE, ROADS, BRIDGE, S, pl, cam, camera, scene, renderer, step, draw, start, enter, leave, hop, PLACES, NPC, GIFTS, BURNS, LE, HOMES_E, slope, karaoke, darts, survey, rooms, U, Q, resize, H, solid, near, inBox, talk: () => talk, finale, tiles, lights, trees, homes, traffic, moon, quiz, collect, openMap, mount, keys, dog, roomGap: roadGap, get show() { return show; }, set play(v) { playing = v; }, me, pushOut, groundAt, view: () => view };
+if (TEST) window.__G = { REAL, setReal,  openTravel, setRun, HOMES, nick, get eve() { return eve; }, sleigh, get fly() { return fly; }, stick, look, get lap() { return lap; }, set lap(v) { lap = v; }, THREE, ROADS, BRIDGE, S, pl, cam, camera, scene, renderer, step, draw, start, enter, leave, hop, PLACES, NPC, GIFTS, BURNS, LE, HOMES_E, slope, karaoke, darts, survey, rooms, U, Q, resize, H, solid, near, inBox, talk: () => talk, finale, tiles, lights, trees, homes, traffic, moon, quiz, collect, openMap, mount, keys, dog, roomGap: roadGap, get show() { return show; }, set play(v) { playing = v; }, me, pushOut, groundAt, view: () => view };
 else { lastT = performance.now(); requestAnimationFrame(loop); }
 </script>
 </body>

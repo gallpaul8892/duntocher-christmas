@@ -135,6 +135,9 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 #set .rows{display:grid;gap:12px;max-width:560px;overflow:auto;touch-action:pan-y}
 #set .row{display:flex;justify-content:space-between;align-items:center;gap:12px;background:var(--night2);border-radius:16px;padding:12px 14px;flex-wrap:wrap}
 #set .row>span{font-weight:700}
+#realnote{flex-basis:100%;margin:0;font-size:13.5px;line-height:1.45;opacity:.8}
+body.real #btrav,body.real #bmap,body.real #count,body.real #ball,body.real #act{display:none!important}
+body.real #top{justify-content:flex-end}
 .seg{display:flex;gap:6px;flex-wrap:wrap}
 .seg button{background:#12113a;border-radius:10px;padding:11px 14px;min-height:44px}
 .seg button[aria-pressed=true]{background:var(--gold);color:#3a1204}
@@ -171,6 +174,7 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
     <div class="row"><span>Sound effects</span><div class="seg" id="ssfx"><button data-v="1">On</button><button data-v="0">Off</button></div></div>
     <div class="row"><span>Graphics</span><div class="seg" id="sq"><button data-v="auto">Auto</button><button data-v="high">High</button><button data-v="low">Light</button></div></div>
     <div class="row"><span>Look speed</span><div class="seg" id="slook"><button data-v="0.7">Slow</button><button data-v="1">Normal</button><button data-v="1.5">Fast</button></div></div>
+    <div class="row"><span>Photo-real street</span><div class="seg" id="sreal"><button data-v="1">On</button><button data-v="0">Off</button></div><p id="realnote">Preview: Dumbarton Road by day, from the Village Tavern to the Glenhead Tavern. You stay on that stretch while it’s on. Downloads about 6 MB the first time. Street plan © OpenStreetMap contributors. Surfaces, leaves and sky scanned by Poly Haven and ambientCG.</p></div>
     <div class="row"><span>Your coat</span><div class="seg" id="scoat"></div></div>
     <p id="keyhelp"></p>
   </div>

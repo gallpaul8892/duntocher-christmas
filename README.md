@@ -10,6 +10,12 @@ Head east past the roundabout for Hardgate Cross and Faifley: the shops, Hardgat
 
 Every house is open too. Behind the front doors are five interiors: a cosy front room, a family living room, a big kitchen, a wee stone cottage and a grand parlour. In some houses everybody's asleep and Santa comes down the chimney while you watch. He only comes to each house once.
 
+## Photo-real street (preview)
+
+Switch on **Photo-real street** in Settings to see Dumbarton Road by day, from the Village Tavern to the Glenhead Tavern, with the shops, the Spar and the Duntiglennan in between. You stay on that stretch while it's on, and switching it off puts you back where you were. It downloads about 6 MB, and only when you turn it on.
+
+It is a realistic 3D model, not a set of photographs. Building footprints come from OpenStreetMap and the fronts were laid out by eye from street photos. The stone, render, slate, tarmac, grass, leaves and sky are scans of real materials, and the sunlight was worked out in advance. Some sign wording is simplified, and backs and side walls that the photos don't show are filled in.
+
 ## Controls
 
 | | Phone | Computer |
@@ -25,7 +31,7 @@ Every house is open too. Behind the front doors are five interiors: a cosy front
 
 ## Changing the game
 
-`index.html` is the whole game. It is put together from the files in `src/`, so edit those and then run:
+`index.html` is the whole game apart from the photo-real street, whose pictures and model are in `real/`. It is put together from the files in `src/`, so edit those and then run:
 
 ```sh
 ./build.sh
@@ -44,10 +50,13 @@ Every house is open too. Behind the front doors are five interiors: a cosy front
 | `src/07-dress.js` | Street lamps, trees, falling snow |
 | `src/08-folk.js` | People, traffic, Santa, building interiors |
 | `src/08b-homes.js` | The five house interiors |
+| `src/08c-real.js` | The photo-real street: loading, drawing, walking and limits |
 | `src/09-game.js` | Player, quests, sound, map, controls, Santa's chimney visits |
+
+The files in `real/` are made by the Python in `src/real/`: `street.py`, `houses.py` and `things.py` describe the street, `build.py` lights it and writes the model, and `tex.py` prepares the surfaces. They need `numpy`, `scipy`, `shapely`, `triangle`, `embreex`, `opencv-python`, `cairocffi` and `Pillow`. `tex.py` also needs the original 2K scans in a folder named by the `RAW` setting. Both write to an `out` folder next to `src/real`, whose contents go in `real/`.
 
 To try it locally, run `python3 -m http.server` in this folder and open http://localhost:8000. It needs an internet connection, because three.js and the fonts load from public CDNs.
 
 ## Credits
 
-Streets, and the building outlines in Hardgate and Faifley, are based on [OpenStreetMap](https://www.openstreetmap.org/copyright) data, © OpenStreetMap contributors, available under the Open Database Licence. Ground heights in Hardgate and Faifley come from the Copernicus DEM, through [Open-Meteo](https://open-meteo.com). Built with [three.js](https://threejs.org). The people and events in the game are made up, and so is everything inside the houses and pubs. The game isn't connected with any business or venue named in it.
+Streets, and the building outlines in Hardgate and Faifley, are based on [OpenStreetMap](https://www.openstreetmap.org/copyright) data, © OpenStreetMap contributors, available under the Open Database Licence. Ground heights in Hardgate and Faifley come from the Copernicus DEM, through [Open-Meteo](https://open-meteo.com). Surfaces, bark and sky in the photo-real street are from [Poly Haven](https://polyhaven.com) and leaves, grass and roads also from [ambientCG](https://ambientcg.com), all released as CC0. Built with [three.js](https://threejs.org). The people and events in the game are made up, and so is everything inside the houses and pubs. The game isn't connected with any business or venue named in it.

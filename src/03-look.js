@@ -188,6 +188,7 @@ function resize() {
 }
 function pass(m, target) { fsq.material = m; renderer.setRenderTarget(target); renderer.render(fscene, fcam); }
 function draw() {
+  if (REAL.on) return REAL.draw();
   renderer.info.reset();
   renderer.setRenderTarget(rtS); renderer.clear(); renderer.render(scene, camera);
   let src = rtS;
