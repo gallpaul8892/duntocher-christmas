@@ -43,6 +43,26 @@ def atlas(out, P=512):
     im = np.zeros((P * 2, P * 4, 4), np.uint8)
     for i, c in enumerate(cards): im[i // 4 * P:i // 4 * P + P, i % 4 * P:i % 4 * P + P] = c
     im[-1] = im[-2]; cv2.imwrite(out, im); return im
+def twig(P, seed, n=9, snow=.62):
+    """a bare winter spray: forking twigs with snow lying along them"""
+    r = random.Random(seed); K = 3; Q = P * K; wood, sn = np.zeros((Q, Q), np.uint8), np.zeros((Q, Q), np.uint8)
+    def go(x, y, a, L, w, d):
+        for i in range(4):
+            a += r.gauss(0, .10); nx, ny = x + math.sin(a) * L / 4, y - math.cos(a) * L / 4; cv2.line(wood, (int(x), int(y)), (int(nx), int(ny)), 255, max(2, int(w)), cv2.LINE_AA)
+            if r.random() < snow: o = w * .42 + 1; cv2.line(sn, (int(x + o * .5), int(y - o)), (int(nx + o * .5), int(ny - o)), 255, max(2, int(w * r.uniform(.6, 1.15))), cv2.LINE_AA)
+            x, y = nx, ny; w *= .90
+            if d < 4 and (i > 0 or d): go(x, y, a + (1 if (i + d) % 2 else -1) * r.uniform(.45, .95), L * r.uniform(.42, .66), w * .62, d + 1)
+        if d < 4: go(x, y, a + r.gauss(0, .2), L * .55, w * .8, d + 1)
+    go(Q * .5, Q * .99, r.gauss(0, .05), Q * .45, Q * .0125, 0); a = cv2.resize(wood, (P, P), interpolation=cv2.INTER_AREA).astype(np.float32) / 255; b = cv2.resize(sn, (P, P), interpolation=cv2.INTER_AREA).astype(np.float32) / 255; al = np.maximum(a, b); al = np.clip(al * 1.5, 0, 1); c = np.array((40, 50, 60), np.float32); w = np.array((236, 226, 218), np.float32); img = c + (w - c) * np.clip(b / np.maximum(a * .55 + b, .02), 0, 1)[..., None]; bl = cv2.GaussianBlur(img * al[..., None], (0, 0), 9) / np.maximum(cv2.GaussianBlur(al, (0, 0), 9), 1e-3)[..., None]; img = np.where(al[..., None] > .02, img, bl); return np.dstack([np.clip(img, 0, 255), al * 255]).astype(np.uint8)
+def snowed(im, seed, k=.55, drop=2):
+    """settle snow on the upper edges of a spray"""
+    a = im[..., 3].astype(np.float32) / 255; P = im.shape[0]; up = cv2.warpAffine(a, np.float32([[1, 0, 0], [0, 1, P * .016]]), (P, P)); e = np.clip(a - up * .9, 0, 1); rg = np.random.default_rng(seed); nz = cv2.resize(rng := rg.random((P // 14, P // 14)).astype(np.float32), (P, P), interpolation=cv2.INTER_CUBIC); hi = cv2.GaussianBlur(im[..., 1].astype(np.float32), (0, 0), 2); hi = np.clip((hi - 60) / 90, 0, 1); m = np.clip(cv2.GaussianBlur(e, (0, 0), 1.6) * 2.2 + np.clip(nz * 1.6 - .75, 0, 1) * hi * 1.4, 0, 1) * k * 1.6; m = np.clip(m, 0, 1)[..., None] * (a[..., None] > .1); o = im.astype(np.float32); o[..., :3] = o[..., :3] * (1 - m) * (1 - .25 * (1 - m)) + np.array((238, 228, 220), np.float32) * m; return np.clip(o, 0, 255).astype(np.uint8)
+def winter_atlas(out, P=512):
+    B = leaves('LeafSet014', 3); T = tufts(P, 7), tufts(P, 8); ev = snowed(spray(B, P, 6, 230, .075, .46, 0, (.34, .42, .42)), 3, .75)
+    def frost(t, s): f = t.astype(np.float32); g = np.linspace(.75, .25, P)[:, None, None]; f[..., :3] = f[..., :3] * (1 - g) * .8 + np.array((225, 218, 208), np.float32) * g; return f.astype(np.uint8)
+    cards = [twig(P, 1), twig(P, 2), twig(P, 3), twig(P, 4), twig(P, 5), ev, frost(T[0], 1), frost(T[1], 2)]; im = np.zeros((P * 2, P * 4, 4), np.uint8)
+    for i, c in enumerate(cards): im[i // 4 * P:i // 4 * P + P, i % 4 * P:i % 4 * P + P] = c
+    cv2.imwrite(out, im); return im
 def grow(seed, cards, kind='tree', dens=1.0):
     """returns twigs [(p, q, r0, r1)] and leaf cards [(centre, up, side, size, atlas cell)], for a tree one unit tall"""
     r = random.Random(seed); np.random.seed(seed); twigs, ends = [], []
@@ -72,4 +92,4 @@ def bushy(seed, cards, n=95):
         a, e = r.uniform(0, 6.283), math.asin(r.random()); d = np.array([math.cos(a) * math.cos(e), math.sin(e) * .9, math.sin(a) * math.cos(e)]); p = d * r.uniform(.45, .85) + np.array([0, .12, 0]); up = d + np.array([r.gauss(0, .4), r.uniform(-.1, .6), r.gauss(0, .4)]); up /= np.linalg.norm(up); sd = np.cross(up, [r.gauss(0, 1), r.gauss(0, .5), r.gauss(0, 1)]); sd /= np.linalg.norm(sd); C.append((p, up, sd, r.uniform(.34, .5), r.choice(cards)))
     return [], C, np.array([0, .3, 0]), np.array([.9, .8, .9])
 if __name__ == '__main__':
-    im = atlas(os.path.dirname(os.path.dirname(os.path.abspath(__file__))) + '/tmp/leaf.png'); bgc = np.full((*im.shape[:2], 3), (200, 170, 140), np.float32); a = im[..., 3:].astype(np.float32) / 255; cv2.imwrite('/tmp/leaf.jpg', cv2.resize((bgc * (1 - a) + im[..., :3] * a).astype(np.uint8), None, fx=.7, fy=.7, interpolation=cv2.INTER_AREA))
+    im = (winter_atlas if 'winter' in __import__('sys').argv else atlas)(os.path.dirname(os.path.dirname(os.path.abspath(__file__))) + '/tmp/leaf.png'); bgc = np.full((*im.shape[:2], 3), (200, 170, 140), np.float32); a = im[..., 3:].astype(np.float32) / 255; cv2.imwrite('/tmp/leaf.jpg', cv2.resize((bgc * (1 - a) + im[..., :3] * a).astype(np.uint8), None, fx=.7, fy=.7, interpolation=cv2.INTER_AREA))

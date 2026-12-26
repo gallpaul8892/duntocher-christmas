@@ -193,7 +193,7 @@ def plain(p0, p1, depth, storeys, col, mat='harl', rc=SLATE, hip=False, y=None):
         nb = max(1, int(q.W / 3.6))
         for i in range(nb):
             for f in range(storeys):
-                x = q.W / nb * (i + .5) - .6; q.hole(x, 1.6 + f * 2.75, x + 1.2, 2.95 + f * 2.75, .12); a = SH[f'win{(i * 5 + f * 3) % 8}']; q.q('glass', x, 1.6 + f * 2.75, x + 1.2, 2.95 + f * 2.75, -.1, (1, 1, 1), uv=[(a[0], a[1]), (a[2], a[1]), (a[2], a[3]), (a[0], a[3])], dens=4)
+                x = q.W / nb * (i + .5) - .6; q.hole(x, 1.6 + f * 2.75, x + 1.2, 2.95 + f * 2.75, .12); a = SH[f'win{(i * 5 + f * 3) % 8}']; q.q('glass', x, 1.6 + f * 2.75, x + 1.2, 2.95 + f * 2.75, -.1, lit(f'win{(i * 5 + f * 3) % 8}'), uv=[(a[0], a[1]), (a[2], a[1]), (a[2], a[3]), (a[0], a[3])], dens=4)
                 q.box('trim', x + .57, x + .63, 1.6 + f * 2.75, 2.95 + f * 2.75, -.1, -.05, UPVC, 0, 'f', dens=4, occ=False)
     [q.finish() for q in (F, Rr, B, L)]; roof(F, depth, F.H, 2.8, .3, 'slate', rc, hip=hip, gl=.1, gr=.1); hip or [gable(q, 2.8) for q in (Rr, L)]; chimney((np.array(p0) + p1) / 2 - n * depth / 2 * S, y + (F.H + 2.2) * S, 1.6, (n[0], n[1]), 1.5, .8, (.3, .26, .2), 'harl', 4)
 plain((-121.4, 18.2), (-90.3, 12.2), 7.6, 2, (.5, .46, .37), rc=(.13, .11, .1)); plain((-138.5, 26.3), (-133.2, 25.3), 18, 2, (.48, .45, .4), hip=True); plain((-150.4, 37), (-141.5, 35.7), 17, 2, (.5, .47, .42), hip=True)

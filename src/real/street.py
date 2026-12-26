@@ -6,7 +6,7 @@ from shapely.ops import unary_union
 import triangle
 from geo import *; import art
 SH = art.make(os.path.dirname(os.path.dirname(os.path.abspath(__file__))) + '/tmp/sheet.png')
-W = World(); R = random.Random(11)
+W = World(); R = random.Random(11); NIGHT = os.environ.get('MODE') == 'night'; W.rails, W.lamps, W.emit, W.doors, NR = [], [], [], [], random.Random(77)
 # ------------------------------------------------ the line of the road
 road = [(-215, 47), (-185, 46), (-160, 44.3), (-123.5, 38.9), (-81.8, 30.4), (-69, 27.4), (-41.9, 19.5), (-21.8, 12.6), (1.3, 4.1), (13.2, -.4), (28.8, -7.9), (46.6, -17.1), (61.7, -25.4), (80.7, -37.5), (90.6, -43.8), (116.7, -60), (143.3, -73.4), (167.2, -85), (190, -93.8), (212, -100)]
 def chaikin(p, n=3):
@@ -104,6 +104,7 @@ for g in (ROAD.geoms if hasattr(ROAD, 'geoms') else [ROAD]):
             if l.length < .3 or l.geom_type != 'LineString': continue
             m = l.interpolate(l.length / 2); m2 = l.interpolate(l.length / 2 + .01); nx, nz = -(m2.y - m.y), (m2.x - m.x); inward = 1 if not ROAD.contains(Point(m.x + nx * 20, m.y + nz * 20)) else -1; kerb(l, yroad, ypave, inward=inward)
 e = [tuple(at(s, 3.56)) for s in np.arange(sx(80.3), sx(97.2), .6)]; kerb(LineString(e), ypave, ytav, wd=.13, col=(.17, .155, .135), inward=-1)
+GOCC = len(W.occ)
 # ------------------------------------------------ paint on the road
 def paint(pts, col, y=.012, wear=.4): 
     P = np.array([(x, yroad(x, z) + y, z) for x, z in pts]); n = np.cross(P[1] - P[0], P[2] - P[0]); P = P if n[1] > 0 else P[::-1]
@@ -161,8 +162,20 @@ def letters(txt, s0, t0, h, w):                                           # BUS 
 letters('BUS', B0 + 2.2, RW - .42, 1.9, .40); letters('STOP', B0 + 5.6, RW - .38, 1.9, .31)
 # ------------------------------------------------ colours
 CR, WH, GY = (.52, .475, .36), (.66, .65, .61), (.21, .205, .2); DK = (.035, .037, .042); SLATE = (.1, .1, .108); STN = (.30, .235, .155); TRIM = (.46, .40, .29); UPVC = (.72, .72, .71); GUT = (.03, .03, .033); RBR = (.3, .125, .075); GALV = (.3, .31, .315)
+WARM = [(1, .60, .26), (1, .68, .34), (1, .52, .20), (1, .76, .46), (.95, .84, .66)]
+def lit(n):                                                               # what glows behind this glass on Christmas Eve
+    if n == 'shop0' or n.startswith('vin'): k, c = .85, (1, .90, .72)
+    elif n == 'win5': k, c = .62, (1, .56, .22)
+    elif n == 'shop1': k, c = (.42, (1, .74, .42)) if NR.random() < .75 else (.06, (.5, .7, 1))
+    elif n.startswith('shop'): k, c = (.36, (1, .72, .40)) if NR.random() < .5 else (.05, (.6, .7, 1))
+    elif n.startswith('win'): k, c = (NR.uniform(.22, .55), NR.choice(WARM)) if NR.random() < .46 else (0, WARM[0])
+    else: return (0, 0, 0)
+    return tuple(k * v for v in c)
+SIGNLIT = dict(spar=.85, post=.5, glen=.42, glenbar=.35, dunti=.42, vtfront=.45, board=.40, pharm=.10, cafe=.12)
 def sheet(F, n, u0, v0, u1, v1, d, mat='sign', occ=True):
-    a = SH[n]; F.q(mat, u0, v0, u1, v1, d, (1, 1, 1), 0, uv=[(a[0], a[1]), (a[2], a[1]), (a[2], a[3]), (a[0], a[3])], dens=16, occ=occ)
+    a = SH[n]; c = lit(n) if mat == 'glass' else (SIGNLIT.get(n, 0),) * 3
+    if mat == 'glass' and sum(c) > .1: P = [F.P(u0, v0, d + .02), F.P(u1, v0, d + .02), F.P(u1, v1, d + .02), F.P(u0, v1, d + .02)]; W.emit.append((np.array(P), F.N, c))
+    F.q(mat, u0, v0, u1, v1, d, c, 0, uv=[(a[0], a[1]), (a[2], a[1]), (a[2], a[3]), (a[0], a[3])], dens=16, occ=occ)
 def window(F, u, v, w, h, kind='tilt', sur=None, sill=True, inside=None, frame=UPVC, dep=.13):
     F.hole(u, v, u + w, v + h, dep, sur or None); d = -dep; f = .055; k = inside if inside is not None else R.randrange(8)
     par = W.patch(F.P(u, v, d + .05), F.U * w * S, Y * h * S, 14)
@@ -177,7 +190,7 @@ def window(F, u, v, w, h, kind='tilt', sur=None, sill=True, inside=None, frame=U
 def surround(F, u, v, w, h, col, m=.16, d=.025, mat='harl'):
     for a, b, c, e in ((u - m, u, v - .1, v + h + m), (u + w, u + w + m, v - .1, v + h + m), (u, u + w, v + h, v + h + m)): F.box(mat, a, b, c, e, 0, d, col, .4, dens=14, occ=False)
 def door(F, u, v, w, h, col, glass=0, dep=.22, frame=UPVC):
-    F.hole(u, v, u + w, v + h, dep); par = W.patch(F.P(u, v, -dep + .06), F.U * w * S, Y * h * S, 14); b = lambda a, c, e, g, q, k: F.box('trim', a, c, e, g, -dep - .02, -dep + q, k, .15, par=par, occ=False)
+    W.doors.append(F.P(u + w / 2, 0, .5)[[0, 2]]); F.hole(u, v, u + w, v + h, dep); par = W.patch(F.P(u, v, -dep + .06), F.U * w * S, Y * h * S, 14); b = lambda a, c, e, g, q, k: F.box('trim', a, c, e, g, -dep - .02, -dep + q, k, .15, par=par, occ=False)
     b(u, u + .06, v, v + h, .07, frame); b(u + w - .06, u + w, v, v + h, .07, frame); b(u, u + w, v + h - .06, v + h, .07, frame); F.q('trim', u + .06, v, u + w - .06, v + h - .06, -dep + .03, col, .2, patch=par)
     if glass: sheet(F, 'win0' if glass == 1 else 'shop1', u + .16, v + (h * .45 if glass == 1 else .3), u + w - .16, v + h - .2, -dep + .034, 'glass')
     else:
@@ -233,3 +246,4 @@ def block(front0, front1, depth, y=None):
     y = min(land(*p) for p in (a, b, c, d)) if y is None else y; solid([a, b, c, d], 9); return a, b, c, d, y, u, n
 exec(open(os.path.dirname(os.path.abspath(__file__)) + '/houses.py').read())
 exec(open(os.path.dirname(os.path.abspath(__file__)) + '/things.py').read())
+if NIGHT: exec(open(os.path.dirname(os.path.abspath(__file__)) + '/winter.py').read())

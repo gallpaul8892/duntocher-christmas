@@ -12,9 +12,9 @@ Every house is open too. Behind the front doors are five interiors: a cosy front
 
 ## Photo-real street (preview)
 
-Switch on **Photo-real street** in Settings to see Dumbarton Road by day, from the Village Tavern to the Glenhead Tavern, with the shops, the Spar and the Duntiglennan in between. You stay on that stretch while it's on, and switching it off puts you back where you were. It downloads about 6 MB, and only when you turn it on.
+Turn on **Photo-real street** in Settings to see Dumbarton Road from the Village Tavern to the Glenhead Tavern, with the shops, the Spar and the Duntiglennan in between. Choose **Snowy night**, lit by the street lamps and windows, or **Day**, on a bright morning in May. You stay on that stretch while it's on, and switching it off puts you back where you were. It downloads about 8 MB, and only when you turn it on.
 
-It is a realistic 3D model, not a set of photographs. Building footprints come from OpenStreetMap and the fronts were laid out by eye from street photos. The stone, render, slate, tarmac, grass, leaves and sky are scans of real materials, and the sunlight was worked out in advance. Some sign wording is simplified, and backs and side walls that the photos don't show are filled in.
+It is a realistic 3D model, not a set of photographs. Building footprints come from OpenStreetMap and the fronts were laid out by eye from street photos. The stone, render, slate, tarmac, grass, leaves, snow and skies are scans or photographs of the real thing, and the sunlight, moonlight and lamplight were worked out in advance. Some sign wording is simplified, and backs and side walls that the photos don't show are filled in.
 
 ## Controls
 
@@ -53,7 +53,7 @@ It is a realistic 3D model, not a set of photographs. Building footprints come f
 | `src/08c-real.js` | The photo-real street: loading, drawing, walking and limits |
 | `src/09-game.js` | Player, quests, sound, map, controls, Santa's chimney visits |
 
-The files in `real/` are made by the Python in `src/real/`: `street.py`, `houses.py` and `things.py` describe the street, `build.py` lights it and writes the model, and `tex.py` prepares the surfaces. They need `numpy`, `scipy`, `shapely`, `triangle`, `embreex`, `opencv-python`, `cairocffi` and `Pillow`. `tex.py` also needs the original 2K scans in a folder named by the `RAW` setting. Both write to an `out` folder next to `src/real`, whose contents go in `real/`.
+The files in `real/` are made by the Python in `src/real/`: `street.py`, `houses.py` and `things.py` describe the street, `winter.py` adds the snow, `build.py` lights it and writes the model (run it with `MODE=night` for the snowy version), and `tex.py` prepares the surfaces. They need `numpy`, `scipy`, `shapely`, `triangle`, `embreex`, `opencv-python`, `cairocffi` and `Pillow`. `tex.py` also needs the original 2K scans in a folder named by the `RAW` setting. Both write to an `out` folder next to `src/real`, whose contents go in `real/`.
 
 To try it locally, run `python3 -m http.server` in this folder and open http://localhost:8000. It needs an internet connection, because three.js and the fonts load from public CDNs.
 

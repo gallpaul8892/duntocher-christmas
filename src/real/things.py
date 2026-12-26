@@ -20,6 +20,7 @@ def guard(pts, col=GALV, h=1.0, yf=ypave, solid_=True):                   # pede
         L = np.linalg.norm(b - a) / S; n = max(1, round(L / 1.95)); G = lambda t, v: (a[0] + (b[0]-a[0]) * t, yf(a[0] + (b[0]-a[0]) * t, a[1] + (b[1]-a[1]) * t) + v * S, a[1] + (b[1]-a[1]) * t)
         for i in range(n + 1): bar(G(i / n, -.05), G(i / n, h), .026, col)
         for i in range(n):
+            if yf is not land: W.rails.append((G(i / n, h + .012), G((i + 1) / n, h + .012), .021, .026, .10))
             for v in (h - .02, h - .13, .14): bar(G(i / n, v), G((i + 1) / n, v), .02 if v > .9 else .014, col, seg=5)
             for k in range(1, 15): t = (i + k / 15) / n; bar(G(t, .14), G(t, h - .13), .0065, col, seg=3)
         if solid_: solid([a, b])
@@ -50,7 +51,7 @@ def lamp(s, t, arm=1.7, h=8.2):
     x, z = at(s, t); y = ypave(x, z); c = (.15, .13, .115); W.cyl('metal', (x, y - .05, z), (x, y + 1.3 * S, z), .085 * S, .085 * S, c, 9, dirt=.4); W.cyl('metal', (x, y + 1.3 * S, z), (x, y + h * S, z), .062 * S, .045 * S, c, 8, dirt=.4)
     q = at(s, t - math.copysign(arm * S, t)); d = np.array([q[0] - x, 0, q[1] - z]); top = np.array([x, y + h * S, z]); W.cyl('metal', top, top + d + np.array([0, .16, 0]), .035 * S, .03 * S, c, 6); u = nrm(d); e = top + d + np.array([0, .16, 0]); r = np.cross(u, Y)
     for y0, y1, w0 in ((-.045, .02, .115),):
-        P = [e + r * w0 * a + u * b + Y * c_ for a, b, c_ in ((-1, 0, y1), (1, 0, y1), (1, .52, y1), (-1, .52, y1))]; P = P if np.cross(P[1] - P[0], P[2] - P[0])[1] > 0 else P[::-1]; W.poly('metal', P, (.2, .2, .2), None, .2); Q = [p - Y * (y1 - y0) for p in P]; W.poly('metal', Q[::-1], (.5, .5, .48), None, 0)
+        P = [e + r * w0 * a + u * b + Y * c_ for a, b, c_ in ((-1, 0, y1), (1, 0, y1), (1, .52, y1), (-1, .52, y1))]; P = P if np.cross(P[1] - P[0], P[2] - P[0])[1] > 0 else P[::-1]; W.poly('metal', P, (.2, .2, .2), None, .2); Q = [p - Y * (y1 - y0) for p in P]; W.poly('glow' if NIGHT else 'metal', Q[::-1], (1, .80, .54) if NIGHT else (.5, .5, .48), None, 0); W.lamps.append(e + u * .26 - Y * .10); W.rails.append((top + Y * .03, e + Y * .03, .024, .026, .0))
         for i in range(4): j = (i + 1) % 4; W.poly('metal', [Q[i], Q[j], P[j], P[i]], (.2, .2, .2), None, 0)
     solid([(x - .08, z - .08), (x + .08, z - .08), (x + .08, z + .08), (x - .08, z + .08)])
 for x, t in ((-100, 3.5), (-79, 3.6), (-57, 3.6), (-37, -3.55), (-13.5, -3.55), (19.5, 3.6), (9, -3.55), (30, -3.55), (39, 3.55), (52, -3.55), (66.5, 3.55), (75, -3.55), (99.5, 3.6), (92, -3.55), (113, -3.55), (127, 3.55), (-117, -3.55)): lamp(sx(x), t)
