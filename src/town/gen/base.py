@@ -36,8 +36,8 @@ sx = lambda x: float(np.interp(x, CL[:, 0], CS))
 SA, SB = sx(-126), sx(132)
 def ribbon(s0, s1, t0, t1, n=1.5): q = np.linspace(s0, s1, max(3, int((s1 - s0) / n))); return Polygon([tuple(at(s, t0)) for s in q] + [tuple(at(s, t1)) for s in q[::-1]])
 ZONE = ribbon(SA, SB, -9.5, 13.5).buffer(0)                                # inside this the old street's own ground is used as it stands
-PLAY = Polygon([(-655, -335), (-655, -8), (-560, 2), (-430, 14), (-340, 32), (-275, 50), (-215, 54), (-160, 51.5), (-81, 37), (-42, 26), (1, 11), (47, -10), (91, -37), (143, -66.5), (190, -87), (212, -93), (260, -107), (330, -122), (400, -119), (470, -103), (540, -84), (560, -50), (585, -10), (588, 48), (690, 48), (700, 4), (720, -36), (900, -30), (1000, -30), (1090, -48), (1180, -66), (1300, -72), (1400, -98), (1480, -160), (1525, -260), (1540, -380), (1490, -480), (1360, -560), (1350, -720), (1180, -745), (900, -745), (790, -760), (640, -690), (520, -640), (430, -640), (300, -600), (200, -500), (60, -530), (-20, -560), (-200, -640), (-290, -560), (-420, -440)]).buffer(0)
-FULL = PLAY.buffer(46).union(Point(228, -20).buffer(40))                                                    # built in full detail this far out
+PLAY0 = Polygon([(-655, -335), (-655, -8), (-560, 2), (-430, 14), (-340, 32), (-275, 50), (-215, 54), (-160, 51.5), (-81, 37), (-42, 26), (1, 11), (47, -10), (91, -37), (143, -66.5), (190, -87), (212, -93), (260, -107), (330, -122), (400, -119), (470, -103), (540, -84), (560, -50), (585, -10), (588, 48), (690, 48), (700, 4), (720, -36), (900, -30), (1000, -30), (1090, -48), (1180, -66), (1300, -72), (1400, -98), (1480, -160), (1525, -260), (1540, -380), (1490, -480), (1360, -560), (1350, -720), (1180, -745), (900, -745), (790, -760), (640, -690), (520, -640), (430, -640), (300, -600), (200, -500), (60, -530), (-20, -560), (-200, -640), (-290, -560), (-420, -440)]).buffer(0)
+FULL = PLAY0.buffer(46).union(Point(228, -20).buffer(40))                                                    # built in full detail this far out
 # ------------------------------------------------ roads
 HWD = {'primary': (4.35, 1), 'primary_link': (3.2, 0), 'secondary': (3.8, 1), 'tertiary': (3.7, 1), 'tertiary_link': (3, 0), 'residential': (2.9, 1), 'unclassified': (2.9, 0), 'service': (1.75, 0), 'pedestrian': (1.6, 0), 'construction': (2.6, 0)}
 def _roads():
@@ -58,6 +58,9 @@ def _roads():
         out.append(dict(id=i, name=n, hw=h, line=LineString(q), w=hw * S, side=sw, loop=loop, oneway=tg.get('oneway') == 'yes'))
     return out
 ROADS = cached('roads', _roads)
+# where people may walk: the drawn outline, plus the whole width of any street that runs along or just over it, pavements included
+PLAY = max(parts_, key=lambda g: g.area) if hasattr((_u := unary_union([PLAY0] + [r['line'].intersection(PLAY0.buffer(17)).buffer(r['w'] + 1.95 * S * r['side'] + 1.6) for r in ROADS if r['name'] and r['name'] != 'Great Western Road' and r['line'].distance(PLAY0) < 8 and r['line'].intersection(PLAY0.buffer(17)).length > .55 * r['line'].length]).buffer(1.2).buffer(-1.2)), 'geoms') and (parts_ := list(_u.geoms)) else _u
+PLAY = Polygon(PLAY.exterior).simplify(.25)
 def _polys():
     core = unary_union([r['line'].buffer(r['w'], cap_style=1 if r['hw'] == 'service' else 1, quad_segs=6) for r in ROADS]); ROAD = core.buffer(2.6, quad_segs=6).buffer(-2.6, quad_segs=6)
     sv = unary_union([r['line'].buffer(r['w'], quad_segs=6) for r in ROADS if r['side']]).buffer(2.6, quad_segs=6).buffer(-2.6, quad_segs=6)
