@@ -6,7 +6,7 @@ const moonDir = new THREE.Vector3(.5, .52, -.62).normalize();
 const col = c => ({ value: new THREE.Color(c) });
 const U = {
   uTime: { value: 0 }, uTex: { value: makeTexArray() }, uLM: { value: null }, uLMr: { value: new THREE.Vector4(W.x, W.z, 1 / W.w, 1 / W.h) },
-  uGH: { value: null }, uInside: { value: 0 }, uLocal: { value: 1.35 }, uFogD: { value: 330 }, uFogK: { value: 1 },
+  uGH: { value: null }, uInside: { value: 0 }, uLocal: { value: 1.35 }, uFogD: { value: 330 }, uFogK: { value: 1 }, uTint: { value: new THREE.Vector3(1, 1, 1) },
   uSunset: { value: sunset }, uMoon: { value: moonDir }, uAurora: { value: 0 },
   uTop: col('#1c2160'), uMid: col('#4a4aa6'), uLow: col('#9a78c4'), uGlow: col('#ffa56e'), uSnow: col('#eef2ff'), uMask: { value: null }
 };
@@ -25,10 +25,10 @@ vec3 skyCol(vec3 d){
 `;
 const ramp = (() => { const n = 64, d = new Uint8Array(n); for (let i = 0; i < n; i++) { const t = i / (n - 1) * 2 - 1; d[i] = 255 * (.05 + .38 * smooth((t - .02) / .06) + .57 * smooth((t - .4) / .07)); } const t = new THREE.DataTexture(d, n, 1, THREE.RedFormat); t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; return t; })();
 
-function dress(mat, kind) {      // adds our lamplight, snow, texture array and fog to a toon material
+function dress(mat, kind, more) {      // adds our lamplight, snow, texture array and fog to a toon material
   mat.gradientMap = ramp;
   mat.onBeforeCompile = sh => {
-    Object.assign(sh.uniforms, U);
+    Object.assign(sh.uniforms, U, more);
     const sign = kind === 'sign', land = kind === 'land', far = kind === 'far';
     sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>
       ${sign ? 'attribute float aEm; varying float vEm;' : land || far ? '' : 'attribute vec4 aMat; varying vec4 vM;'}
@@ -44,7 +44,7 @@ function dress(mat, kind) {      // adds our lamplight, snow, texture array and 
     let f = sh.fragmentShader.replace('#include <common>', `#include <common>
       precision highp sampler2DArray;
       varying vec3 vWP; varying vec3 vWN; varying float vGH; varying vec2 vTuv; ${sign ? 'varying float vEm;' : land || far ? '' : 'varying vec4 vM;'}
-      uniform sampler2DArray uTex; uniform sampler2D uLM,uMask; uniform vec4 uLMr; uniform vec3 uSnow,uMoon; uniform float uTime,uInside,uLocal,uFogD,uFogK;
+      uniform sampler2DArray uTex; uniform sampler2D uLM,uMask; uniform vec4 uLMr; uniform vec3 uSnow,uMoon; uniform float uTime,uInside,uLocal,uFogD,uFogK; ${sign || land || far ? '' : 'uniform vec3 uTint;'}
       ${GLSL_NOISE}${GLSL_SKY}`);
     if (land) f = f.replace('#include <color_fragment>', `
       vec4 mk=texture2D(uMask,(vWP.xz-vec2(${W.x}.,${W.z}.))/vec2(${W.w}.,${W.h}.));
@@ -80,6 +80,7 @@ function dress(mat, kind) {      // adds our lamplight, snow, texture array and 
       ${land ? 'outgoingLight+=vec3(1.,.95,.85)*sp*(.9+2.*lm.r);' : ''}
       #include <opaque_fragment>`)
       .replace('#include <dithering_fragment>', `#include <dithering_fragment>
+      ${sign || land || far ? '' : 'gl_FragColor.rgb*=uTint;'}
       float ff=.86*(1.-exp(-pow(fd/uFogD,1.4)))*uFogK;
       gl_FragColor.rgb=mix(gl_FragColor.rgb,skyCol(vec3(vd.x,max(vd.y,0.)*.5+.015,vd.z)),ff);`);
     sh.fragmentShader = f;
@@ -188,7 +189,7 @@ function resize() {
 }
 function pass(m, target) { fsq.material = m; renderer.setRenderTarget(target); renderer.render(fscene, fcam); }
 function draw() {
-  if (REAL.on) return REAL.draw();
+  if (REAL.on && !(pl.room && !pl.room.real)) return REAL.draw();
   renderer.info.reset();
   renderer.setRenderTarget(rtS); renderer.clear(); renderer.render(scene, camera);
   let src = rtS;

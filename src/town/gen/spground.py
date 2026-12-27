@@ -36,7 +36,7 @@ def carpark(s, pk, i):
             c = m + u * (k * st_ - n * st_ / 2) + v * off_
             if sd != 'p' and ok.contains(Point(c)): e = c + u * st_ / 2; a, b = e - v * 2.3 * S, e + v * 2.3 * S; paint(s, [a - u * .035, a + u * .035, b + u * .035, b - u * .035], WHT, .4)
             q = c
-            if k < n + 1 and ok.contains(Point(q)) and not BLP.contains(Point(q)) and r.random() < .40 and s.big.contains(Point(q)): s.car(q, (u if sd == 'p' else v * sd) * (1 if r.random() < .7 else -1), random.Random(i * 1000 + k * 7 + int(off_ * 3)))
+            if k < n + 1 and ok.contains(Point(q)) and not BLP.contains(Point(q)) and r.random() < .40 and s.big.contains(Point(q)) and not (614 < q[0] < 641 and -58 < q[1] < -43): s.car(q, (u if sd == 'p' else v * sd) * (1 if r.random() < .7 else -1), random.Random(i * 1000 + k * 7 + int(off_ * 3)))
 def stop(s, p, name, i):
     """bus stop: pole and flag, and a glass shelter where there is room"""
     q = Point(p); R = [r for r in ROADS if r['side'] or r['hw'] in ('primary', 'tertiary')]; rd = min(R, key=lambda r: r['line'].distance(q)); l = rd['line']; d = l.project(q); c, u, n = off(l, min(max(d, 1), l.length - 1)); sg = 1 if (np.array(p) - c) @ n > 0 else -1; n = n * sg; pv = rd['w']; w = 1.95 * S
@@ -103,6 +103,30 @@ def tree_star(s, p, h, r):
         for i in range(260): t = i / 260; a = t * 6.283 * 9; q = (1 - t) * H_ * .27 + .03; W.bulbs.append((p[0] + math.cos(a) * q, y + (.10 + t * .86) * H_, p[1] + math.sin(a) * q, 0, 1.25, r.random()))
         for i in range(30): a = i / 30 * 6.283; q = .55 * (1 if i % 6 == 0 else .72 if i % 3 == 0 else .55); W.bulbs.append((p[0] + math.cos(a + .3) * q, y + H_ * 1.02 + math.sin(a + .3) * q, p[1], 0, 1.5, 0.))
         W.pts.append((np.array([p[0], y + H_ * .45, p[1]]), (1, .72, .38), 3.2)); W.pts.append((np.array([p[0], y + 1.2, p[1] + 1.8]), (1, .72, .38), 1.4))
+def stall(s, p, n, k):
+    """a wooden Christmas market stall, n = the way it faces; k 0 hot chocolate, 1 tablet and toffee"""
+    if not s.inside(*p): return
+    n = np.asarray(n, float) / np.linalg.norm(n); u = np.array([n[1], -n[0]]); y = s.yoff(*p); W = s.w; w = 2.7; f = bframe(s, p, u, y - .02, 'clad', (.20, .115, .06), w); f = f if f.N[[0, 2]] @ n > 0 else bframe(s, p, -u, y - .02, 'clad', (.20, .115, .06), w); WD, DK_ = (.23, .13, .07), (.13, .075, .042); D_ = 1.65; C1 = (.36, .02, .03) if not k else (.03, .10, .26); C2 = (.66, .64, .58)
+    [obox(s, f, x, x + .09, -.1, 2.35 if z > -.5 else 2.05, z, z + .09, 'trim', DK_) for x in (0, w - .09) for z in (-.09, -D_)]
+    obox(s, f, .05, w - .05, 0, .92, -.12, -.05, 'clad', WD); obox(s, f, -.06, w + .06, .92, .985, -.52, .10, 'trim', (.27, .16, .085))
+    for x in (.02, w - .07): obox(s, f, x, x + .05, 0, 1.0, -D_, -.1, 'clad', WD)
+    obox(s, f, .04, w - .04, 0, 2.05, -D_ + .02, -D_ + .07, 'clad', WD); obox(s, f, .2, w - .2, 1.42, 1.46, -D_ + .07, -D_ + .33, 'trim', DK_)
+    m = 9                                                                    # striped cloth roof with a scalloped edge
+    for i in range(m):
+        a, b = -.18 + (w + .36) * i / m, -.18 + (w + .36) * (i + 1) / m; c = C1 if i % 2 == 0 else C2; W.poly('trim', [f.P(a, 2.36, .38), f.P(b, 2.36, .38), f.P(b, 2.72, -.72), f.P(a, 2.72, -.72)], c, dirt=.2, dens=8); W.poly('trim', [f.P(b, 2.10, -D_ - .16), f.P(a, 2.10, -D_ - .16), f.P(a, 2.72, -.72), f.P(b, 2.72, -.72)], c, dirt=.2, dens=6); W.poly('trim', [f.P(a, 2.36, .38), f.P(a + .04, 2.17, .39), f.P((a + b) / 2, 2.12, .39), f.P(b - .04, 2.17, .39), f.P(b, 2.36, .38)], c, dens=8, two=True)
+    for x, sg in ((-.18, -1), (w + .18, 1)): t = [f.P(x, 2.36, .38), f.P(x, 2.72, -.72), f.P(x, 2.10, -D_ - .16)]; W.poly('trim', t if sg > 0 else t[::-1], C1, dens=5, two=True)
+    r = random.Random(k + 5)
+    if not k:
+        W.cyl('metal', f.P(.55, .985, -.32), f.P(.55, 1.42, -.32), .17 * S, .17 * S, (.55, .33, .20), 14); W.cyl('metal', f.P(.55, 1.42, -.32), f.P(.55, 1.50, -.32), .18 * S, .05 * S, (.55, .33, .20), 14, True)
+        for i in range(12): x, z = 1.0 + (i % 6) * .16, -.10 - (i // 6) * .15; W.cyl('trim', f.P(x, .985, z), f.P(x, 1.085, z), .035 * S, .045 * S, C2 if i % 3 else C1, 9, True)
+        for i in range(8): x = .4 + i * .24; W.cyl('trim', f.P(x, 1.46, -D_ + .2), f.P(x, 1.46 + r.uniform(.12, .24), -D_ + .2), .05 * S, .05 * S, r.choice([(.30, .16, .08), (.50, .42, .30), C1, (.12, .20, .10)]), 9, True)
+    else:
+        for i in range(18): x, z = .35 + (i % 9) * .235, -.06 - (i // 9) * .2; obox(s, f, x, x + .17, .985, .985 + r.choice([.05, .09, .12]), z - .13, z, 'trim', r.choice([(.55, .36, .17), (.62, .46, .26), (.24, .10, .04), (.50, .28, .10)]), 0, 9)
+        for i in range(8): x = .4 + i * .24; W.cyl('trim', f.P(x, 1.46, -D_ + .2), f.P(x, 1.46 + .20, -D_ + .2), .06 * S, .06 * S, r.choice([(.62, .30, .06), (.50, .06, .05), (.10, .30, .12), (.62, .50, .20)]), 10, True)
+    W.solids.append([list(map(float, f.P(a, 0, b)[[0, 2]])) for a, b in ((0, .1), (w, .1), (w, -.5), (0, -.5))]); [solid(s, f, x, x + .06, -D_, -.4) for x in (0, w - .06)]; solid(s, f, 0, w, -D_ - .05, -D_ + .05)
+    if NIGHT:
+        W.pts.append((f.P(w / 2, 2.0, -.55), (1, .70, .38), 1.5)); W.pts.append((f.P(w / 2, 1.9, .75), (1, .70, .38), .8))
+        for i in range(24): x = -.15 + (w + .3) * i / 23; q = f.P(x, 2.08 - .05 * abs(math.sin(i * .9)), .43); W.bulbs.append((q[0], q[1], q[2], [2, 0, 3, 5][i % 4] if k else 0, 1.15, r.random()))
 def motif(s, q, y, v, k):
     """rope-light figure hung on a lamp post, seen along the street"""
     if not NIGHT: return
@@ -200,13 +224,15 @@ def special_ground(s):
             a = np.array(pk.exterior.coords)
             for p, q in zip(a, a[1:]):
                 m = (p + q) / 2; l = LineString([p, q])
-                if np.linalg.norm(q - p) > 3 and m[1] < c.y - 1.5: [s.panels('guard', [np.array(z) for z in g.coords], 1.0, 2.) for g in parts(l.parallel_offset(.35, 'left' if not pk.contains(Point(m + np.array([p[1] - q[1], q[0] - p[0]]) / np.linalg.norm(q - p) * .3)) else 'right').difference(once('rg', lambda: ROADP.intersection(sbox(600, -90, 720, 0)).buffer(.2))))]
+                if np.linalg.norm(q - p) > 3 and m[1] < c.y - 1.5: [s.panels('guard', [np.array(z) for z in g.coords], 1.0, 2.) for g in parts(l.parallel_offset(.35, 'left' if not pk.contains(Point(m + np.array([p[1] - q[1], q[0] - p[0]]) / np.linalg.norm(q - p) * .3)) else 'right').difference(once('rg', lambda: ROADP.intersection(sbox(600, -90, 720, 0)).buffer(.2).union(sbox(606, -62, 641, -42)))))]
     for ip, pg in enumerate(SCHOOL):
         if pg.intersects(s.big) and FULL.intersects(pg):
             l = once(('sc', ip), lambda: (lambda e, z: e.difference(ROADP.intersection(z).buffer(.4)).difference(PATHP.intersection(z).buffer(1.2)).difference(P['BL'].intersection(z).buffer(.5)))(pg.simplify(.3).exterior, pg.exterior.buffer(4)))
             [s.panels('rail', [np.array(q) for q in g.coords], 1.8, 2.4) for g in parts(l) if g.length > 1.2]
     for p, h in (((62.5, -86.5), 5.5), ((1346, -441), 5.), ((755, -398), 5.), ((640.5, -57.8), 4.2)): 
         if near(p) and not s.rp.contains(Point(p)) and not BL5.contains(Point(p)): tree_star(s, p, h, random.Random(int(p[0])))
+    if near((620.4, -51.8)): tree_star(s, (620.4, -51.8), 5.4, random.Random(12)); s.w.solids.append([[620.4 + a, -51.8 + b] for a, b in ((-.5, -.5), (.5, -.5), (.5, .5), (-.5, .5))])      # the village tree, with a stall or two
+    stall(s, (628.6, -53.2), (0, 1), 0); stall(s, (634.6, -53.3), (0, 1), 1)
     plates(s)
     r = random.Random(s.I * 31 + s.J)                                       # green cabinets at the back of the pavement
     for i in _RT.query(s.box):

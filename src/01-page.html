@@ -122,27 +122,31 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .close{background:var(--claret);border-radius:12px;padding:12px 18px}
 #mapwrap{flex:1;min-height:0;overflow:auto;border-radius:18px;background:#dfe6fb;touch-action:pan-x pan-y;position:relative}
 #mapin{position:relative}
-#mapin canvas{display:block;width:100%;height:100%}
+#mapin canvas,#mapin img{display:block;width:100%;height:100%}
+#pin{position:absolute;width:30px;height:40px;margin:-39px 0 0 -15px;pointer-events:none;z-index:2}#pin[hidden]{display:none}
 #mapin button{position:absolute;transform:translate(-50%,-50%);padding:8px 11px;border-radius:12px;background:var(--night);color:var(--cream);font-size:14px;line-height:1.1;white-space:nowrap}
 #mapin button.seen{background:var(--claret)}
 #mapin button.pick{background:var(--gold);color:#3a1204}
-#me{position:absolute;width:22px;height:22px;margin:-11px;pointer-events:none}
+#me{z-index:3;position:absolute;width:22px;height:22px;margin:-11px;pointer-events:none}
 #mapfoot{display:flex;gap:10px;align-items:center;justify-content:space-between;margin-top:10px;min-height:52px;flex-wrap:wrap}
 #mapfoot p{margin:0;flex:1 1 200px;font-size:15px}
-#mapfoot div{display:flex;gap:8px}
+#mapfoot div{display:flex;gap:8px;flex-wrap:wrap}#mapfoot div[hidden],#goin[hidden]{display:none}
 #mapfoot button{background:var(--gold);color:#3a1204;border-radius:12px;padding:13px 16px}
 #mapfoot button.alt{background:var(--night2);color:var(--cream)}
 #set .rows{display:grid;gap:12px;max-width:560px;overflow:auto;touch-action:pan-y}
 #set .row{display:flex;justify-content:space-between;align-items:center;gap:12px;background:var(--night2);border-radius:16px;padding:12px 14px;flex-wrap:wrap}
 #set .row>span{font-weight:700}
 #realnote{flex-basis:100%;margin:0;font-size:13.5px;line-height:1.45;opacity:.8}
-body.real #guide,body.real #count,body.real #ball,body.real #act{display:none!important}
+body.real #fade{background:#070b14}
 .seg{display:flex;gap:6px;flex-wrap:wrap}
 .seg button{background:#12113a;border-radius:10px;padding:11px 14px;min-height:44px}
 .seg button[aria-pressed=true]{background:var(--gold);color:#3a1204}
 #trav .list{flex:1;min-height:0;overflow:auto;touch-action:pan-y;display:grid;gap:9px;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));grid-auto-rows:max-content;align-content:start;padding:3px}
 #trav .list h3{grid-column:1/-1;margin:8px 0 0;font-size:16px;font-weight:800;color:var(--gold)}
 #trav .list h3:first-child{margin-top:0}
+#trav .place{display:flex;gap:8px;align-items:stretch}#trav .place>button:first-child{flex:1;min-width:0}
+#trav .list button.in{display:block;flex:none;min-width:74px;padding:10px 14px;text-align:center;background:var(--gold);color:#3a1204;font-weight:800;font-size:15px}
+#trav .list button.any{background:var(--claret)}
 #trav .list button{display:grid;grid-template-columns:1fr auto;gap:3px 12px;text-align:left;background:var(--night2);border-radius:16px;padding:13px 16px;min-height:60px;align-content:center;touch-action:pan-y}
 #trav .list button:active{background:var(--claret)}
 #trav .list b{font-size:17px}
@@ -158,9 +162,9 @@ body.real #guide,body.real #count,body.real #ball,body.real #act{display:none!im
 <div id="talk" hidden role="dialog" aria-live="assertive"><b></b><p></p><div id="opts"></div><button id="more">Next</button></div>
 <div id="fade"></div>
 <section class="sheet" id="map" hidden>
-  <header><h2>Duntocher</h2><button class="close" id="mapx">Close</button></header>
+  <header><h2>Tap to travel</h2><button class="close" id="mapx">Close</button></header>
   <div id="mapwrap"><div id="mapin"></div></div>
-  <div id="mapfoot"><p></p><div hidden><button class="alt" id="guide">Point me there</button><button id="hop">Travel there</button></div></div>
+  <div id="mapfoot"><p></p><div hidden><button class="alt" id="guide">Point me there</button><button class="alt" id="goin" hidden>Go inside</button><button id="hop">Travel there</button></div></div>
 </section>
 <section class="sheet" id="trav" hidden>
   <header><h2>Fast travel</h2><button class="close" id="travx">Close</button></header>

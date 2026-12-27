@@ -1,10 +1,10 @@
 """small repairs to finished tiles, without baking the light again: snow and ruts redrawn (night), hedges leaning with the slope. python3 remask.py night|day k n"""
-import sys, os; os.environ['MODE'] = sys.argv[1]; k0, k1 = int(sys.argv[2]), int(sys.argv[3]); sys.argv = sys.argv[:1]
+import sys, os; os.environ['MODE'] = sys.argv[1]; k0, k1 = int(sys.argv[2]), int(sys.argv[3]); ONLY = [tuple(map(int, a.split(','))) for a in sys.argv[4:]]; sys.argv = sys.argv[:1]
 from bake2 import *; from genall import TILES
 class Q: pass
 from shapely import contains_xy; _G = ground_polys(); HARD = unary_union([_G['PAVE'], _G['ROAD']]).buffer(.35)
 lo = lambda k: cv2.resize(k, (144 * 102 // 96, 144 * 102 // 96), interpolation=cv2.INTER_AREA)
-for I, J in TILES[k0::k1]:
+for I, J in ONLY or TILES[k0::k1]:
     f = OUT + f't_{I}_{J}_{M_}.bin'
     if not os.path.exists(f): continue
     z = gzip.decompress(open(f, 'rb').read()); hl = int(np.frombuffer(z[:4], np.uint32)[0]); H = json.loads(z[4:4 + hl]); buf = bytearray(z[4 + hl:]); note = ''

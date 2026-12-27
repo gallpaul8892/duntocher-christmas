@@ -60,7 +60,7 @@ def _roads():
 ROADS = cached('roads', _roads)
 # where people may walk: the drawn outline, plus the whole width of any street that runs along or just over it, pavements included
 PLAY = max(parts_, key=lambda g: g.area) if hasattr((_u := unary_union([PLAY0] + [r['line'].intersection(PLAY0.buffer(17)).buffer(r['w'] + 1.95 * S * r['side'] + 1.6) for r in ROADS if r['name'] and r['name'] != 'Great Western Road' and r['line'].distance(PLAY0) < 8 and r['line'].intersection(PLAY0.buffer(17)).length > .55 * r['line'].length]).buffer(1.2).buffer(-1.2)), 'geoms') and (parts_ := list(_u.geoms)) else _u
-PLAY = Polygon(PLAY.exterior).simplify(.25)
+PLAY = Polygon(PLAY.union(Point(230, -20).buffer(33)).union(sbox(203, -98, 247, -30)).exterior).simplify(.25)      # and up to Trinity's door
 def _polys():
     core = unary_union([r['line'].buffer(r['w'], cap_style=1 if r['hw'] == 'service' else 1, quad_segs=6) for r in ROADS]); ROAD = core.buffer(2.6, quad_segs=6).buffer(-2.6, quad_segs=6)
     sv = unary_union([r['line'].buffer(r['w'], quad_segs=6) for r in ROADS if r['side']]).buffer(2.6, quad_segs=6).buffer(-2.6, quad_segs=6)
