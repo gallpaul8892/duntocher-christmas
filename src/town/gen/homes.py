@@ -20,8 +20,12 @@ LIVE = [0, 1, 0, 8, 2, 9, 4, 0, 8, 14, 1]; BED = [0, 4, 8, 3, 14, 5, 13, 1]; BAT
 XM = [6, 7, 12, 15, 7, 6]
 def lum(p): return p
 _fin = Frame.finish
+HANG = []
 def _finish(s, *a):
-    _fin(s, *a)
+    _fin(s, *a); lo = getattr(s, 'lo', 0)
+    if lo and s.W > .25:                                                        # where the ground falls away below a wall, carry it down
+        n = max(2, int(s.W / 1.2)); g = [hgt.h1(*s.P(s.W * i / n, 0, .06)[[0, 2]]) + KH for i in range(n + 1)]; d = (s.P(0, 0)[1] - min(g)) / S
+        if d > -.04: z = next((q for q in s.zones if q[1] <= .01 and q[3] > .02), None); HANG.append((s.P(s.W / 2, 0)[[0, 2]].tolist(), round(d, 2))); s.q(z[4] if z else s.mat, 0, -d - .35, s.W, .01, 0, z[5] if z else s.col, .8, dens=4)
     if isinstance(s.w, TW) and s.W * s.H > 6: s.w.far.append((np.array([s.P(0, 0), s.P(s.W, 0), s.P(s.W, s.H), s.P(0, s.H)]), s.N, tuple(s.col)))
 Frame.finish = _finish
 class Ctx:

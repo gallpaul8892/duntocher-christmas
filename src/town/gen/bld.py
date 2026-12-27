@@ -3,7 +3,7 @@ from base import *
 import random
 NAMED = [r for r in ROADS if r['name'] and r['name'] != 'Great Western Road' and r['side']]; NT = STRtree([r['line'] for r in NAMED])
 ALLR = [r for r in ROADS if r['name'] != 'Great Western Road']; AT_ = STRtree([r['line'] for r in ALLR])
-SPECIAL = dict(stmary=(13, -106), stmaryhall=(-6, -80), stmaryps=(-76, -132), carleithps=(-508, -28), library=(60, -82), glenhead=(51, -79), trinity=(220, -18), sports=(205, -47), goldenhill=(526, -90), esso=(427, -121), spring=(403, -121), exchange=(367, -143), hotel=(667, -78), pfc=(782, -378), dublet=(650, -308), edin=(893, -571), nursery=(879, -522), stjps=(1334, -328), stjc=(1338, -463), lifestyle=(1388, -381), coop=(1232, -482), peugeot=(619, 16), vets=(690, -44))
+SPECIAL = dict(stmary=(13, -106), stmaryhall=(-6, -80), stmaryps=(-53, -85), priest=(-3, -111), stand=(15, -127), hip=(-10, -61), west=(-103.5, 54.5), carleithps=(-508, -28), library=(58.8, -74.5), glenhead=(54, -90), trinity=(220, -18), sports=(205, -47), goldenhill=(526, -90), esso=(427, -121), spring=(403, -121), exchange=(367, -143), hotel=(667, -78), pfc=(782, -378), dublet=(650, -308), edin=(893, -571), nursery=(879, -522), stjps=(1334, -328), stjc=(1338, -463), lifestyle=(1388, -381), coop=(1232, -482), peugeot=(619, 16), vets=(690, -44))
 def kind_of(n, L, Wd, a, x, z, tg):
     if a < 27 or Wd < 3.6: return 'shed'
     flat = L >= 25 and Wd >= 9.2
@@ -54,6 +54,8 @@ def _build():
             f = cen + d * ext; r = min((r for r in (near, any_)), key=lambda r: r['line'].distance(Point(f)) + (0 if r['side'] else 6)); np_ = r['line'].interpolate(r['line'].project(Point(f))); k = np.array([np_.x, np_.y]) - f; dist = np.linalg.norm(k); fac = (k @ d) / (dist + 1e-6); cost = dist * (2.2 - fac) + (0 if wide >= .8 * L else 7 if L / Wd < 1.7 else 40)
             if best is None or cost < best[0]: best = (cost, d, ext, wide, r['name'] or near['name'])
         _, d, ext, wide, _n = best; n = near['name']; a = p.area / S / S; k = kind_of(n, L / S, Wd / S, a, c.x, c.y, tg)
+        if p.contains(Point(29, -68)): k = 'sp_hip'
+        if p.contains(Point(1, -28)): k = 'villa'
         for s, (x, z) in SPECIAL.items():
             if p.buffer(1).contains(Point(x, z)) or (s in () and c.distance(Point(x, z)) < 6): k = 'sp_' + s
         if tg.get('building') in ('retail',) or (590 < c.x < 735 and -100 < c.y < -55 and a > 90): k = k if k.startswith('sp_') else 'sp_shopsN'

@@ -22,7 +22,7 @@ def stripfn():
 REDGE = ROADP.boundary
 class Tile:
     def __init__(s, I, J):
-        s.I, s.J = I, J; s.x0, s.z0 = X0 + I * TS, Z0 + J * TS; s.box = sbox(s.x0, s.z0, s.x0 + TS, s.z0 + TS); s.big = s.box.buffer(8); s.w = TW(I * 100 + J + 7); s.r = random.Random(I * 991 + J * 37 + 5); s.trees, s.bush, s.tuft = [], [], []; s.houses = []; s.plots = []; s.surf = []; s.gaps = []; s.zone = s.box.intersects(ZONE); s.redge = REDGE.intersection(s.big); s.roadb = ROADP.intersection(s.big); s.pavb = PAVEP.intersection(s.big); s.rp, s.pp = prep(s.roadb), prep(s.pavb); s.cars = []; s.runs = []
+        s.I, s.J = I, J; s.x0, s.z0 = X0 + I * TS, Z0 + J * TS; s.box = sbox(s.x0, s.z0, s.x0 + TS, s.z0 + TS); s.big = s.box.buffer(8); s.w = TW(I * 100 + J + 7); s.r = random.Random(I * 991 + J * 37 + 5); s.trees, s.bush, s.tuft = [], [], []; s.houses = []; s.plots = []; s.surf = []; s.gaps = []; s.clear = []; s.zone = s.box.intersects(ZONE); s.redge = REDGE.intersection(s.big); s.roadb = ROADP.intersection(s.big); s.pavb = PAVEP.intersection(s.big); s.rp, s.pp = prep(s.roadb), prep(s.pavb); s.cars = []; s.runs = []
     # ---- heights
     def yoff(s, x, z):
         k = 1.

@@ -275,9 +275,9 @@ def s_exchange(c):
 def s_industrial(c):
     R = c.R[0]; col = c.r.choice([(.20, .26, .30), (.42, .43, .42), (.12, .19, .16)]); f, y, lo = c.box4(*R, 4.4, 'clad', col); F = f[0]; [q.zone(0, 0, q.W, lo + 1.3, 'brick', (.33, .18, .12)) for q in f]; n = max(1, int(F.W / 6)); [shutterb(c, F, F.W * (i + .5) / n - 1.7, lo + .1, 3.4, 3.3, c.r.choice([(.36, .37, .38), (.05, .12, .24), (.36, .37, .38)])) for i in range(n)]; [glaze(c, q, q.W * .5 - 1.2, lo + 1.5, 2.4, 1.2, 3, 'inight', .05, UP) for q in f[1:]]; fin(f); pitched(c, f, lo + 4.4, min(F.W, f[1].W) * .13, 'metal', (.26, .27, .27), .3, 's' if F.W > f[1].W else 't'); [lean(c, *q) for q in c.R[1:]]
 def s_glenhead(c):
-    """community centre with the library on its corner"""
+    """the community centre"""
     BK = (.40, .27, .17); f, y, lo = c.box4(-2.6, 13.0, -15.0, 12.9, 5.4, 'brick', BK); F, Rr, B, Lf = f; plinth(f, lo); [ribbon_(c, q, lo + 3.2, 1.5, max(2, int(q.W / 5)), 'iclass', .45, frame=UP, p=.8) for q in (F, B, Rr, Lf)]; u = F.W * .62; glaze(c, F, u - 1.6, lo + .12, 3.2, 2.5, 3, 'iclass', .6, (.05, .16, .11), door=1, lc=WRM, span=3); canopy(c, F, u, lo + 2.75, 4.6, 1.8, (.05, .16, .11), True, 'metal'); signfit(c, F, 'commcen', u - 3.0, lo + 4.75, 6, .58, .06, .3); flat(c, f, lo + 5.0, .4, (.12, .12, .125)); fin(f); lights(c, F, .2, F.W - .2, lo + 5.35, .05)
-    f, y, lo = c.box4(-13.0, -2.6, 5.5, 15.1, 3.5, 'brick', BK); F, Rr, B, Lf = f; plinth(f, lo); glaze(c, F, .8, lo + .7, 6.0, 1.9, 5, 'ilib', .42, (.05, .10, .16), lc=WRM, span=5); door(c, F, 8.0, lo + .12, 1.3, 2.2, (.05, .10, .16), 4); ribbon_(c, Lf, lo + .8, 1.7, 2, 'ilib', .4); signfit(c, F, 'library', 1.5, lo + 2.8, 5, .55, .14, .35); over(c, f, lo + 3.4, .5, .32, (.05, .10, .16)); fin(f)
+    f, y, lo = c.box4(-13.0, -2.6, 5.5, 15.1, 3.5, 'brick', BK); F, Rr, B, Lf = f; plinth(f, lo); glaze(c, F, .8, lo + .7, 6.0, 1.9, 5, 'ilib', .42, (.05, .10, .16), lc=WRM, span=5); door(c, F, 8.0, lo + .12, 1.3, 2.2, (.05, .10, .16), 4); ribbon_(c, Lf, lo + .8, 1.7, 2, 'ilib', .4); over(c, f, lo + 3.4, .5, .32, (.05, .10, .16)); fin(f)
 def s_coop(c, sg='coop', col=(.01, .19, .28), bk=(.40, .25, .16)):
     R = c.R[0]; f, y, lo = c.box4(*R, 4.4, 'brick', bk); F, Rr, B, Lf = f; plinth(f, lo); g = lo + .12; w = min(F.W - 4, 14); glaze(c, F, F.W / 2 - w / 2, g, w, 2.7, int(w / 1.5), 'imkt', .82, (.5, .51, .52), door=int(w / 3), span=3)
     for q in (F, Rr, Lf): q.box('trim', -.12, q.W + .12, lo + 3.05, lo + 4.05, 0, .16, col, .25, 'flrtu', dens=6)
@@ -320,8 +320,9 @@ def s_hghall(c):
 from shapely.strtree import STRtree as _ST
 ALLD = unary_union([r['line'] for r in ROADS if r['name'] in ('Dumbarton Road', 'Cochno Road', 'Glasgow Road')])
 def s_hall(c): f, y, lo = c.box4(*c.R[0], 3.4, 'brick', (.47, .285, .155)); plinth(f, lo); [ribbon_(c, q, lo + .95, 1.6, max(2, int(q.W / 4.5)), 'iclass', .45, frame=UP, p=.5, skip=(1,) if q is f[0] else ()) for q in f]; F = f[0]; n = max(2, int(F.W / 4.5)); u = .7 + (F.W - 1.4) / n * 1.5; door(c, F, u - .8, lo + .12, 1.6, 2.3, (.05, .10, .22), 4); fin(f); pitched(c, f, lo + 3.4, min(F.W, f[1].W) * .24, 'metal', (.27, .285, .295), .5, 's' if F.W > f[1].W else 't')
-def s_school(c): x, z = c.b['cen']; (s_carleith if x < -300 else s_stmaryps if x < 300 else s_edin if x < 1100 else s_stjps)(c)
+def s_school(c): x, z = c.b['cen']; (s_carleith if x < -300 else SPEC['stmaryps'] if x < 300 else s_edin if x < 1100 else s_stjps)(c)
 SPEC = dict(hghall=s_hghall, dublet=s_dublet, stmary=s_stmary, stmaryhall=s_stmaryhall, school=s_school, nursery=s_nursery, pfc=s_pfc, stjc=s_stjc, shopsS=s_shopsS, shopsN=s_shopsN, vets=s_vets, peugeot=s_peugeot, hotel=s_hotel, goldenhill=s_goldenhill, spring=s_spring, esso=s_esso, exchange=s_exchange, industrial=s_industrial, glenhead=s_glenhead, coop=s_coop, lifestyle=s_lifestyle, news=s_news, roof=s_roof, club=s_club, trinity=s_trinity, hall=s_hall, church=s_trinity)
+exec(open(HERE + '/chapel_b.py').read())
 _dw = dwelling
 def dwelling(w, b):
     k = b['kind']

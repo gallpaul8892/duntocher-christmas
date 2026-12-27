@@ -169,7 +169,7 @@ def special_ground(s):
             for g in range(4): a = g * math.pi / 2; c, z = math.cos(a), math.sin(a); R_ = lambda x, h, w: (p[0] + (x * c - w * z) * S, y + h * S, p[1] + (x * z + w * c) * S); W.poly('dash', [R_(-.36, 1.4, .36), R_(.36, 1.4, .36), R_(.22, 5.2, .22), R_(-.22, 5.2, .22)], G, dirt=.4, dens=7); W.poly('dash', [R_(-.22, 5.2, .22), R_(.22, 5.2, .22), R_(0, 5.7, 0)], G, dens=6)
             solid(s, f, 0, 2.4, -1.2, 1.2); [W.put('wreath', f.P(1.2 + x, .55, 1.0), f.U[[0, 2]], S * 1.1, S * 1.1) for x in (-.5, .5)]
     for i, (pg, sp) in enumerate(NAT['pitch']): sp == 'soccer' and pg.intersects(s.box) and goals(s, pg)
-    for pg in BLEACH: pg.intersects(s.box) and terrace(s, pg)
+    chapel(s)
     for i, pg in enumerate(NAT['play']): pg.intersects(s.big) and FULL.contains(pg.centroid) and playpark(s, pg, i)
     for nm, p in (('Faifley Road', (886, -446)), ('Faifley Road', (1325, -424)), ('Faifley Road', (745, -414)), ('Craigielea Road', (-20, -285))): zebra(s, nm, p)
     zebra(s, 'Glasgow Road', (661, -57), True); zebra(s, 'Dumbarton Road', (300, -124), True)
@@ -201,7 +201,7 @@ def special_ground(s):
     if b is not None and near(b['cen'], 26):
         U = np.array([b['d'][1], -b['d'][0]]); T_ = lambda a, t: b['cen'] + U * a * S + b['d'] * t * S; ap = Polygon([T_(-19, -19), T_(19, -19), T_(19, 14), T_(-19, 14)]).buffer(0); ap = once('esso', lambda: ap.difference(ROADP).difference(PAVEP).difference(near_(ap).difference(b['poly'].buffer(.3)))); s.surf.append(('tar', ap, (.13, .128, .124), 2)); q = T_(-16.2, -16.8); e = U if np.cross([U[0], 0, U[1]], [0, 1, 0]) @ np.array([1, 0, 0]) > 0 else -U; near(q) and not s.rp.contains(Point(q)) and panel(s, q, b['d'] if np.cross([b['d'][0], 0, b['d'][1]], [0, 1, 0]) @ np.array([1., 0, 0]) > 0 else -b['d'], 'price', 1.75, .25, 3.85, (.02, .03, .07), False, .9, True, .12)
         for a, t, k in ((-4.5, -9.4, 3), (4.4, -3.3, 9)): s.car(T_(a, t), U, random.Random(k))
-    for k, nm, a, t in (('stmary', 'bstmary', 14, 13.5), ('stjc', 'bstj', -3.5, 11.5)):
+    for k, nm, a, t in (('stjc', 'bstj', -3.5, 11.5),):
         b = SPB.get(k)
         if b is not None: U = np.array([b['d'][1], -b['d'][0]]); q = b['cen'] + U * a * S + b['d'] * t * S; not s.rp.contains(Point(q)) and not BL0.contains(Point(q)) and panel(s, q, U, nm, 1.5, .8, 1.15, (.10, .055, .03), True, .28, True, .05, (.10, .055, .03))
     # hard standing in front of the shops, pubs and the church
@@ -226,6 +226,7 @@ def special_ground(s):
                 m = (p + q) / 2; l = LineString([p, q])
                 if np.linalg.norm(q - p) > 3 and m[1] < c.y - 1.5: [s.panels('guard', [np.array(z) for z in g.coords], 1.0, 2.) for g in parts(l.parallel_offset(.35, 'left' if not pk.contains(Point(m + np.array([p[1] - q[1], q[0] - p[0]]) / np.linalg.norm(q - p) * .3)) else 'right').difference(once('rg', lambda: ROADP.intersection(sbox(600, -90, 720, 0)).buffer(.2).union(sbox(606, -62, 641, -42)))))]
     for ip, pg in enumerate(SCHOOL):
+        if pg.contains(Point(-60, -70)): continue                                 # St Mary's has its own (chapel)
         if pg.intersects(s.big) and FULL.intersects(pg):
             l = once(('sc', ip), lambda: (lambda e, z: e.difference(ROADP.intersection(z).buffer(.4)).difference(PATHP.intersection(z).buffer(1.2)).difference(P['BL'].intersection(z).buffer(.5)))(pg.simplify(.3).exterior, pg.exterior.buffer(4)))
             [s.panels('rail', [np.array(q) for q in g.coords], 1.8, 2.4) for g in parts(l) if g.length > 1.2]
@@ -238,3 +239,5 @@ def special_ground(s):
     for i in _RT.query(s.box):
         q = ROADS[i]; rr = random.Random(q['id'] * 5)
         if q['side'] and q['line'].length > 45 and rr.random() < .30: p, u, n = off(q['line'], q['line'].length * rr.uniform(.3, .7)); sd = rr.choice([1, -1]); e = p + n * sd * (q['w'] + 1.95 * S - .22); s.inside(*e) and not s.rp.contains(Point(e)) and not ZN2.contains(Point(e)) and not BL0.contains(Point(e)) and not any(np.hypot(*(np.array(z) - e)) < 1.6 for z in s.drv) and (W.put('cab', (e[0], s.yoff(*e), e[1]), u * sd if np.cross([u[0], 0, u[1]], [0, 1, 0]) @ np.array([-n[0] * sd, 0, -n[1] * sd]) > 0 else -u, S, S, n=0.), W.solids.append([[float(e[0] + a), float(e[1] + b)] for a, b in ((-.25, -.18), (.25, -.18), (.25, .18), (-.25, .18))]))
+
+exec(open(HERE + '/chapel_g.py').read())

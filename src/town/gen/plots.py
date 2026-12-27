@@ -8,6 +8,10 @@ WOOD = NAT['wood'].buffer(0); PITCH = unary_union([p for p, s in NAT['pitch']] +
 FLAT = ('flats3', 'bryson', 'turq', 'old4', 'craigpark', 'turn', 'white90')
 HOUSEK = ('c30', 'terr60', 'semi70', 'brick90', 'bung60', 'villa', 'old')
 _near = lambda g, r: [bld.BLD[i] for i in BT.query(g.buffer(r))]
+SCHP = Polygon([(-76.9, -132.5), (-72.0, -119.5), (-84.7, -114.8), (-86.1, -117.6), (-96.9, -117.8), (-88.7, -97.0), (-86.4, -83.0), (-92.0, -82.9), (-98.2, -67.3), (-98.5, -51.4), (-89.0, -43.4), (-84.8, -44.2), (-63.2, -49.3), (-56.3, -28.6), (-20.2, -44.8), (-48.8, -130.9)])
+CHUP = Polygon([(-41, -131), (-6, -124.5), (21, -118), (24, -108), (31, -86), (15, -78), (-3, -70), (-6, -68.5), (-14, -48), (-25, -78)])
+PRIV = unary_union([SCHP, CHUP]).buffer(.15)                                   # the school's and the church's own ground
+NOKERB = Polygon([(-41.5, -79), (-34, -77), (-30, -76.5), (-21.6, -53.4), (-22.0, -46.6), (-45, -43), (-56, -44), (-48, -56)])
 def half(p, n, far=60):
     """everything on the near side of the line through p with outward normal n"""
     t = np.array([-n[1], n[0]]); a, b = p + t * far, p - t * far; return Polygon([a, b, b - n * far, a - n * far])
@@ -21,7 +25,7 @@ def plot_of(b):
         else: k = (np.array(o['poly'].centroid.coords[0]) - b['cen']); e = k @ U; h = k @ d; n, p = (U * np.sign(e), a) if abs(e) * (t1 - t0) > abs(h) * (s1 - s0) else (d * np.sign(h), a)
         pg = pg.intersection(half(p, n))
     pg = pg.difference(HARD).difference(b['poly'].buffer(.02)).difference(BURNP).difference(PITCH)
-    for g in (TRAILP,): pg = pg.difference(g)
+    for g in (TRAILP, PRIV): pg = pg.difference(g)
     if not pg.is_empty and WOOD.intersects(pg): pg = pg.difference(WOOD.buffer(-1.0))
     gs = [g for g in (pg.geoms if hasattr(pg, 'geoms') else [pg]) if g.geom_type == 'Polygon' and g.area > 1.2 and g.distance(b['poly']) < .3]
     return dict(U=U, d=d, s=(s0, s1), t=(t0, t1), poly=unary_union(gs) if gs else None, P=P_)

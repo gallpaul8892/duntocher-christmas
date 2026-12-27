@@ -110,7 +110,7 @@ def roundel(s, p, u, n):
     seg = {'2': [(0, 1, 1, 1), (1, 1, 1, .5), (1, .5, 0, .5), (0, .5, 0, 0), (0, 0, 1, 0)], '0': [(0, 0, 0, 1), (0, 1, 1, 1), (1, 1, 1, 0), (1, 0, 0, 0)]}
     for ch, x0 in (('2', -.56), ('0', .10)):
         for a, b, c, d in seg[ch]:
-            A, B = np.array([x0 + a * .46, b * 1.1 - .55]), np.array([x0 + c * .46, d * 1.1 - .55]); D_ = B - A; L = np.linalg.norm(D_); D_ /= L; o = np.array([-D_[1], D_[0]]) * (.075 if abs(D_[0]) > .5 else .055); A = A - D_ * .05; B = B + D_ * .05; q = [A - o, B - o, B + o, A + o]; paint(s, [f(y, -x) for x, y in q], WHT, .4)
+            A, B = np.array([x0 + a * .46, b * 1.1 - .55]), np.array([x0 + c * .46, d * 1.1 - .55]); D_ = B - A; L = np.linalg.norm(D_); D_ /= L; o = np.array([-D_[1], D_[0]]) * (.075 if abs(D_[0]) > .5 else .055); A = A - D_ * .05; B = B + D_ * .05; q = [A - o, B - o, B + o, A + o]; paint(s, [f(y, x) for x, y in q], WHT, .4)
 def _along(l, L, step=1.95, near=.30):
     """where to break a kerb line: at its own corners, and never further apart than a stone or two"""
     c = np.array(l.coords); d = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(c, axis=0), axis=1))]); k = [0.]
@@ -128,7 +128,7 @@ def kerbs(s):
     """concrete kerbs, .9 m stones drawn by the shader; lowered at drives"""
     W = s.w; m = W.mesh('kerb2'); E = s.redge.intersection(s.box.buffer(.02))
     if s.zone: E = E.difference(ZONE.buffer(.05))
-    E = E.difference(P['BL']); drv = cKDTree(np.array(s.drv)) if s.drv else None
+    E = E.difference(P['BL']).difference(NOKERB); drv = cKDTree(np.array(s.drv)) if s.drv else None
     from shapely.ops import linemerge
     for l in parts(linemerge(E) if E.geom_type == 'MultiLineString' else E):
         L = l.length
@@ -153,7 +153,7 @@ def kerbs(s):
                 nf = nrm(np.cross(v[1] - v[0], v[2] - v[0])); m.add(v, nf, T_, col, .5, 'g', [[0, 1, 2], [0, 2, 3]])
             o += d
 def nature(s):
-    W = s.w; r = s.r; hard = unary_union([s.roadb, s.pavb, PATHP.intersection(s.big), TRAILP.intersection(s.big).buffer(.9)]).buffer(.8); bl = P['BL'].intersection(s.big.buffer(6)); plots = unary_union([p['poly'] for b, p, q in s.plots if p['poly'] is not None]) if s.plots else Polygon(); no = prep(unary_union([hard, bl.buffer(2.0), PITCH.intersection(s.big)])); wood = WOOD.intersection(s.big); wp = prep(wood); bw = unary_union([LineString(q).buffer(b * .75 + .5) for q, w, b, n in hgt.BURNS if LineString(q).intersects(s.big)]) if hgt.BURNS else Polygon(); bp = prep(bw); fp = FULL.contains(s.box) or FULL.intersects(s.box)
+    W = s.w; r = s.r; hard = unary_union([s.roadb, s.pavb, PATHP.intersection(s.big), TRAILP.intersection(s.big).buffer(.9)]).buffer(.8); bl = P['BL'].intersection(s.big.buffer(6)); plots = unary_union([p['poly'] for b, p, q in s.plots if p['poly'] is not None]) if s.plots else Polygon(); no = prep(unary_union([hard, bl.buffer(2.0), PITCH.intersection(s.big)] + s.clear)); wood = WOOD.intersection(s.big); wp = prep(wood); bw = unary_union([LineString(q).buffer(b * .75 + .5) for q, w, b, n in hgt.BURNS if LineString(q).intersects(s.big)]) if hgt.BURNS else Polygon(); bp = prep(bw); fp = FULL.contains(s.box) or FULL.intersects(s.box)
     g = 4.7; keep = []
     for i in range(int(TS / g) + 1):
         for j in range(int(TS / g) + 1):

@@ -14,14 +14,19 @@ def _survey():
 def _build():
     E = _survey(); sam = lambda F, p: map_coordinates(F, [np.asarray(p)[:, 1] - HZ, np.asarray(p)[:, 0] - HX], order=1, mode='nearest'); G = ground_polys()
     fix, val = np.zeros((HH, HW), np.uint8), np.zeros((HH, HW), np.float32)
+    pads = []
     # houses: level pads, stepped along long blocks on a slope
     for b in bld.BLD:
         L, Wd, u, c = b['L'], b['W'], b['u'], b['cen']; ends = sam(E, [c - u * L / 2, c + u * L / 2]); drop = abs(ends[1] - ends[0]); k = b['kind']; n = 1
         if not k.startswith('sp_') and b['fill'] > .8 and L / S > 13: per = {'flats3': 17., 'bryson': 16., 'turq': 15., 'old4': 16., 'craigpark': 17., 'turn': 15., 'white90': 15.}.get(k, 7.); n = max(1, min(int(round(L / S / per)), int(round(drop / (.42 if per > 10 else .3)))))
-        b['seg'] = []; v = np.array([-u[1], u[0]])
+        b['seg'] = []; v = np.array([-u[1], u[0]]); cut = [-L / 2 + L * i / n for i in range(n + 1)]
+        if k == 'sp_stmaryps': g = np.sign(u @ np.array([b['d'][1], -b['d'][0]])); cut = [-L / 2] + sorted(g * q * S for q in (-13.5, 8.9)) + [L / 2]; n = 3        # three wings, each on its own step of the hill
         for i in range(n):
-            a, e = -L / 2 + L * i / n, -L / 2 + L * (i + 1) / n; q = [c + u * t + v * w for t in np.linspace(a, e, 5) for w in (-Wd / 2, 0, Wd / 2)]; y = float(sam(E, q).mean()); f = c + b['d'] * (b['ext'] + 4) ; b['seg'].append((a, e, y))
-            m = np.zeros((HH, HW), np.uint8); q = [tuple(c + u * t + v * w) for t, w in ((a, -Wd / 2 - .5), (e, -Wd / 2 - .5), (e, Wd / 2 + .5), (a, Wd / 2 + .5))]; pg = Polygon(q).intersection(b['poly'].buffer(.6)); x0, z0, x1, z1 = map(int, pg.bounds); sl = (slice(max(0, z0 - HZ - 2), z1 - HZ + 3), slice(max(0, x0 - HX - 2), x1 - HX + 3)); fill(m, pg, 1); s = m[sl] > 0; fix[sl][s] = 1; val[sl][s] = y - .02
+            a, e = cut[i], cut[i + 1]; q = [c + u * t + v * w for t in np.linspace(a, e, 5) for w in (-Wd / 2, 0, Wd / 2)]; y = float(sam(E, q).mean()); f = c + b['d'] * (b['ext'] + 4) ; b['seg'].append((a, e, y))
+            m = np.zeros((HH, HW), np.uint8); q = [tuple(c + u * t + v * w) for t, w in ((a, -Wd / 2 - .5), (e, -Wd / 2 - .5), (e, Wd / 2 + .5), (a, Wd / 2 + .5))]; pg = Polygon(q).intersection(b['poly'].buffer(.6)); x0, z0, x1, z1 = map(int, pg.bounds); sl = (slice(max(0, z0 - HZ - 2), z1 - HZ + 3), slice(max(0, x0 - HX - 2), x1 - HX + 3)); fill(m, pg, 1); s = m[sl] > 0; fix[sl][s] = 1; val[sl][s] = y - .02; pads.append((b, i, sl, s))
+    for pg, sp in NAT['pitch']:                                                   # a football pitch is level, with banks up and down to it
+        if pg.contains(Point(39, -150)): m = np.zeros((HH, HW), np.uint8); fill(m, pg.buffer(1.6), 1); s = (m > 0) & (fix == 0); fix[s] = 1; val[s] = 4.6
+    muga = Polygon([(-92.4, -76.4), (-75.7, -82.2), (-67.8, -57.3), (-83.6, -53.4)]); m = np.zeros((HH, HW), np.uint8); fill(m, muga.buffer(1.), 1); s = (m > 0) & (fix == 0); fix[s] = 1; val[s] = .75      # and the school's
     # roads: level across, the survey's fall along
     pts = []; 
     for r in ROADS + [dict(line=l, w=.6) for h, l, s in P['paths']]:
@@ -43,6 +48,9 @@ def _build():
     j, i = np.nonzero(z); fix[j, i] = 1; val[j, i] = [land(a + HX, c + HZ) for c, a in zip(j, i)]
     # feather the joins where the old street meets the map's roads
     e = cv2.dilate(z, np.ones((3, 3), np.uint8)); far = (fix > 0) & (z == 0); d = cv2.distanceTransform((z == 0).astype(np.uint8), cv2.DIST_L2, 5); near = far & (d < 34); jn, in_ = np.nonzero(near); zt = cKDTree(np.stack([i, j], 1)); _, kk = zt.query(np.stack([in_, jn], 1)); w = d[jn, in_] / 34; w = w * w * (3 - 2 * w); val[jn, in_] = val[jn, in_] * w + (val[j[kk], i[kk]]) * (1 - w)
+    for b, i, sl, s in pads:                                                      # a floor stays level: the house moves with its ground instead of hanging over it
+        q = s & (z[sl] == 0) & (d[sl] < 36)
+        if q.any() and np.ptp(val[sl][q]) > .001: y = float(val[sl][q].mean()); val[sl][q] = y; b['seg'][i] = (*b['seg'][i][:2], y + .02)
     D_ = np.where(fix > 0, val - E, 0).astype(np.float32); d = np.zeros_like(D_); L = ctypes.CDLL(TMP + 'librelax.so'); L.relax.argtypes = [ctypes.c_void_p] * 3 + [ctypes.c_int] * 2 + [ctypes.c_float, ctypes.c_int]; L.relax(d.ctypes, D_.ctypes, np.ascontiguousarray(fix).ctypes, HW, HH, .004, 160); H = E + d
     # burns: a channel cut below the banks, water at a steady fall
     burns = []; solid = np.zeros((HH, HW), np.uint8); fill(solid, unary_union([G['ROAD'], G['PAVE']]).buffer(1.1), 1); dist = cv2.distanceTransform(1 - solid, cv2.DIST_L2, 5); lx, lz = np.meshgrid(np.arange(HW) + HX, np.arange(HH) + HZ)
