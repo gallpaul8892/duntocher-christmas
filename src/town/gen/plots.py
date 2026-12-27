@@ -1,0 +1,28 @@
+"""Gardens: where each one runs, its path and drive, what stands round it, and what is in it."""
+from homes import *
+from shapely import contains_xy, segmentize, set_precision
+G = ground_polys(); ROADP, PAVEP, PATHP, TRAILP = (G[k] for k in ('ROAD', 'PAVE', 'PATH', 'TRAIL')); HARD = unary_union([ROADP, PAVEP, PATHP])
+from shapely.prepared import prep
+HP, RP = prep(HARD), prep(ROADP); BURNP = unary_union([LineString(q).buffer(b * .75 + 2.4) for q, w, b, n in hgt.BURNS]) if hgt.BURNS else Polygon()
+WOOD = NAT['wood'].buffer(0); PITCH = unary_union([p for p, s in NAT['pitch']] + NAT['play']).buffer(0)
+FLAT = ('flats3', 'bryson', 'turq', 'old4', 'craigpark', 'turn', 'white90')
+HOUSEK = ('c30', 'terr60', 'semi70', 'brick90', 'bung60', 'villa', 'old')
+_near = lambda g, r: [bld.BLD[i] for i in BT.query(g.buffer(r))]
+def half(p, n, far=60):
+    """everything on the near side of the line through p with outward normal n"""
+    t = np.array([-n[1], n[0]]); a, b = p + t * far, p - t * far; return Polygon([a, b, b - n * far, a - n * far])
+def plot_of(b):
+    d = b['d']; U = np.array([d[1], -d[0]]); q = np.array(b['poly'].exterior.coords)[:-1] - b['cen']; s, t = q @ U, q @ d; s0, s1, t0, t1 = s.min(), s.max(), t.min(), t.max(); f = b['kind'] in FLAT; m, fr, bk = (3.4, 13, 10.5) if not f else (3., 12, 11); P_ = lambda a, c: b['cen'] + U * a + d * c
+    pg = Polygon([P_(s0 - m, t0 - bk), P_(s1 + m, t0 - bk), P_(s1 + m, t1 + fr), P_(s0 - m, t1 + fr)])
+    for o in _near(pg, 0):
+        if o is b or o['kind'] == 'shed': continue
+        a, c = nearest_points(b['poly'], o['poly']); a, c = np.array(a.coords[0]), np.array(c.coords[0]); g = np.linalg.norm(c - a)
+        if g > .22: n = (c - a) / g; p = (a + c) / 2
+        else: k = (np.array(o['poly'].centroid.coords[0]) - b['cen']); e = k @ U; h = k @ d; n, p = (U * np.sign(e), a) if abs(e) * (t1 - t0) > abs(h) * (s1 - s0) else (d * np.sign(h), a)
+        pg = pg.intersection(half(p, n))
+    pg = pg.difference(HARD).difference(b['poly'].buffer(.02)).difference(BURNP).difference(PITCH)
+    for g in (TRAILP,): pg = pg.difference(g)
+    if not pg.is_empty and WOOD.intersects(pg): pg = pg.difference(WOOD.buffer(-1.0))
+    gs = [g for g in (pg.geoms if hasattr(pg, 'geoms') else [pg]) if g.geom_type == 'Polygon' and g.area > 1.2 and g.distance(b['poly']) < .3]
+    return dict(U=U, d=d, s=(s0, s1), t=(t0, t1), poly=unary_union(gs) if gs else None, P=P_)
+def strip_(pl, s0, s1, t0, t1): return Polygon([pl['P'](s0, t0), pl['P'](s1, t0), pl['P'](s1, t1), pl['P'](s0, t1)])

@@ -2,6 +2,10 @@
 import numpy as np, math, random
 S = .7114
 Y = np.array([0, 1., 0])
+_c3 = np.cross
+def cross(a, b):
+    if np.ndim(a) == 1 and np.ndim(b) == 1: a0, a1, a2 = a; b0, b1, b2 = b; return np.array([a1 * b2 - a2 * b1, a2 * b0 - a0 * b2, a0 * b1 - a1 * b0], float)
+    return _c3(a, b)
 def nrm(v): v = np.asarray(v, float); return v / (np.linalg.norm(v) or 1)
 def lin(c):
     c = c.lstrip('#'); return tuple(((int(c[i:i+2], 16) / 255 + .055) / 1.055) ** 2.4 if int(c[i:i+2], 16) > 10 else int(c[i:i+2], 16) / 255 / 12.92 for i in (0, 2, 4))
@@ -10,7 +14,7 @@ class Patch:
     """a flat rectangle that owns a piece of the light map"""
     def __init__(s, O, U, V, dens):
         s.O, s.U, s.V = map(lambda a: np.asarray(a, float), (O, U, V)); s.lu, s.lv = np.linalg.norm(s.U), np.linalg.norm(s.V)
-        s.n = nrm(np.cross(s.U, s.V)); s.w = max(2, int(math.ceil(s.lu * dens)) + 1); s.h = max(2, int(math.ceil(s.lv * dens)) + 1); s.x = s.y = 0
+        s.n = nrm(cross(s.U, s.V)); s.w = max(2, int(math.ceil(s.lu * dens)) + 1); s.h = max(2, int(math.ceil(s.lv * dens)) + 1); s.x = s.y = 0
     def ab(s, P):
         q = np.asarray(P) - s.O; return np.clip((q @ s.U) / s.lu ** 2, 0, 1), np.clip((q @ s.V) / s.lv ** 2, 0, 1)
 
@@ -27,11 +31,11 @@ class World:
     def patch(s, O, U, V, dens=10): p = Patch(O, U, V, dens); s.patches.append(p); return p
     def poly(s, mat, pts, col, patch=None, dirt=0, uv=None, off=(0, 0), dens=8, occ=True, two=False):
         """convex polygon, points anticlockwise seen from outside"""
-        P = np.asarray(pts, float); n = nrm(np.cross(P[1] - P[0], P[2] - P[0]))
-        if np.isnan(n).any() or np.linalg.norm(np.cross(P[1] - P[0], P[2] - P[0])) < 1e-9: return
+        P = np.asarray(pts, float); n = nrm(cross(P[1] - P[0], P[2] - P[0]))
+        if np.isnan(n).any() or np.linalg.norm(cross(P[1] - P[0], P[2] - P[0])) < 1e-9: return
         if abs(n[1]) > .98: T = np.array([1., 0, 0])
-        else: T = nrm(np.cross(Y, n))
-        B = np.cross(n, T)
+        else: T = nrm(cross(Y, n))
+        B = cross(n, T)
         if uv is None: uv = np.stack([P @ T + off[0], P @ B + off[1]], 1)
         if patch is None:
             a, b = P @ T, P @ B; lo = np.array([a.min(), b.min()]); hi = np.array([a.max(), b.max()])
@@ -41,25 +45,25 @@ class World:
         if two: s.mesh(mat).add(P[::-1], -n, np.asarray(uv)[::-1], col, dirt, patch, [[0, i, i + 1] for i in range(1, len(P) - 1)])
         if occ: s.occ.append((P, n, col))
     def cyl(s, mat, p, q, r0, r1, col, seg=8, cap=False, dirt=0, dens=6, occ=True):
-        p, q = np.asarray(p, float), np.asarray(q, float); ax = nrm(q - p); a = nrm(np.cross(ax, Y if abs(ax[1]) < .9 else [1., 0, 0])); b = np.cross(ax, a); L = np.linalg.norm(q - p)
+        p, q = np.asarray(p, float), np.asarray(q, float); ax = nrm(q - p); a = nrm(cross(ax, Y if abs(ax[1]) < .9 else [1., 0, 0])); b = cross(ax, a); L = np.linalg.norm(q - p)
         A = [i / seg * 2 * math.pi for i in range(seg + 1)]; P, N, T = [], [], []
         for t in A:
             d = a * math.cos(t) + b * math.sin(t); P += [p + d * r0, q + d * r1]; N += [d, d]; T += [[t * r0, 0], [t * r0, L]]
         idx = []
         for i in range(seg): k = i * 2; idx += [[k, k + 3, k + 1], [k, k + 2, k + 3]]
-        P = np.array(P); n0 = np.cross(P[idx[0][1]] - P[idx[0][0]], P[idx[0][2]] - P[idx[0][0]])
+        P = np.array(P); n0 = cross(P[idx[0][1]] - P[idx[0][0]], P[idx[0][2]] - P[idx[0][0]])
         if n0 @ N[0] < 0: idx = [[i, k, j] for i, j, k in idx]
         s.mesh(mat).add(P, np.array(N), T, col, dirt, 'v', idx)            # 'v' = lit per vertex
         if occ:
             for i in range(0, seg, 1): s.occ.append((np.array([P[2*i], P[2*i+2], P[2*i+3], P[2*i+1]]), np.array(N[2*i]), col))
         if cap:
-            C = [q + (a * math.cos(t) + b * math.sin(t)) * r1 for t in A[:-1]]; n = nrm(np.cross(C[1] - C[0], C[2] - C[0])); C = C if n @ ax > 0 else C[::-1]
+            C = [q + (a * math.cos(t) + b * math.sin(t)) * r1 for t in A[:-1]]; n = nrm(cross(C[1] - C[0], C[2] - C[0])); C = C if n @ ax > 0 else C[::-1]
             s.mesh(mat).add(C, ax, [[0, 0]] * seg, col, dirt, 'v', [[0, i, i + 1] for i in range(1, seg - 1)])
 
 class Frame:
     """a wall seen from outside: u runs right, v up, d out. All sizes in metres."""
     def __init__(s, w, p0, p1, y, h, mat, col, dirt=.5, dens=20, off=None):
-        s.w = w; p0, p1 = np.array([p0[0], y, p0[1]], float), np.array([p1[0], y, p1[1]], float); s.O = p0; s.U = nrm(p1 - p0); s.N = np.cross(s.U, Y); s.W = np.linalg.norm(p1 - p0) / S; s.H = h
+        s.w = w; p0, p1 = np.array([p0[0], y, p0[1]], float), np.array([p1[0], y, p1[1]], float); s.O = p0; s.U = nrm(p1 - p0); s.N = cross(s.U, Y); s.W = np.linalg.norm(p1 - p0) / S; s.H = h
         s.mat, s.col, s.dirt = mat, col, dirt; s.holes = []; s.dens = dens; s.off = off or (w.rng.random() * 40, w.rng.random() * 40)
         s.pat = w.patch(s.P(0, 0), s.U * s.W * S, Y * h * S, dens); s.zones = []
     def P(s, u, v, d=0): return s.O + s.U * u * S + Y * v * S + s.N * d * S

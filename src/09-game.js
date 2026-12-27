@@ -286,21 +286,21 @@ function paintMap() {
 }
 function pickPlace(p) { picked = p; PLACES.forEach(q => q.b.classList.toggle('pick', q === p)); $('#mapfoot p').textContent = p.f; $('#mapfoot div').hidden = false; }
 function openMap() {
-  if (REAL.on) return;
+  if (REAL.busy) return;
   if (show) return; if (talk) closeTalk();
   if (!mapReady) paintMap(); sheet = $('#map'); sheet.hidden = false; keys.clear(); document.exitPointerLock?.(); PLACES.forEach(p => p.b.classList.toggle('seen', S.seen.includes(p.id))); const wr = $('#mapwrap'), w = Math.max(wr.clientWidth, Math.min(wr.clientHeight * MB.w / MB.h, 3000), 2700); $('#mapin').style.cssText = `width:${w}px;height:${w * MB.h / MB.w}px`;
   const p = pl.room ? roomDoors[pl.room.id] : pl, u = (p.x - MB.x) / MB.w, v = (p.z - MB.z) / MB.h; $('#me').style.cssText = `left:${u * 100}%;top:${v * 100}%;transform:rotate(${Math.PI - pl.yaw}rad)`; wr.scrollLeft = u * w - wr.clientWidth / 2; wr.scrollTop = v * w * MB.h / MB.w - wr.clientHeight / 2; if (!picked) { $('#mapfoot p').textContent = `Tap a place to see more. You’ve visited ${S.seen.length} of ${PLACES.length}.`; } $('#mapx').focus();
 }
 function closeSheet() { if (sheet) sheet.hidden = true; sheet = null; canvas.focus({ preventScroll: true }); lastT = performance.now(); }
-const AREAS = ['Duntocher', 'Hardgate', 'Faifley'], areaOf = p => ['goldenhill', 'cross', 'hall', 'golf'].includes(p.id) ? 'Hardgate' : ['kirk', 'skate', 'stone', 'joseph', 'family'].includes(p.id) ? 'Faifley' : 'Duntocher';
+const AREAS = ['Duntocher', 'Hardgate', 'Faifley'], areaOf = p => p.real ? REAL.areaOf(p) : ['goldenhill', 'cross', 'hall', 'golf'].includes(p.id) ? 'Hardgate' : ['kirk', 'skate', 'stone', 'joseph', 'family'].includes(p.id) ? 'Faifley' : 'Duntocher';
 function openTravel() {
-  if (show || busy || REAL.on) return; if (talk) closeTalk(); sheet = $('#trav'); sheet.hidden = false; keys.clear(); document.exitPointerLock?.();
-  const me0 = pl.room ? roomDoors[pl.room.id] : pl, L = $('#trav .list'); L.textContent = ''; let area = ''; for (const p of [...PLACES].sort((a, b) => AREAS.indexOf(areaOf(a)) - AREAS.indexOf(areaOf(b)))) { if (areaOf(p) !== area) { const h = document.createElement('h3'); h.textContent = area = areaOf(p); L.append(h); } const b = document.createElement('button'), n = document.createElement('b'), i = document.createElement('i'), f = document.createElement('span'), d = Math.hypot(p.x - me0.x, p.z - me0.z), here = pl.room ? pl.room.id === p.id : d < p.r * .8; n.textContent = p.n; i.textContent = here ? 'You’re here' : `${Math.max(10, Math.round(d / 10) * 10)} m`; f.textContent = p.f; b.append(n, i, f); if (here) b.setAttribute('aria-disabled', 'true'); b.onclick = () => { if (here) return; closeSheet(); hop(p); }; L.append(b); } L.scrollTop = 0; $('#travx').focus();
+  if (show || busy || REAL.busy) return; if (talk) closeTalk(); sheet = $('#trav'); sheet.hidden = false; keys.clear(); document.exitPointerLock?.();
+  const me0 = pl.room ? roomDoors[pl.room.id] : pl, L = $('#trav .list'); L.textContent = ''; let area = ''; for (const p of (REAL.on ? REAL.places() : [...PLACES]).sort((a, b) => AREAS.indexOf(areaOf(a)) - AREAS.indexOf(areaOf(b)))) { if (areaOf(p) !== area) { const h = document.createElement('h3'); h.textContent = area = areaOf(p); L.append(h); } const b = document.createElement('button'), n = document.createElement('b'), i = document.createElement('i'), f = document.createElement('span'), d = Math.hypot(p.x - me0.x, p.z - me0.z), here = pl.room ? pl.room.id === p.id : d < (REAL.on ? 5 : p.r * .8); n.textContent = p.n; i.textContent = here ? 'You’re here' : `${Math.max(10, Math.round(d / 10) * 10)} m`; f.textContent = p.f; b.append(n, i, f); if (here) b.setAttribute('aria-disabled', 'true'); b.onclick = () => { if (here) return; closeSheet(); hop(p); }; L.append(b); } L.scrollTop = 0; $('#travx').focus();
 }
 $('#btrav').onclick = openTravel; $('#bmap').onclick = openMap; $('#mapx').onclick = $('#setx').onclick = $('#travx').onclick = closeSheet;
 $('#guide').onclick = () => { target = picked; closeSheet(); toast(`Follow the arrow to ${picked.n.replace(/^The /, 'the ')}.`); };
 $('#hop').onclick = () => { const p = picked; closeSheet(); hop(p); };
-function hop(p) { fadeTo(() => { quiet(); dismount(); outside(); const [x, z, a] = p.tp; Object.assign(pl, { x, z, yaw: a, vx: 0, vz: 0, vy: 0 }); pl.y = groundAt(x, z, 99); cam.yaw = a + Math.PI; banT = .01; lod(x, z); placeNow = null; ding([784, 988, 1319], .07, .08); for (let i = 0; i < 3; i++) burst(x, pl.y + .4 + i * .5, z, 9, i % 2 ? '#ffd98a' : '#eef3ff'); if (dog.follow) { dog.x = x + 1.4; dog.z = z + 1; } }); }
+function hop(p) { if (REAL.on) return REAL.hop(p); fadeTo(() => { quiet(); dismount(); outside(); const [x, z, a] = p.tp; Object.assign(pl, { x, z, yaw: a, vx: 0, vz: 0, vy: 0 }); pl.y = groundAt(x, z, 99); cam.yaw = a + Math.PI; banT = .01; lod(x, z); placeNow = null; ding([784, 988, 1319], .07, .08); for (let i = 0; i < 3; i++) burst(x, pl.y + .4 + i * .5, z, 9, i % 2 ? '#ffd98a' : '#eef3ff'); if (dog.follow) { dog.x = x + 1.4; dog.z = z + 1; } }); }
 $('#bset').onclick = () => { sheet = $('#set'); sheet.hidden = false; keys.clear(); document.exitPointerLock?.(); syncSet(); $('#setx').focus(); };
 $('#scoat').innerHTML = COATS.map((c, i) => `<button class="sw" data-v="${i}" style="background:${c}" aria-label="Coat colour ${i + 1}"></button>`).join('');
 const segs = { smus: 'music', ssfx: 'sfx', sq: 'q', slook: 'look', scoat: 'coat' };
@@ -309,7 +309,7 @@ for (const id in segs) $('#' + id).addEventListener('click', e => { const b = e.
 const realNote = $('#realnote'), REALTXT = realNote.textContent;
 async function setReal(m) {                                       // 0 off, 1 day, 2 snowy night
   if (REAL.busy || busy || m === REAL.mode) return; if (show || eve) { toast('Try again in a moment.', 2.5); return; } const b = [...$('#sreal').children].find(q => +q.dataset.v === m), name = b.textContent; if (m) b.textContent = 'Loading'; let live = 1;
-  try { await REAL.set(m, f => { if (live) realNote.textContent = `Getting the street ready: ${Math.round(f * 100)}%`; }); near1 = null; closeSheet(); realNote.textContent = REALTXT; } catch (e) { live = 0; console.warn(e); S.real = 0; save(); realNote.textContent = 'The photo-real street couldn’t load. Check your connection and try again.'; toast('The photo-real street couldn’t load.', 3.5); }
+  try { await REAL.set(m, f => { if (live) realNote.textContent = `Getting the town ready: ${Math.round(f * 100)}%`; }); near1 = null; closeSheet(); realNote.textContent = REALTXT; } catch (e) { live = 0; console.warn(e); S.real = 0; save(); realNote.textContent = 'The photo-real town couldn’t load. Check your connection and try again.'; toast('The photo-real town couldn’t load.', 3.5); }
   b.textContent = name; syncReal();
 }
 const syncReal = () => { for (const b of $('#sreal').children) b.setAttribute('aria-pressed', String(+b.dataset.v === REAL.mode)); };
