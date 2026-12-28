@@ -94,9 +94,9 @@ def glasgow(s):
         sf('slab', Polygon([T(m - .95, 15.6), T(m + .95, 15.6), T(m + .95, tb + .1), T(m - .95, tb + .1)]), (.27, .26, .235), -.4); sf('tar', Polygon([T(5.7, -10), T(10.0, -10), T(10.0, tb + 1.5), T(5.7, tb + 1.5)]).difference(PAVEP).difference(ROADP), (.085, .084, .083), -.3); [sf('chips', Polygon([T(a, 15.8), T(b, 15.8), T(b, tb - .3), T(a, tb - .3)]), (.40, .30, .16), -.2) for a, b in ((m + 1.1, 5.5), (m - 4.8, m - 1.1))]
         E_ = lambda a: T(a, rch(a) - .28); a_ = [-9.2, -5.6, m - 1.25]; s.wall([E_(a) for a in a_], .62, .36, 'ashlar', (.160, .138, .104), (.19, .168, .130)); s.wall([E_(a) for a in (m + 1.25, 5.35)], .62, .36, 'ashlar', (.160, .138, .104), (.19, .168, .130))
         for a in (-9.2, m - 1.25, m + 1.25): s.pier(E_(a), U, 1.02, 'ashlar', (.160, .138, .104), .56)
-        [s.panels('rail', [E_(a) for a in q], 1.15, 1.9, lift=.66 * S) for q in ((-9.2, -5.6, m - 1.5), (m + 1.5, 5.35))]
-        for a in (-5.6, -2.6, m - 1.0, m + 1.0, 5.45, 10.15): z = E_(a); s.inside(*z) and strut(s, (z[0], s.yoff(*z) - .1, z[1]), (z[0], s.yoff(*z) + (2.35 if a > 5 else 2.0) * S, z[1]), .085 if a < 5 else .12, .085 if a < 5 else .12, IRON)
-        gate2(s, E_(m - .97), E_(m + .97), 1.7, 1.5)
+        [s.panels('rail', [E_(a) for a in q], 1.15, 1.9, lift=.66 * S) for q in ((-8.82, -5.6, m - 1.68), (m + 1.68, 5.35))]
+        for a in (-5.6, -2.6, m - .86, m + .86, 5.45, 10.15): z = E_(a); s.inside(*z) and strut(s, (z[0], s.yoff(*z) - .1, z[1]), (z[0], s.yoff(*z) + (2.35 if a > 5 else 2.0) * S, z[1]), .085 if a < 5 else .12, .085 if a < 5 else .12, IRON)
+        gate2(s, E_(m - .80), E_(m + .80), 1.7, 1.5)
         za, zb = E_(5.55), E_(10.05)                                            # the big gates: bars under a sagging rail, with rings and spikes
         if s.inside(*((za + zb) / 2)):
             ya, yb_ = s.yoff(*za), s.yoff(*zb); Q = lambda t, y: np.array([za[0] + (zb[0] - za[0]) * t, ya + (yb_ - ya) * t + y * S, za[1] + (zb[1] - za[1]) * t]); hh2 = lambda t: 1.42 + .75 * abs(2 * t - 1) ** 1.8 + .10 * max(0, 1 - abs(2 * t - 1) * 9); N = 40
