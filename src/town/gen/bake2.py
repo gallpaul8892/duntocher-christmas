@@ -184,7 +184,10 @@ def tile(I, J):
     if NIGHT:
         e = blur(e.reshape(n, n, 3), .5) + cv2.resize(a4, (n, n), interpolation=cv2.INTER_CUBIC); d = d.reshape(n, n, 3) / np.maximum(e @ LUM, 1e-5)[..., None]; imgs['ga'] = webp(Fl(enc(e))[..., ::-1], 91); imgs['gs'] = webp(Fl(d8(cv2.resize(d, (n // 2, n // 2), interpolation=cv2.INTER_AREA)))[..., ::-1], 80); m_far = mask(s, g, x0 - GM, z0 - GM, GL, n).astype(np.float32); imgs['mk'] = webp(Fl(u8(m_far))[..., ::-1], 76); e_far = e
     else: imgs['gs'] = webp(Fl(u8(sg.reshape(n, n))), 78); imgs['ga'] = webp(Fl(enc(a4))[..., ::-1], 84); e_far = cv2.resize(a4, (n, n)) + sg.reshape(n, n, 1) * np.maximum(0, N @ SUN).reshape(n, n, 1) * SUNC
-    hm, _, hok = ground(257 - 1); H['hm'] = [256, put(dz(np.clip(np.round((hm[:, 1] + 20) * 500), 0, 65535).astype(np.uint16).reshape(-1, 1)))[0]]; t2 = time.time()
+    hm, _, hok = ground(257 - 1); 
+    for dp, dy in g.get('decks', ()):                                            # steps and terraces people can climb
+        import shapely; c_ = np.array(dp).mean(0); w_ = np.hypot(hm[:, 0] - c_[0], hm[:, 2] - c_[1]) < 9; w_[w_] = shapely.contains_xy(Polygon(dp).buffer(.02), hm[w_, 0], hm[w_, 2]); hm[w_, 1] = np.maximum(hm[w_, 1], dy)
+    H['hm'] = [256, put(dz(np.clip(np.round((hm[:, 1] + 20) * 500), 0, 65535).astype(np.uint16).reshape(-1, 1)))[0]]; t2 = time.time()
     # ---- things lit at their corners
     ME = g['m']; vl = [(k, i) for k in sorted(ME) for i, (p, n_) in enumerate(ME[k]['pt']) if isinstance(p, str) and p == 'v']; VL = {}
     if vl:

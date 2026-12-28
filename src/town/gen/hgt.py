@@ -22,7 +22,7 @@ def _build():
         b['seg'] = []; v = np.array([-u[1], u[0]]); cut = [-L / 2 + L * i / n for i in range(n + 1)]
         if k == 'sp_stmaryps': g = np.sign(u @ np.array([b['d'][1], -b['d'][0]])); cut = [-L / 2] + sorted(g * q * S for q in (-13.5, 8.9)) + [L / 2]; n = 3        # three wings, each on its own step of the hill
         for i in range(n):
-            a, e = cut[i], cut[i + 1]; q = [c + u * t + v * w for t in np.linspace(a, e, 5) for w in (-Wd / 2, 0, Wd / 2)]; y = float(sam(E, q).mean()); f = c + b['d'] * (b['ext'] + 4) ; b['seg'].append((a, e, y))
+            a, e = cut[i], cut[i + 1]; q = [c + u * t + v * w for t in np.linspace(a, e, 5) for w in (-Wd / 2, 0, Wd / 2)]; y = float(sam(E, q).mean()) + (.62 if k == 'sp_hghall' else 0); f = c + b['d'] * (b['ext'] + 4) ; b['seg'].append((a, e, y))
             m = np.zeros((HH, HW), np.uint8); q = [tuple(c + u * t + v * w) for t, w in ((a, -Wd / 2 - .5), (e, -Wd / 2 - .5), (e, Wd / 2 + .5), (a, Wd / 2 + .5))]; pg = Polygon(q).intersection(b['poly'].buffer(.6)); x0, z0, x1, z1 = map(int, pg.bounds); sl = (slice(max(0, z0 - HZ - 2), z1 - HZ + 3), slice(max(0, x0 - HX - 2), x1 - HX + 3)); fill(m, pg, 1); s = m[sl] > 0; fix[sl][s] = 1; val[sl][s] = y - .02; pads.append((b, i, sl, s))
     for pg, sp in NAT['pitch']:                                                   # a football pitch is level, with banks up and down to it
         if pg.contains(Point(39, -150)): m = np.zeros((HH, HW), np.uint8); fill(m, pg.buffer(1.6), 1); s = (m > 0) & (fix == 0); fix[s] = 1; val[s] = 4.6
@@ -61,13 +61,28 @@ def _build():
         w = np.minimum.accumulate(gaussian_filter(h, 6)) - 1.15; w = gaussian_filter(w, 4); big = 1.5 if 'Duntocher' in nm or 'Humphrey' in nm else 1.25; T = cKDTree(q); x0, z0 = q.min(0) - 14; x1, z1 = q.max(0) + 14; sl = (slice(max(0, int(z0 - HZ)), int(z1 - HZ)), slice(max(0, int(x0 - HX)), int(x1 - HX)))
         if sl[0].start >= sl[0].stop or sl[1].start >= sl[1].stop: continue
         P_ = np.stack([lx[sl].ravel(), lz[sl].ravel()], 1); dd, kk = T.query(P_, distance_upper_bound=12); ok = np.isfinite(dd); hh = H[sl].ravel().copy(); t = np.clip((dd[ok] - big * .75) / 5.2, 0, 1); t = t * t * (3 - 2 * t); bed = w[kk[ok]] - .22; new = np.minimum(hh[ok], bed + (hh[ok] - bed) * t); keep = np.clip(dist[sl].ravel()[ok] / 1.5, 0, 1); hh[ok] = hh[ok] * (1 - keep) + new * keep; H[sl] = hh.reshape(H[sl].shape); burns.append((q, w, big, nm))
+    gz, gx = np.mgrid[0:HH, 0:HW]; gx = gx + HX; gz = gz + HZ; bx = (slice(-112 - HZ, -45 - HZ), slice(418 - HX, 504 - HX)); from shapely import contains_xy as _cx; ins = _cx(SHELF['ter'], gx[bx], gz[bx]); Hs = H[bx]; up_ = shelf_y(gx[bx], gz[bx]); Hs[ins] = np.maximum(Hs, up_)[ins]; H[bx] = Hs
+    for b, i, sl, s in pads:                                                      # the flats up there stand a step above it
+        c = b['cen']
+        if SHELF['ter'].contains(Point(c)): y = max(b['seg'][i][2], float(shelf_y(*c)) + .05); H[sl][s] = y - .02; b['seg'][i] = (*b['seg'][i][:2], y)
     return dict(H=H.astype(np.float32), burns=burns, blds=[b['seg'] for b in bld.BLD])
 R_ = cached('height', _build); H = R_['H']; BURNS = R_['burns']
 for b, s in zip(bld.BLD, R_['blds']): b['seg'] = s
+_SW, _ST = SHELF['wall'], SHELF['ter']; from shapely import prepare as _prep; _prep(_ST); _SB = (418, -112, 504, -62)
+def _side(x, z):
+    """beside the retaining wall the ground is read on the spot's own side of it, so the step is a clean one"""
+    if not (_SB[0] < x < _SB[2] and _SB[1] < z < _SB[3]): return x, z
+    p = Point(x, z); d = _SW.distance(p)
+    if d >= 1.5: return x, z
+    q = _SW.interpolate(_SW.project(p)); ins = _ST.contains(p); vx, vz = x - q.x, z - q.y; L = math.hypot(vx, vz)
+    if L < .02: return x, z
+    return q.x + vx / L * 1.5, q.y + vz / L * 1.5
 def hh(p):
-    p = np.asarray(p, float); return map_coordinates(H, [p[:, 1] - HZ, p[:, 0] - HX], order=1, mode='nearest')
+    p = np.array(p, float); k = np.nonzero((p[:, 0] > _SB[0]) & (p[:, 0] < _SB[2]) & (p[:, 1] > _SB[1]) & (p[:, 1] < _SB[3]))[0]
+    for i in k: p[i] = _side(*p[i])
+    return map_coordinates(H, [p[:, 1] - HZ, p[:, 0] - HX], order=1, mode='nearest')
 def h1(x, z):
-    i, j = x - HX, z - HZ; a, b = int(i), int(j); a = min(max(a, 0), HW - 2); b = min(max(b, 0), HH - 2); i -= a; j -= b; return float((H[b, a] * (1 - i) + H[b, a + 1] * i) * (1 - j) + (H[b + 1, a] * (1 - i) + H[b + 1, a + 1] * i) * j)
+    x, z = _side(x, z); i, j = x - HX, z - HZ; a, b = int(i), int(j); a = min(max(a, 0), HW - 2); b = min(max(b, 0), HH - 2); i -= a; j -= b; return float((H[b, a] * (1 - i) + H[b, a + 1] * i) * (1 - j) + (H[b + 1, a] * (1 - i) + H[b + 1, a + 1] * i) * j)
 if __name__ == '__main__':
     g = np.gradient(gaussian_filter(H, .7)); sl = np.hypot(*g); print(H.min(), H.max(), 'steep', [round(float(v), 2) for v in np.percentile(sl, [50, 90, 99, 99.9])]); sh = np.clip(.55 - g[1] * .9 - g[0] * .9, 0, 1); im = np.dstack([sh * 230 + 20] * 3).astype(np.uint8)
     for q, w, b, n in BURNS: cv2.polylines(im, [np.round((q - [HX, HZ]) * 16).astype(np.int32)], False, (220, 120, 30), 2, cv2.LINE_AA, 4)

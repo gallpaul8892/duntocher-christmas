@@ -91,10 +91,10 @@ def light(rm, sc, F, parts, ext, LT):
         if not any(k == g for k, _ in LT): R[g] = None; continue
         im = bpy.data.images.new('b' + g, W, H, float_buffer=True, alpha=False); im.colorspace_settings.name = 'Non-Color'
         for m in _m.values(): n = m.node_tree.nodes['BK']; n.image = im; m.node_tree.nodes.active = n
-        bpy.ops.object.select_all(action='DESELECT'); o = F['o']; o.select_set(True); bpy.context.view_layer.objects.active = o; o.data.uv_layers.active = o.data.uv_layers['LM']; [setattr(u, 'active_render', u.name == 'UV') for u in o.data.uv_layers]; sc.cycles.samples = 24 if FAST else 128
+        bpy.ops.object.select_all(action='DESELECT'); o = F['o']; o.select_set(True); bpy.context.view_layer.objects.active = o; o.data.uv_layers.active = o.data.uv_layers['LM']; [setattr(u, 'active_render', u.name == 'UV') for u in o.data.uv_layers]; sc.cycles.samples = 40 if FAST else 128
         bpy.ops.object.bake(type='DIFFUSE', pass_filter={'DIRECT', 'INDIRECT'}, target='IMAGE_TEXTURES', margin=2, margin_type='EXTEND', uv_layer='LM', use_clear=True); a = np.zeros(W * H * 4, np.float32); im.pixels.foreach_get(a); a = a.reshape(H, W, 4)[::-1, :, :3].copy(); a = denoise(dev, a); V = {}
         for o in ext:
-            bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); bpy.context.view_layer.objects.active = o; me = o.data; me.color_attributes.active_color = me.color_attributes['bake']; me.color_attributes.render_color_index = me.color_attributes.find('bake'); sc.cycles.samples = 16 if FAST else 72 if o.name != 'probe' else 900
+            bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); bpy.context.view_layer.objects.active = o; me = o.data; me.color_attributes.active_color = me.color_attributes['bake']; me.color_attributes.render_color_index = me.color_attributes.find('bake'); sc.cycles.samples = 600 if o.name == 'probe' else 24 if FAST else 72
             bpy.ops.object.bake(type='DIFFUSE', pass_filter={'DIRECT', 'INDIRECT'}, target='VERTEX_COLORS'); c = np.zeros(len(me.vertices) * 4, np.float32); me.color_attributes['bake'].data.foreach_get('color', c); c = c.reshape(-1, 4)[:, :3]; V[o.name] = c if o.name == 'probe' else smoothv(*GEO[o.name], c)
         R[g] = (a, V); print(f'  light {g} {time.time() - t0:.0f}s mean {a.mean():.3f} max {a.max():.2f}', flush=True)
     return R
@@ -140,12 +140,12 @@ def write(rm, F, parts, glow, R, probe, pan):
     H['flat'] = out; H['lm'] = dict(W=F['W'], H=F['H'], q=[None if R[g] is None else put(cv2.imencode('.webp', e8(R[g][0], sc[i])[..., ::-1], [cv2.IMWRITE_WEBP_QUALITY, 93])[1].tobytes()) for i, g in enumerate(GR)]); by = {}; inst = []
     for p in parts:
         n = len(p['P'])
-        if p['mat'] == 'fir':                                                   # needles catch light from all round; a flat card in the tracer does not
+        if p['mat'] in ('fir', 'leaf'):                                                   # needles catch light from all round; a flat card in the tracer does not
             u = np.clip((p['P'][:, 0] / rm.w + .5) * gx - .5, 0, gx - 1.001); v = np.clip((p['P'][:, 2] / rm.d + .5) * gz - .5, 0, gz - 1.001); a, b = u.astype(int), v.astype(int); fu, fv = (u - a)[:, None], (v - b)[:, None]
             for g in GR:
                 if R[g] is None: continue
                 q = R[g][1]['probe'].reshape(gz, gx, 6, 3).mean(2); m = q[b, a] * (1 - fu) * (1 - fv) + q[b, a + 1] * fu * (1 - fv) + q[b + 1, a] * (1 - fu) * fv + q[b + 1, a + 1] * fu * fv; w = R[g][1][p['at'][0]]; k = slice(p['at'][1], p['at'][1] + n)
-                if ('fir', p['at']) not in rm.done: w[k] = w[k] * 1.4 + m * (.22 if g != 't' else .5)
+                if ('fir', p['at']) not in rm.done: w[k] = w[k] * 1.4 + m * (.22 if g != 't' else .5) if p['mat'] == 'fir' else w[k] * .5 + m * .62
             rm.done.add(('fir', p['at']))
         if p['mat'] in ('eggshell', 'gloss') and p['at'] not in rm.done:             # paintwork shows every uneven corner, so spread its light a little further
             rm.done.add(p['at'])
@@ -177,29 +177,34 @@ def write(rm, F, parts, glow, R, probe, pan):
     j = json.dumps(H, separators=(',', ':'), default=float).encode(); j += b' ' * (-(len(j) + 4) % 4); z = gzip.compress(np.uint32([len(j)]).tobytes() + j + bytes(buf), 9); open(OUT + f'r_{rm.id}.bin', 'wb').write(z)
     for k, m in mats_.items(): paint(k, m)
     for _, m in gl:
-        f = f'{HERE}/tex/{m[5:]}.png'
-        if os.path.exists(f): cv2.imwrite(OUT + f'g_{m[5:]}.webp', cv2.imread(f), [cv2.IMWRITE_WEBP_QUALITY, 82])
+        for e in ('', '_d'):
+            f = f'{HERE}/tex/{m[5:]}{e}.png'
+            if os.path.exists(f): cv2.imwrite(OUT + f'g_{m[5:]}{e}.webp', cv2.imread(f), [cv2.IMWRITE_WEBP_QUALITY, 82])
     tr = sum(len(p['I']) for p in parts) + len(F['I']); print(f'{rm.id}: {len(z) // 1024} KB, {tr // 1000}k tris, draws {len(out) + len(P2) + len(inst) + len(H["glow"])}, paints {len(mats_)}, exposure {H["exp"]}, brightest {H["sc"]}', flush=True)
+def pic(b, a, q): z = cv2.imencode('.webp', a, [cv2.IMWRITE_WEBP_QUALITY, q])[1].tobytes(); o = len(b); b.extend(z); return [o, len(z)]
+def box(f, H, b, z): j = json.dumps(H).encode(); j += b' ' * (-(len(j) + 4) % 4); d = np.uint32([len(j)]).tobytes() + j + bytes(b); open(OUT + f, 'wb').write(gzip.compress(d, z) if z else d)
 def paint(k, m):
     """save the pictures a paint needs, once"""
-    wr = lambda f, a, q: cv2.imwrite(OUT + f, a, [cv2.IMWRITE_WEBP_QUALITY, q]); new = lambda f, src: not os.path.exists(OUT + f) or os.path.getmtime(OUT + f) < os.path.getmtime(src)
+    new = lambda f, src: not os.path.exists(OUT + f) or os.path.getmtime(OUT + f) < os.path.getmtime(src)
     if 'p' in m:
         n = m['p']; src = P_ + n + '.npz'
         if new(f'p_{n}.bin', src):
-            wr(f'p_{n}.webp', cv2.imread(P_ + n + '_c.png'), 82); wr(f'p_{n}_n.webp', cv2.imread(P_ + n + '_n.png'), 84); g = dict(np.load(src)); b = bytearray(); H = {}
+            g = dict(np.load(src)); b = bytearray(); H = {}; [(b.extend(b'\0' * (-len(b) % 4)), H.__setitem__(q, pic(b, cv2.imread(P_ + n + f'_{q}.png'), v))) for q, v in (('c', 82), ('n', 84))]
             for t in ('', 'g'):
                 if t + 'P' not in g: continue
                 P, N, U, I, M = (g[t + q] for q in 'PNUIM'); s = float(np.abs(P).max()); lo, sp = U.min(0), np.maximum(np.ptp(U, 0), 1e-6); d = dict(n=len(P), i=len(I) * 3, s=s, uv=[float(v) for v in (*lo, *sp)])
                 for q, a in (('P', np.c_[np.round(P / s * 32767), np.zeros(len(P))].astype(np.int16)), ('N', np.c_[np.round(N * 127), np.round(np.clip(M, 0, 1) * 127)].astype(np.int8)), ('U', np.round((U - lo) / sp * 65535).astype(np.uint16)), ('I', I.astype(np.uint16 if len(P) < 65536 else np.uint32))): b.extend(b'\0' * (-len(b) % 4)); d[q] = [len(b), a.nbytes]; b.extend(Z(a).tobytes())
                 H[t or 'm'] = d
-            j = json.dumps(H).encode(); j += b' ' * (-(len(j) + 4) % 4); open(OUT + f'p_{n}.bin', 'wb').write(gzip.compress(np.uint32([len(j)]).tobytes() + j + bytes(b), 9))
+            box(f'p_{n}.bin', H, b, 9)
     elif 't' in m:
-        f = m['t'] + '.webp'
-        if new('m_' + f, HERE + '/mats.py'):
+        f = 'm_' + m['t'] + '.bin'
+        if new(f, HERE + '/mats.py'):
+            H = {}; b = bytearray()
             if k.startswith('img:'): a, ro = mats.image(k[4:]); al = nn = None; m['rough'] = ro
             else: a, al, nn, ro = mats.make(k)
-            a = (srgb(np.clip(a, 0, 1)) * 255 + .5).astype(np.uint8)[..., ::-1]; a = np.dstack([a, (al * 255).astype(np.uint8)]) if al is not None else a; wr('m_' + f, a, 80)
-            if nn is not None and nn.shape[0] > 8: r = min(nn.shape[0], 1024); wr('m_' + m['t'] + '_n.webp', (np.dstack([nn[..., 0], nn[..., 1], ro]) * 255 + .5).astype(np.uint8)[..., ::-1], 80)
+            a = (srgb(np.clip(a, 0, 1)) * 255 + .5).astype(np.uint8)[..., ::-1]; a = np.dstack([a, (al * 255).astype(np.uint8)]) if al is not None else a; H['c'] = pic(b, a, 80)
+            if nn is not None and nn.shape[0] > 8: r = min(nn.shape[0], 1024); b.extend(b'\0' * (-len(b) % 4)); H['n'] = pic(b, (np.dstack([nn[..., 0], nn[..., 1], ro]) * 255 + .5).astype(np.uint8)[..., ::-1], 80)
+            box(f, H, b, 0)
 def fix(H): return H
 if __name__ == '__main__':
     import rooms, public, pickle

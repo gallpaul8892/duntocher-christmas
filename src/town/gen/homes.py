@@ -3,7 +3,7 @@ from base import *; import hgt, bld, random
 from geo import World, Frame, Mesh, nrm, Y, lin
 NIGHT = os.environ.get('MODE') == 'night'; KH = .082
 class TW(World):
-    def __init__(s, seed): World.__init__(s); s.rng = random.Random(seed); s.inst, s.bulbs, s.pts, s.emit, s.solids, s.lamps, s.prints, s.trod, s.tracks, s.far = ([] for _ in range(10))
+    def __init__(s, seed): World.__init__(s); s.rng = random.Random(seed); s.decks = []; s.inst, s.bulbs, s.pts, s.emit, s.solids, s.lamps, s.prints, s.trod, s.tracks, s.far = ([] for _ in range(10))
     def poly(s, mat, pts, col, patch=None, *a, **k):
         World.poly(s, mat, pts, col, patch, *a, **k)
         if patch is None:

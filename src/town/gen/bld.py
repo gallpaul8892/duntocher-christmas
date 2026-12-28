@@ -3,7 +3,7 @@ from base import *
 import random
 NAMED = [r for r in ROADS if r['name'] and r['name'] != 'Great Western Road' and r['side']]; NT = STRtree([r['line'] for r in NAMED])
 ALLR = [r for r in ROADS if r['name'] != 'Great Western Road']; AT_ = STRtree([r['line'] for r in ALLR])
-SPECIAL = dict(stmary=(13, -106), stmaryhall=(-6, -80), stmaryps=(-53, -85), priest=(-3, -111), stand=(15, -127), hip=(-10, -61), west=(-103.5, 54.5), carleithps=(-508, -28), library=(58.8, -74.5), glenhead=(54, -90), trinity=(220, -18), sports=(205, -47), goldenhill=(526, -90), esso=(427, -121), spring=(403, -121), exchange=(367, -143), hotel=(667, -78), pfc=(782, -378), dublet=(650, -308), edin=(893, -571), nursery=(879, -522), stjps=(1334, -328), stjc=(1338, -463), lifestyle=(1388, -381), coop=(1232, -482), peugeot=(619, 16), vets=(690, -44))
+SPECIAL = dict(stmary=(13, -106), stmaryhall=(-6, -80), stmaryps=(-53, -85), priest=(-3, -111), stand=(15, -127), hip=(-10, -61), west=(-103.5, 54.5), carleithps=(-508, -28), library=(58.8, -74.5), glenhead=(54, -90), trinity=(220, -18), sports=(205, -47), goldenhill=(526, -90), esso=(427, -121), spring=(403, -121), exchange=(367, -143), hotel=(667, -78), pfc=(782, -378), dublet=(650, -308), edin=(893, -571), nursery=(879, -522), stjps=(1334, -328), stjc=(1338, -463), lifestyle=(1388, -381), coop=(1232, -482), peugeot=(619, 16), vets=(690, -44), ten11=(513, -80.4), ten9=(524.8, -79), tyres=(376.6, -106.5))
 def kind_of(n, L, Wd, a, x, z, tg):
     if a < 27 or Wd < 3.6: return 'shed'
     flat = L >= 25 and Wd >= 9.2
@@ -64,6 +64,8 @@ def _build():
         if tg.get('shop') == 'convenience' and not k.startswith('sp_'): k = 'sp_news'
         if c.distance(Point(643, -307)) < 4: k = 'sp_dublet'
         if c.distance(Point(479.1, -117.6)) < 5: k = 'sp_hghall'
+        for x, z, kk in ((427.5, -85, 'hpL'), (437.1, -82.6, 'hpP'), (446.9, -79.7, 'hpT'), (463.7, -76.2, 'hpT'), (477.6, -74.7, 'hpL'), (492.5, -71.6, 'hpL'), (354.3, -112, 'tyres')):      # Hillside Park and the units by the burn
+            if c.distance(Point(x, z)) < 2.5: k = 'sp_' + kk
         if tg.get('name') == "St Joseph's Church Hall": k = 'sp_hall'
         if tg.get('name') == 'Duntocher Trinity Parish Church': k = 'sp_trinity'
         if tg.get('building') in ('school', 'church', 'sports_centre', 'industrial', 'roof') and not k.startswith('sp_'): k = 'sp_' + tg['building']

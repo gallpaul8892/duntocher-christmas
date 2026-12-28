@@ -216,7 +216,7 @@ def surface(s):
     for i, (m, g, c) in enumerate(C):
         z = np.nonzero(cls < 0)[0]
         if len(z): cls[z[contains_xy(g, cen[z, 0], cen[z, 1])]] = i
-    e = .5; hx = (hgt.hh(vx + [e, 0]) - hgt.hh(vx - [e, 0])) / (2 * e); hz = (hgt.hh(vx + [0, e]) - hgt.hh(vx - [0, e])) / (2 * e); N = np.stack([-hx, np.ones(len(vx)), -hz], 1); N /= np.linalg.norm(N, axis=1)[:, None]; yo = np.array([s.yoff(*p) for p in vx]); rdv = np.unique(tr[np.array([C[c][0] == 'road' for c in cls])]) if len(tr) else []; yr = yo.copy(); 
+    e = .5; hx = (hgt.hh(vx + [e, 0]) - hgt.hh(vx - [e, 0])) / (2 * e); hz = (hgt.hh(vx + [0, e]) - hgt.hh(vx - [0, e])) / (2 * e); hx, hz = np.clip(hx, -.7, .7), np.clip(hz, -.7, .7); N = np.stack([-hx, np.ones(len(vx)), -hz], 1); N /= np.linalg.norm(N, axis=1)[:, None]; yo = np.array([s.yoff(*p) for p in vx]); rdv = np.unique(tr[np.array([C[c][0] == 'road' for c in cls])]) if len(tr) else []; yr = yo.copy(); 
     if len(rdv): yr[rdv] = [s.yroad(*vx[i]) for i in rdv]
     s.gtri = []; tri3 = {}
     for i, (m, g, c) in enumerate(C):
@@ -277,7 +277,7 @@ def generate(I, J, save=True):
     if s.zone: k = len(W.occ); old = W.occ; W.occ = []; old_street(s); so = W.occ; W.occ = old + so; 
     if NIGHT: caps(s, k if s.zone else len(W.occ))
     if save:
-        d = dict(I=I, J=J, m={k: v.__dict__ for k, v in W.m.items()}, patches=W.patches, occ=W.occ, inst=W.inst, bulbs=W.bulbs, pts=W.pts, emit=W.emit, solids=W.solids, lamps=W.lamps, far=W.far, trees=[(k, x, s.gy(x, z), z, h * S) for k, x, z, h in s.trees], bush=[(k, x, s.gy(x, z), z, h) for k, x, z, h in s.bush], tuft=s.tuft, gtri=s.gtri, trod=W.trod, tracks=W.tracks); pickle.dump(d, open(TMP + f"g_{I}_{J}_{'n' if NIGHT else 'd'}.pkl", 'wb'), 4)
+        d = dict(I=I, J=J, m={k: v.__dict__ for k, v in W.m.items()}, patches=W.patches, occ=W.occ, inst=W.inst, bulbs=W.bulbs, pts=W.pts, emit=W.emit, solids=W.solids, decks=W.decks, lamps=W.lamps, far=W.far, trees=[(k, x, s.gy(x, z), z, h * S) for k, x, z, h in s.trees], bush=[(k, x, s.gy(x, z), z, h) for k, x, z, h in s.bush], tuft=s.tuft, gtri=s.gtri, trod=W.trod, tracks=W.tracks); pickle.dump(d, open(TMP + f"g_{I}_{J}_{'n' if NIGHT else 'd'}.pkl", 'wb'), 4)
     print(f'tile {I} {J}: {time.time() - t:.1f}s houses {len(s.houses)} tris {sum(sum(len(i) for i in m.I) for m in W.m.values())} inst {len(W.inst)} trees {len(s.trees)} bush {len(s.bush)} bulbs {len(W.bulbs)} lamps {len(W.lamps)} texels {sum((p.w + 2) * (p.h + 2) for p in W.patches) // 1000}k', flush=True); return s
 exec(open(HERE + '/spground.py').read())
 def vnoise(x, k=0):

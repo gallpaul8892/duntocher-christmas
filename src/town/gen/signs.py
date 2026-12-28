@@ -171,10 +171,46 @@ STREETS = sorted({r['name'] for r in ROADS if r['name'] and r['name'] not in ('G
 for s in STREETS:
     def f(c, w, h, s=s): bg(c, w, h, '#eeeeea'); c.set_source_rgb(.06, .06, .06); c.set_line_width(2); c.rectangle(2, 2, w - 4, h - 4); c.stroke(); text(c, s.upper(), w / 2, h / 2 + .5, 19, '#101010', 'Fira Sans SemiBold', w - 16, bold=True)
     art.items.append(('st:' + s, 196, 32, f))
+# ---- Glasgow Road. These go in after everything else so that no sign already in use moves on the sheet
+NEW = {'ghname', 'ghlounge', 'ghwest', 'ghgable', 'ghfunc', 'ghboard', 'vicplace', 'ghhang', 'ghround', 'ghoval', 'gtyres', 'gmot', 'gparts', 'gtake', 'hallplate', 'hillplate'}
+NK = dict(gtake=.4, gmot=.45, gparts=.45, hallplate=.5, vicplace=.5, hillplate=.45, ghname=.68, ghlounge=.53, ghwest=.42, ghgable=.5, gtyres=.45, ghfunc=.6, ghboard=.55, ghhang=.55, ghround=.55); OLD = ('tescosq', 'hotel', 'exchange', 'goldenhill', 'goldpic')      # no longer drawn anywhere: their places are used again
+def silver(c, w, h, s, size, y=.5, a='#5d6573', b='#4c5461', lw=.94):
+    bg(c, w, h, a, b); text(c, s, w / 2 + 2, h * y + 2.5, size, '#20242b', 'Uncial Antiqua', w * lw); text(c, s, w / 2, h * y, size, '#dcdcd6', 'Uncial Antiqua', w * lw)
+@item('ghname', 620, 76)
+def f(c, w, h): silver(c, w, h, 'The Goldenhill', 60)
+@item('ghlounge', 420, 76)
+def f(c, w, h): silver(c, w, h, 'Lounge Bar', 56)
+@item('ghwest', 620, 66)
+def f(c, w, h): silver(c, w, h, 'The Goldenhill', 50, a='#1a1c20', b='#121417')
+@item('ghgable', 300, 210)
+def f(c, w, h): bg(c, w, h, '#878d95', '#767c84'); edge(c, w, h, '#30343a', 5); [text(c, s, w / 2, h * y, z, k, 'Uncial Antiqua', w * .86) for s, y, z, k in (('The', .16, 26, '#1b1e22'), ('Goldenhill', .36, 46, '#1b1e22'), ('Lounge Bar', .64, 28, '#1b1e22'), ('& Function Suite', .82, 24, '#1b1e22'))]; rect(c, w * .25, h * .50, w * .5, 2, '#1b1e22')
+@item('ghfunc', 300, 44)
+def f(c, w, h): bg(c, w, h, '#16171a', '#0e0f11'); edge(c, w, h, '#74573a', 3); text(c, 'FUNCTION SUITE', w / 2, h / 2, 26, '#e8e6de', 'Oswald SemiBold', w * .88)
+@item('ghboard', 90, 220)
+def f(c, w, h):
+    rr = random.Random(4); bg(c, w, h, '#17191a', '#101213'); edge(c, w, h, '#3a3f45', 4); text(c, 'Christmas', w / 2, 24, 17, '#e9e6da', 'Comic Relief', w * .86); text(c, 'at the Hill', w / 2, 44, 14, '#e8c45a', 'Comic Relief', w * .8)
+    for i, t in enumerate(('Hot pies', 'Mulled wine', 'Quiz 7pm', 'Karaoke', 'Darts', 'All welcome')): text(c, t, w / 2, 70 + i * 24, 13, ['#e9e6da', '#9fd0c0', '#e8a0a0'][i % 3], 'Comic Relief', w * .84)
+@item('vicplace', 190, 30)
+def f(c, w, h): bg(c, w, h, '#23262c', '#1b1e23'); edge(c, w, h, '#c9cbd0', 2); text(c, 'VICTORIA PLACE', w / 2, h / 2, 17, '#e6e6e2', 'Fira Sans SemiBold', w * .88)
+@item('ghhang', 120, 170)
+def f(c, w, h): bg(c, w, h, '#141619', '#0d0e10'); edge(c, w, h, '#8f7a45', 4); pol(c, [(10, 112), (38, 74), (56, 90), (82, 58), (110, 104), (110, 118), (10, 118)], '#c99a34'); disc(c, 84, 40, 12, '#e8cf7a'); text(c, 'The', w / 2, 128, 13, '#e6dcc0', 'Uncial Antiqua'); text(c, 'Goldenhill', w / 2, 148, 19, '#e6dcc0', 'Uncial Antiqua', w * .86)
+@item('ghround', 130, 130)
+def f(c, w, h): disc(c, 65, 65, 66, '#d9dade'); disc(c, 65, 65, 60, '#27325c'); disc(c, 65, 65, 40, '#d9dade'); disc(c, 65, 65, 36, '#27325c'); text(c, 'COLD', 65, 56, 17, '#f0f0ee', 'Oswald SemiBold'); text(c, 'LAGER', 65, 77, 17, '#f0f0ee', 'Oswald SemiBold')
+@item('ghoval', 170, 110)
+def f(c, w, h): c.save(); c.translate(w / 2, h / 2); c.scale(1, h / w); disc(c, 0, 0, w / 2 + 2, '#b08c3c'); disc(c, 0, 0, w / 2 - 6, '#0e0d0d'); c.restore(); text(c, 'STOUT', w / 2, h / 2 + 2, 32, '#e2c06a', 'Lora', w * .72, bold=True)
+simple('gtyres', 420, 66, '#141414', '#0c0c0c', 'BRIDGE  TYRES', '#f2c21a', 'Archivo Black', 40)
+simple('gmot', 340, 60, '#2f9a3a', '#24802f', 'MOT & SERVICE', '#ffffff', 'Archivo Black', 34)
+simple('gparts', 340, 60, '#1f3f86', '#18336e', 'MOTOR SPARES', '#ffffff', 'Archivo Black', 34)
+simple('gtake', 320, 60, '#17181a', '#101113', 'BURNSIDE TAKEAWAY', '#f0ede4', 'Oswald SemiBold', 32)
+simple('hillplate', 220, 34, '#e9e8e2', '#dcdbd4', 'HILLSIDE PARK', '#16181b', 'Fira Sans SemiBold', 22)
+simple('hallplate', 200, 60, '#1d2320', '#141916', 'HARDGATE HALL', '#d9c48a', 'Lora', 24, bold=True, ed='#d9c48a')
 def make():
     old = cv2.imread(H + '/../../real/tmp/sheet.png'); assert old.shape[:2] == (H0, SZ); img = np.full((HH, SZ, 3), 128, np.uint8); img[:H0] = old; P = 6; occ = np.zeros((HH // 4, SZ // 4), np.int32); occ[:H0 // 4] = (np.abs(old.astype(int) - 128).max(2) > 1).reshape(H0 // 4, 4, SZ // 4, 4).any((1, 3)); SG = {}; rng = np.random.default_rng(4); big = cv2.resize(rng.random((128, 128)).astype(np.float32), (SZ, SZ), interpolation=cv2.INTER_CUBIC)
-    for n, w0, h0, fn in sorted(art.items, key=lambda i: (-i[2], -i[1])):
-        k = .86 if n.startswith('st:') else .80 if n[0] == 'i' and n != 'india' else .76; w, h = round(w0 * k), round(h0 * k)
+    for n, w0, h0, fn in sorted(art.items, key=lambda i: (i[0] in NEW, -i[2], -i[1])):
+        if n in NEW and OLD:
+            for o in OLD: q = SG.pop(o); occ[int((1 - q[3]) * HH - P + 2) // 4:int(np.ceil(((1 - q[1]) * HH + P - 1) / 4)), int(q[0] * SZ - P + 2) // 4:int(np.ceil((q[2] * SZ + P - 1) / 4))] = 0
+            globals()['OLD'] = ()
+        k = NK.get(n, .56) if n in NEW else .86 if n.startswith('st:') else .80 if n[0] == 'i' and n != 'india' else .76; w, h = round(w0 * k), round(h0 * k)
         a, b = -(-(h + 2 * P) // 4), -(-(w + 2 * P) // 4); I = np.zeros((occ.shape[0] + 1, occ.shape[1] + 1), np.int32); I[1:, 1:] = occ.cumsum(0).cumsum(1); q = I[a:, b:] - I[:-a, b:] - I[a:, :-b] + I[:-a, :-b]; z = np.argwhere(q == 0); assert len(z), n; y, x = z[0]; occ[y:y + a, x:x + b] = 1; x, y = int(x) * 4, int(y) * 4
         s = cairo.ImageSurface(cairo.FORMAT_RGB24, w + 2 * P, h + 2 * P); c = cairo.Context(s); c.save(); c.translate(P, P); c.rectangle(0, 0, w, h); c.clip(); c.scale(w / w0, h / h0); fn(c, w0, h0); c.restore(); a = np.frombuffer(s.get_data(), np.uint8).reshape(h + 2 * P, -1, 4)[:, :w + 2 * P, :3].copy(); a[P:P+h, :P] = a[P:P+h, P:P+1]; a[P:P+h, P+w:] = a[P:P+h, P+w-1:P+w]; a[:P] = a[P]; a[P+h:] = a[P+h-1]; f = a.astype(np.float32); yy = y % 1400
         if not n.startswith('i') or n == 'india': f *= 1 - .07 * big[yy:yy+f.shape[0], x:x+f.shape[1], None] - (.10 * np.maximum(0, 1 - np.linspace(0, 1, f.shape[0])[:, None, None] * 5))

@@ -323,6 +323,7 @@ def s_hall(c): f, y, lo = c.box4(*c.R[0], 3.4, 'brick', (.47, .285, .155)); plin
 def s_school(c): x, z = c.b['cen']; (s_carleith if x < -300 else SPEC['stmaryps'] if x < 300 else s_edin if x < 1100 else s_stjps)(c)
 SPEC = dict(hghall=s_hghall, dublet=s_dublet, stmary=s_stmary, stmaryhall=s_stmaryhall, school=s_school, nursery=s_nursery, pfc=s_pfc, stjc=s_stjc, shopsS=s_shopsS, shopsN=s_shopsN, vets=s_vets, peugeot=s_peugeot, hotel=s_hotel, goldenhill=s_goldenhill, spring=s_spring, esso=s_esso, exchange=s_exchange, industrial=s_industrial, glenhead=s_glenhead, coop=s_coop, lifestyle=s_lifestyle, news=s_news, roof=s_roof, club=s_club, trinity=s_trinity, hall=s_hall, church=s_trinity)
 exec(open(HERE + '/chapel_b.py').read())
+exec(open(HERE + '/glasgow_b.py').read())
 _dw = dwelling
 def dwelling(w, b):
     k = b['kind']
