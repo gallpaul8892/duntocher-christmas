@@ -158,6 +158,7 @@ body.real #fade{background:#070b14}
 #set p{margin:0;color:#d5d8ff}
 #fade{position:fixed;inset:0;background:#dfe6fb;opacity:0;pointer-events:none;transition:opacity .35s;z-index:10}
 #fade.on{opacity:1}
+#fade.wait::after{content:'Wiping your feet…';position:absolute;inset:0;display:grid;place-items:center;color:#e9dcc0;font:600 1.15rem Figtree,system-ui,sans-serif;animation:wt 1.2s .5s both}@keyframes wt{from{opacity:0}}
 </style>
 <div id="talk" hidden role="dialog" aria-live="assertive"><b></b><p></p><div id="opts"></div><button id="more">Next</button></div>
 <div id="fade"></div>
@@ -177,7 +178,7 @@ body.real #fade{background:#070b14}
     <div class="row"><span>Sound effects</span><div class="seg" id="ssfx"><button data-v="1">On</button><button data-v="0">Off</button></div></div>
     <div class="row"><span>Graphics</span><div class="seg" id="sq"><button data-v="auto">Auto</button><button data-v="high">High</button><button data-v="low">Light</button></div></div>
     <div class="row"><span>Look speed</span><div class="seg" id="slook"><button data-v="0.7">Slow</button><button data-v="1">Normal</button><button data-v="1.5">Fast</button></div></div>
-    <div class="row"><span>Photo-real town</span><div class="seg" id="sreal"><button data-v="2">Snowy night</button><button data-v="1">Day</button><button data-v="0">Off</button></div><p id="realnote">All of Duntocher north of the main road, Hardgate and Faifley, on a snowy Christmas Eve or by day. It loads as you walk: about 20 MB to start, then more as you go, so Wi-Fi is best. Streets and buildings © OpenStreetMap contributors. Hill heights from EU-DEM (Copernicus). Surfaces, leaves and sky scanned by Poly Haven and ambientCG.</p></div>
+    <div class="row"><span>Photo-real town</span><div class="seg" id="sreal"><button data-v="2">Snowy night</button><button data-v="1">Day</button><button data-v="0">Off</button></div><p id="realnote">All of Duntocher north of the main road, Hardgate and Faifley, on a snowy Christmas Eve or by day. It loads as you walk: about 20 MB to start, then more as you go, so Wi-Fi is best. Streets and buildings © OpenStreetMap contributors. Hill heights from EU-DEM (Copernicus). Surfaces, leaves, sky and the furniture indoors come from Poly Haven and ambientCG, free for anyone to use.</p></div>
     <div class="row"><span>Your coat</span><div class="seg" id="scoat"></div></div>
     <p id="keyhelp"></p>
   </div>

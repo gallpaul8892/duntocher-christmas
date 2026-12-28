@@ -16,6 +16,8 @@ def tsheet(s, f, n, u0, v0, u1, v1, d, lit=0., both=False):
 def panel(s, p, u, n, w, v, h, col=(.03, .03, .033), legs=True, lit=0., both=True, t=.03, leg=(.10, .10, .105)):
     """a sign board on two legs; u runs to the reader's right"""
     if not s.inside(*p): return
+    p0 = np.asarray(p, float); e = np.asarray(u, float) / np.linalg.norm(u); v_ = np.array([-e[1], e[0]]); CL = Clash(s); p = next((p0 + v_ * a + e * b for a, b in sorted(((a, b) for a in np.arange(-1.2, 1.21, .2) for b in (0, .6, -.6, 1.2, -1.2)), key=lambda q: abs(q[0]) + abs(q[1])) if CL.hit(LineString([p0 + v_ * a + e * (b - w * S / 2), p0 + v_ * a + e * (b + w * S / 2)]).buffer(.07)) is None and not s.rp.contains(Point(p0 + v_ * a + e * b))), None)
+    if p is None or not s.inside(*p): return
     y = s.gy(*p); f = bframe(s, p, u, y, 'trim', col, w); f.box('trim', -.02, w + .02, v - .02, v + h + .02, -t, t, col, .1, 'flrtu', dens=8); s.w.poly('trim', [f.P(w + .02, v - .02, -t), f.P(-.02, v - .02, -t), f.P(-.02, v + h + .02, -t), f.P(w + .02, v + h + .02, -t)], col, dens=8); tsheet(s, f, n, 0, v, w, v + h, t + .006, lit, both)
     if legs: [s.w.cyl('metal', f.P(x, -.1, 0), f.P(x, v + h * .6, 0), .028 * S, .028 * S, leg, 6) for x in ((.12, w - .12) if w > .6 else (w / 2,))]
 def obox(s, f, u0, u1, v0, v1, d0, d1, mat, col, dirt=.3, dens=6, occ=True): f.box(mat, u0, u1, v0, v1, d0, d1, col, dirt, 'flrtu', dens=dens, occ=occ); s.w.poly(mat, [f.P(u1, v0, d0), f.P(u0, v0, d0), f.P(u0, v1, d0), f.P(u1, v1, d0)], col, dirt=dirt, dens=dens, occ=occ)
@@ -40,11 +42,21 @@ def carpark(s, pk, i):
 def stop(s, p, name, i):
     """bus stop: pole and flag, and a glass shelter where there is room"""
     q = Point(p); R = [r for r in ROADS if r['side'] or r['hw'] in ('primary', 'tertiary')]; rd = min(R, key=lambda r: r['line'].distance(q)); l = rd['line']; d = l.project(q); c, u, n = off(l, min(max(d, 1), l.length - 1)); sg = 1 if (np.array(p) - c) @ n > 0 else -1; n = n * sg; pv = rd['w']; w = 1.95 * S
-    a = c + n * (pv + .42); 
-    if ZN2.contains(Point(a)): return
+    # the pole at the kerb, the shelter behind the pavement: slide along the road to somewhere with room, never on to a drive or through a garden wall
+    if not s.box.buffer(16).contains(Point(p)): return
+    CL = once(('cl', s.I, s.J), lambda: Clash(s)); PL = once(('pls', s.I, s.J), lambda: STRtree([g for b, pl, q in s.plots if pl['poly'] is not None for g in (pl['poly'].geoms if hasattr(pl['poly'], 'geoms') else [pl['poly']])] or [Polygon()])); d0 = min(max(d, 1), l.length - 1); room = None; pole = None
+    for k in sorted(np.arange(-14, 14.1, 1.), key=abs):
+        if not 3 < d0 + k < l.length - 3: continue
+        c, u, n_1 = off(l, d0 + k); n = n_1 * sg; a = c + n * (pv + .42); ga = Point(a).buffer(.25)
+        if CL.hit(ga) is not None or ZN2.contains(Point(a)) or any(np.hypot(*(np.array(z) - a)) < 1.5 for z in s.drv): continue
+        pole = pole or (c, u, n, a); b = c + n * (pv + w + .62) + u * 2.6; fp = LineString([b - u * 1.95 * S, b + u * 1.95 * S]).buffer(.72, cap_style=2)
+        if BL0.intersects(fp) or RP.intersects(fp) or CL.hit(fp) is not None or len(PL.query(fp.buffer(-.05), predicate='intersects')): continue
+        room = (c, u, n, a, b, fp); break
+    if room is None and pole is None: return
+    c, u, n, a = (room or pole)[:4]
     if s.inside(*a): y = s.gy(*a); s.w.cyl('metal', (a[0], y - .1, a[1]), (a[0], y + 2.75 * S, a[1]), .035 * S, .035 * S, (.25, .26, .27), 7); f = bframe(s, a + n * .20, -n, y, w=.42); [tsheet(s, f, 'busflag', 0, 2.15, .42, 2.71, .012, .02, True), s.w.solids.append([[float(a[0] + x), float(a[1] + z)] for x, z in ((-.06, -.06), (.06, -.06), (.06, .06), (-.06, .06))])]; f2 = bframe(s, a, -n, y, w=.3); tsheet(s, f2, 'timetable', 0, 1.15, .3, 1.6, .05, 0, True)
-    b = c + n * (pv + w + .62) + u * 2.6; fp = LineString([b - u * 1.9 * S, b + u * 1.9 * S]).buffer(.8)
-    if BL0.intersects(fp) or RP.intersects(fp) or not s.inside(*b) or i % 5 == 4: return
+    if room is None or not s.inside(*room[4]): return
+    b, fp = room[4:]
     s.surf.append(('slab', fp.buffer(.35), (.33, .32, .30), 0)); y = s.gy(*b); U_ = np.array([-n[1], n[0]]); f = bframe(s, b, U_ if np.cross([U_[0], 0, U_[1]], [0, 1, 0]) @ np.array([-n[0], 0, -n[1]]) > 0 else -U_, y, w=3.6); FR = (.045, .05, .055); W = s.w                      # f faces the road
     [W.cyl('metal', f.P(x, -.1, z), f.P(x, 2.3, z), .035 * S, .035 * S, FR, 6) for x in (.05, 1.25, 2.4, 3.55) for z in (-.65,)] ; [W.cyl('metal', f.P(x, -.1, z), f.P(x, 2.3, z), .035 * S, .035 * S, FR, 6) for x in (.05, 3.55) for z in (.45,)]; obox(s, f, -.1, 3.7, 2.3, 2.42, -.85, .75, 'trim', FR)
     for x0, x1 in ((.1, 1.2), (1.3, 2.35), (2.45, 3.5)): W.poly('clear', [f.P(x0, .25, -.65), f.P(x1, .25, -.65), f.P(x1, 2.2, -.65), f.P(x0, 2.2, -.65)], (.5, .55, .55), dens=4, occ=False)

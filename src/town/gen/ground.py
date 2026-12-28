@@ -37,17 +37,19 @@ def stripe(s, l, d0, d1, t, w, col, dash=None, wear=.4):
         if s.big.contains(Point(a)): paint(s, [a + na * (t - w / 2), b + nb * (t - w / 2), b + nb * (t + w / 2), a + na * (t + w / 2)], col, wear)
         d = e + (dash[1] if dash else 0)
 def streets(s):
-    W = s.w; Z = ZONE.buffer(1.5)
+    W = s.w; Z = ZONE.buffer(1.5); CL = Clash(s)
     for i in _RT.query(s.big):
         r = ROADS[i]; l = r['line']; w = r['w']; L = l.length; rr = random.Random(r['id']); J = JN[i]; free = lambda p, k=5.5: JT.query(p)[0] > k
         if L < 4: continue
         # lamps
         if r['side'] or r['hw'] in ('primary', 'tertiary', 'unclassified') and r['name']:
-            step = 21. if r['hw'] in ('residential',) else 19.; d = 7. + rr.random() * 6; sd = rr.choice([1, -1])
+            step = 21. if r['hw'] in ('residential',) else 19.; d = 7. + rr.random() * 6; d_ = d; sd = rr.choice([1, -1])
             while d < L - 3:
                 p, u, n = off(l, d); sd = -sd; q = p + n * sd * (w + .27); o = s.inside(*q) and not Z.contains(Point(q)) and FULL.contains(Point(q))
                 if o and any(np.hypot(*(np.array(z) - q)) < 1.4 for z in s.drv): d += 2.2; sd = -sd; continue
-                if o and not s.rp.contains(Point(q)) and not P['BL'].contains(Point(q)) and free(p, 3):
+                if o and CL.hit(Point(q).buffer(.12)) is not None and d - d_ < 9: d += 1.1; sd = -sd; continue
+                d_ = d
+                if o and not s.rp.contains(Point(q)) and not P['BL'].contains(Point(q)) and free(p, 3) and CL.hit(Point(q).buffer(.12)) is None:
                     k = 'lamp8' if r['hw'] in ('primary', 'tertiary') else 'lamp6'; v = -n * sd; U_ = np.array([v[1], -v[0]]); y = s.yoff(*q); W.put(k, (q[0], y, q[1]), U_, S, S, n=0.); h, arm = KL[k]; r['name'] in MAIN and int(d) % 2 == 0 and motif(s, q, y, v, int(d // 2) % 3); W.lamps.append(np.array([q[0] + v[0] * (arm + .28) * S, y + (h + .16) * S - .10, q[1] + v[1] * (arm + .28) * S])); W.solids.append([[float(q[0] + a), float(q[1] + b)] for a, b in ((-.08, -.08), (.08, -.08), (.08, .08), (-.08, .08))])
                 d += step
         big = r['hw'] in ('primary', 'tertiary', 'secondary'); inz = lambda d: Z.contains(l.interpolate(d))
@@ -271,7 +273,7 @@ def old_street(s):
     W.far += [(z[0], np.asarray(z[1]), tuple(z[2])) for z in W.occ if len(z[0]) < 7 and np.linalg.norm(np.cross(z[0][1] - z[0][0], z[0][2] - z[0][0])) > 1.3]; s.old_n = len(W.occ); near = ZONE.buffer(9)
     s.trees += [(k, x, z, h / S) for k, x, y, z, h, v in q['trees'] if s.inside(x, z) and near.contains(Point(x, z)) and not P['BL'].contains(Point(x, z))]; s.bush += [(k, x, z, r_) for k, x, y, z, r_, a in q['bush'] if s.inside(x, z) and near.contains(Point(x, z))]
 def generate(I, J, save=True):
-    t = time.time(); s = Tile(I, J); W = s.w; s.old_n = 0; s.build(); special_ground(s); streets(s); kerbs(s); nature(s); surface(s); tufts(s); n0 = 0
+    t = time.time(); s = Tile(I, J); W = s.w; s.old_n = 0; s.build(); special_ground(s); streets(s); kerbs(s); nature(s); settle(s); surface(s); tufts(s); n0 = 0
     if s.zone: k = len(W.occ); old = W.occ; W.occ = []; old_street(s); so = W.occ; W.occ = old + so; 
     if NIGHT: caps(s, k if s.zone else len(W.occ))
     if save:

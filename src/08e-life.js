@@ -12,8 +12,8 @@ const LIFE = { on: false, places: [], stage: null };
     if (T === REAL.town) return; T = REAL.town; doors = new Map(); LIFE.homes = []; const D = T.doors; for (let i = 0; i < D.length; i += 4) { const x = D[i] / 10, z = D[i + 1] / 10, k = D[i + 3], id = k ? T.rooms[k - 1] : null, d = { x, z, ry: D[i + 2] / 100, id, key: `t${Math.round(x)},${Math.round(z)}` }; if (id) LIFE.doorOf[id] ??= d; else LIFE.homes.push(d); const c = cell(x, z); (doors.get(c) || doors.set(c, []).get(c)).push(d); }
     for (const d of LIFE.homes) d.pick = hash2(Math.round(d.x * 3) + 11, Math.round(d.z * 3) - 5);
   }
-  LIFE.roomFor = id => rooms[id] ? id : null;                          // which of the public rooms are ready to walk into
-  LIFE.homeRoom = d => 'home' + Math.floor(d.pick * LIFE.homeN); LIFE.homeN = 5;
+  LIFE.roomFor = id => !ROOM.off && rooms['r' + id] ? 'r' + id : rooms[id] ? id : null;                          // which of the public rooms are ready to walk into
+  LIFE.homeRoom = d => LIFE.realN && !ROOM.off ? 'real' + Math.floor(d.pick * LIFE.realN) : 'home' + Math.floor(d.pick * LIFE.homeN); LIFE.homeN = 5;
   // ---- each person carries their own share of the light, because the nearest lamp to you isn't always the nearest lamp to them
   function tint(P) { if (P.tint) return; P.tint = new THREE.Vector3(1, 1, 1); const m = dress(new THREE.MeshToonMaterial({ vertexColors: true }), 'solid', { uTint: { value: P.tint } }); P.grp.traverse(o => { if (o.material === M.solid) o.material = m; }); }
   function light(P, x, z, k) {
@@ -21,8 +21,15 @@ const LIFE = { on: false, places: [], stage: null };
     const m = REAL.me || l, f = (a, i) => a.e[i] * 1.15 + [.030, .042, .07][i] * 1.4; t.lerp(v3.set(...[0, 1, 2].map(i => clamp(f(l, i) / f(m, i), .12, 9))), k);
   }
   const shade = p => { shadeM ??= new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.MultiplyBlending, premultipliedAlpha: true, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -6, vertexShader: 'varying vec2 v; void main(){ v=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: 'varying vec2 v; void main(){ float r=length(v-.5)*2.; float a=smoothstep(1.,.15,r)*.62; gl_FragColor=vec4(vec3(1.-a),1.); }' }); const m = new THREE.Mesh(new THREE.PlaneGeometry(1.15, 1.15).rotateX(-Math.PI / 2), shadeM); m.position.y = .015; m.renderOrder = 2; p.add(m); return m; };
+  LIFE.tint = tint; LIFE.shade = shade;
   const extras = () => [bMesh, foot, sled.m, ...balls.map(b => b.m)];
-  let prints; LIFE.scene = s => { extras().forEach(o => s.add(o)); const out = s !== scene; prints ??= [foot.material, new THREE.MeshBasicMaterial({ color: '#9aa3b8', blending: THREE.MultiplyBlending, premultipliedAlpha: true, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8 })]; foot.material = prints[+out]; foot.visible = out; sled.m.scale.setScalar(out ? .8 : 1); };
+  // the mark a boot leaves: a sole and a heel pressed into the snow, darker at the edge that's out of the light
+  function bootprint() {
+    const c = document.createElement('canvas'), W = 64, H = 128, x = c.getContext('2d'); c.width = W; c.height = H; x.fillStyle = '#fff'; x.fillRect(0, 0, W, H); const sole = (o, col, b) => { x.filter = b ? `blur(${b}px)` : 'none'; x.fillStyle = col; x.beginPath(); x.ellipse(W / 2 + o, 40 + o, 17, 27, 0, 0, TAU); x.fill(); x.beginPath(); x.ellipse(W / 2 + o * .8, 100 + o, 13, 15, 0, 0, TAU); x.fill(); };
+    sole(1, '#dfe4ef', 5); sole(-1, '#9fabc6', 2.6); sole(1.6, '#b9c3d8', 2.2); x.filter = 'blur(.8px)'; x.strokeStyle = 'rgba(150,162,190,.5)'; x.lineWidth = 2; for (let i = 0; i < 6; i++) { const y = 20 + i * 8, w = 13 * Math.sqrt(Math.max(0, 1 - ((y - 40) / 27) ** 2)); x.beginPath(); x.moveTo(W / 2 - w, y); x.lineTo(W / 2 + w, y); x.stroke(); } for (let i = 0; i < 3; i++) { x.beginPath(); x.moveTo(W / 2 - 8, 93 + i * 7); x.lineTo(W / 2 + 8, 93 + i * 7); x.stroke(); }
+    const t = new THREE.CanvasTexture(c); t.anisotropy = 8; t.colorSpace = THREE.NoColorSpace; return t;
+  }
+  let prints, footG; LIFE.scene = s => { extras().forEach(o => s.add(o)); const out = s !== scene; prints ??= [foot.material, new THREE.MeshBasicMaterial({ map: bootprint(), blending: THREE.MultiplyBlending, premultipliedAlpha: true, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8 })]; footG ??= [foot.geometry, new THREE.PlaneGeometry(.19, .38).rotateX(-Math.PI / 2).rotateY(Math.PI)]; foot.geometry = footG[+out]; foot.material = prints[+out]; foot.visible = out; sled.m.scale.setScalar(out ? .8 : 1); };
   const limbo = new THREE.Group(); LIFE.out = () => { if (own) for (const o of own.moved) limbo.add(o); LIFE.scene(scene); };            // out of the way before a look is thrown out, so nothing of ours goes with it
   function paths(name, i) { const L = T.walk.filter(w => w[0] === name); if (!L.length) return T.walk[(i * 37) % T.walk.length][1]; return L.sort((a, b) => b[1].length - a[1].length)[i % Math.min(L.length, 4)][1]; }
   LIFE.enter = RS => {
@@ -38,12 +45,14 @@ const LIFE = { on: false, places: [], stage: null };
     { const q = P.sled; own.sleds ??= [[0, 0, .3], [1.3, .5, 1.1], [-1.1, .7, -.4]].map(([a, b, r]) => { const m = new THREE.Mesh(sled.geo, M.solid); m.position.set(q[0] + a, REAL.ground(q[0] + a, q[1] + b) + .02, q[1] + b); m.rotation.y = r; m.scale.setScalar(.8); return m; }); for (const m of own.sleds) { RS.add(m); own.moved.push(m); } }
     const t = LIFE.tree = { x: P.tree?.[0] ?? P.pip[0] - 2, z: P.tree?.[1] ?? P.pip[1] - 2 }; t.y = REAL.ground(t.x, t.z);
     under.forEach((m, i) => { const a = i / 12 * TAU, r = 1.15 + (i % 3) * .22, x = t.x + Math.sin(a) * r, z = t.z + Math.cos(a) * r; m.userData.at ??= m.position.clone(); m.scale.setScalar(.62); m.position.set(x, REAL.ground(x, z) + .02, z); RS.add(m); own.moved.push(m); });
-    for (const id in LIFE.doorOf) { own.door[id] = roomDoors[id]; roomDoors[id] = LIFE.doorOf[id]; }
+    for (const id in LIFE.doorOf) { own.door[id] = roomDoors[id]; roomDoors[id] = LIFE.doorOf[id]; if (rooms['r' + id]) roomDoors['r' + id] = LIFE.doorOf[id]; }
+    for (const p of GIFTS) if (p.m && p.room && !ROOM.off && ROOM.gift?.[p.room]) { const r = rooms['r' + p.room], q = ROOM.gift[p.room]; own['g' + p.i] = [p.wx, p.wy, p.wz]; p.wx = r.x + q[0]; p.wz = r.z + q[2]; p.wy = q[1] + .72; p.m.position.set(p.wx, p.wy, p.wz); p.m.scale.setScalar(.8); r.grp.add(p.m); }
     LIFE.places = REAL.places().map(p => ({ ...p, x: p.real[0], z: p.real[1], r: Math.min(p.r ?? 8, 13) })); LIFE.scene(RS); target = null; placeNow = null;
   };
   LIFE.leave = () => {
     if (!LIFE.on) return; LIFE.on = false; for (const [n, o] of own.npc) { const g = n.p.grp; o.parent.add(g); g.scale.setScalar(o.sc); if (n.p.sh) n.p.sh.visible = false; n.p.tint?.set(1, 1, 1); Object.assign(n, { x: o.x, z: o.z, yaw: o.yaw, walk: o.walk, fy: o.fy, away: o.away }); g.visible = true; }
     for (const p of GIFTS) if (p.m && !p.room) { [p.wx, p.wy, p.wz] = own['g' + p.i]; p.m.position.set(p.wx, p.wy, p.wz); p.m.scale.setScalar(1); outdoors.add(p.m); }
+    for (const p of GIFTS) if (p.m && p.room && own['g' + p.i]) { [p.wx, p.wy, p.wz] = own['g' + p.i]; p.m.position.set(p.wx, p.wy, p.wz); p.m.scale.setScalar(1); rooms[p.room].grp.add(p.m); }
     [dog.x, dog.z, dog.yaw] = own.dog; dog.follow = false; dog.grp.scale.setScalar(1); dog.tint?.set(1, 1, 1); outdoors.add(dog.grp); under.forEach(m => { m.position.copy(m.userData.at); m.scale.setScalar(1); outdoors.add(m); });
     for (const id in own.door) if (own.door[id]) roomDoors[id] = own.door[id]; else delete roomDoors[id]; own.sleds.forEach(m => m.removeFromParent()); LIFE.scene(scene); foot.visible = true; outdoors.add(foot, sled.m); target = null; placeNow = null;
   };

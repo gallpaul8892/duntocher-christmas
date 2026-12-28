@@ -437,14 +437,17 @@ const REAL = { on: false, mode: 0, busy: false, base: 'real/' };        // mode:
   function envStep() {
     const e = [camera.position.x, camera.position.y + .6, camera.position.z]; if (envI < 0) { if (Math.hypot(e[0] - envAt[0], e[2] - envAt[1]) < 46) return; envI = 0; REAL.envP = e; } shootFace(envI, REAL.envP); if (++envI === 6) { envI = -1; envAt = [REAL.envP[0], REAL.envP[2]]; [cube, cubeB] = [cubeB, cube]; uni.uEnv.value = cube.texture; uni.uEnvK.value = 1; }
   }
+  const finish = (S1, n) => {                                             // draw a scene, let the bright parts glow, then develop it like a photograph
+    renderer.setRenderTarget(rtS); renderer.clear(); renderer.render(S1, camera); let src = rtS; renderer.autoClear = false; finR.uniforms.uN.value = n;
+    rtB.forEach((r, i) => { mDown.uniforms.t.value = src.texture; mDown.uniforms.p.value.set(.5 / r.width, .5 / r.height); mDown.uniforms.k.value = i === 0 ? 1 : 0; pass(mDown, r); src = r; }); for (let i = rtB.length - 1; i > 0; i--) { mUp.uniforms.t.value = rtB[i].texture; mUp.uniforms.p.value.set(1 / rtB[i].width, 1 / rtB[i].height); pass(mUp, rtB[i - 1]); }
+    finR.uniforms.t.value = rtS.texture; finR.uniforms.b.value = rtB[0].texture; pass(finR, null); renderer.autoClear = true;
+  };
   REAL.draw = () => {
+    if (pl.room?.real) { renderer.info.reset(); const old = renderer.shadowMap.enabled; renderer.shadowMap.enabled = false; renderer.setClearColor('#050403', 1); finish(ROOM.scene(), .8); renderer.shadowMap.enabled = old; return; }
     renderer.info.reset(); if (camera.far < 6000) { REAL.cf = camera.far; camera.far = 6000; camera.updateProjectionMatrix(); } uni.uCut.value = rtS.samples ? .05 : .5; uni.uCam.value.copy(camera.position); const old = renderer.shadowMap.enabled; renderer.shadowMap.enabled = false;
     if (!REAL.still) envStep();
     { const c = ps.cam, s = night ? REAL.shadowDir : uni.uSun.value; c.position.set(pl.x + s.x * 8, pl.y + .6 + s.y * 8, pl.z + s.z * 8); c.lookAt(pl.x, pl.y + .6, pl.z); c.updateMatrixWorld(); uni.uPM.value.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse); const vis = me.grp.visible; me.grp.visible = true; ps.scene.add(me.grp); renderer.setRenderTarget(ps.rt); renderer.setClearColor('#000', 0); renderer.clear(); renderer.render(ps.scene, c); RS.add(me.grp); me.grp.visible = vis; renderer.setClearColor(night ? '#0b1120' : '#9fb6d6', 1); }
-    if (night) { const L = REAL.lamps, e = camera.position, d = v3.set(-Math.sin(cam.yaw), 0, -Math.cos(cam.yaw)), o = [...L].sort((a, b) => (a.distanceTo(e) - (a.x - e.x) * d.x * .35 - (a.z - e.z) * d.z * .35) - (b.distanceTo(e) - (b.x - e.x) * d.x * .35 - (b.z - e.z) * d.z * .35)); for (let i = 0; i < 4; i++) uni.uNear.value[i].copy(o[i]); } finR.uniforms.uN.value = +night;
-    renderer.setRenderTarget(rtS); renderer.clear(); renderer.render(RS, camera); let src = rtS; renderer.autoClear = false;
-    rtB.forEach((r, i) => { mDown.uniforms.t.value = src.texture; mDown.uniforms.p.value.set(.5 / r.width, .5 / r.height); mDown.uniforms.k.value = i === 0 ? 1 : 0; pass(mDown, r); src = r; }); for (let i = rtB.length - 1; i > 0; i--) { mUp.uniforms.t.value = rtB[i].texture; mUp.uniforms.p.value.set(1 / rtB[i].width, 1 / rtB[i].height); pass(mUp, rtB[i - 1]); }
-    finR.uniforms.t.value = rtS.texture; finR.uniforms.b.value = rtB[0].texture; pass(finR, null); renderer.autoClear = true; renderer.shadowMap.enabled = old;
+    if (night) { const L = REAL.lamps, e = camera.position, d = v3.set(-Math.sin(cam.yaw), 0, -Math.cos(cam.yaw)), o = [...L].sort((a, b) => (a.distanceTo(e) - (a.x - e.x) * d.x * .35 - (a.z - e.z) * d.z * .35) - (b.distanceTo(e) - (b.x - e.x) * d.x * .35 - (b.z - e.z) * d.z * .35)); for (let i = 0; i < 4; i++) uni.uNear.value[i].copy(o[i]); } finish(RS, +night); renderer.shadowMap.enabled = old;
   };
   const NOLAMP = BLACK;
   function look(on, part) {                                              // the player borrows the village's paint, so swap dusk for day
@@ -457,7 +460,7 @@ const REAL = { on: false, mode: 0, busy: false, base: 'real/' };        // mode:
     else { U.uMid.value.copy(saved.mid); U.uLow.value.copy(saved.low); me.grp.scale.setScalar(1); renderer.setClearColor('#1a0f1c', 1); if (REAL.cf) { camera.far = REAL.cf; camera.updateProjectionMatrix(); } }
   }
   // going through a door: the village's own rooms keep their own paint
-  REAL.indoors = on => { if (on) { paint(false); scene.add(me.grp); LIFE.scene(scene); $('#act').hidden = true; } else { paint(true); RS.add(me.grp); LIFE.scene(RS); REAL.me = null; spot = null; lookT = 3; } };
+  REAL.indoors = (on, rl) => { if (on) { paint(false); $('#act').hidden = true; if (rl) { paint(true); me.grp.scale.setScalar(1); } else { scene.add(me.grp); LIFE.scene(scene); } } else { if (rl) { ROOM.leave(); U.uLM.value = NOLAMP; U.uFogK.value = 0; U.uInside.value = 1; me.grp.scale.setScalar(.8); renderer.setClearColor(night ? '#0b1120' : '#9fb6d6', 1); } else paint(true); RS.add(me.grp); LIFE.scene(RS); REAL.me = null; spot = null; lookT = 3; } };
   REAL.keep = dt => { const b = pl.room?.back; if (b) stream(b[0], b[1], dt); };                     // the street outside stays ready while you're in
   const ready2 = async (mode, say, at) => { if (have === mode) return; drop(); night = mode === 2; await load(say, at); for (const t of tiles.values()) setVis(t.i, t.j, 1); dirty = false; camera.position.set(at[0], ground(...at) + 1.6, at[1]); uni.uCam.value.copy(camera.position); refill(true); bulbs(); grass(); renderer.setClearColor(night ? '#0b1120' : '#9fb6d6', 1); envAt = [1e9, 0]; envI = -1; for (let i = 0; i < 6; i++) envStep(); have = mode; };
   const START = () => REAL.town?.pts.start || [636.5, -48.6, 1.45];

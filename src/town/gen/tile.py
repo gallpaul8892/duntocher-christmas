@@ -1,6 +1,7 @@
 """One tile of the town: python3 tile.py I J [day|night via MODE]. Geometry first; light comes afterwards (bake2.py)."""
 from plots import *; from plots import _near; import triangle, time, cv2
 from shapely import get_coordinates
+from shapely.ops import substring
 NID = {id(b): i for i, b in enumerate(bld.BLD)}
 WHT, YEL, REDP = (.52, .52, .5), (.55, .36, .075), (.26, .075, .055)
 GCOL = dict(road=(.115, .112, .107), pave=(.150, .145, .137), grass=(.074, .092, .034), mud=(.070, .060, .042), mono=(.26, .15, .11), chips=(.33, .30, .26), slab=(.20, .193, .18), tar=(.10, .097, .093), pitch=(.078, .102, .036), bed=(.055, .042, .030))
@@ -22,7 +23,7 @@ def stripfn():
 REDGE = ROADP.boundary
 class Tile:
     def __init__(s, I, J):
-        s.I, s.J = I, J; s.x0, s.z0 = X0 + I * TS, Z0 + J * TS; s.box = sbox(s.x0, s.z0, s.x0 + TS, s.z0 + TS); s.big = s.box.buffer(8); s.w = TW(I * 100 + J + 7); s.r = random.Random(I * 991 + J * 37 + 5); s.trees, s.bush, s.tuft = [], [], []; s.houses = []; s.plots = []; s.surf = []; s.gaps = []; s.clear = []; s.zone = s.box.intersects(ZONE); s.redge = REDGE.intersection(s.big); s.roadb = ROADP.intersection(s.big); s.pavb = PAVEP.intersection(s.big); s.rp, s.pp = prep(s.roadb), prep(s.pavb); s.cars = []; s.runs = []
+        s.I, s.J = I, J; s.x0, s.z0 = X0 + I * TS, Z0 + J * TS; s.box = sbox(s.x0, s.z0, s.x0 + TS, s.z0 + TS); s.big = s.box.buffer(8); s.w = TW(I * 100 + J + 7); s.r = random.Random(I * 991 + J * 37 + 5); s.trees, s.bush, s.tuft = [], [], []; s.houses = []; s.plots = []; s.surf = []; s.gaps = []; s.clear = []; s.carrec = []; s.zone = s.box.intersects(ZONE); s.redge = REDGE.intersection(s.big); s.roadb = ROADP.intersection(s.big); s.pavb = PAVEP.intersection(s.big); s.rp, s.pp = prep(s.roadb), prep(s.pavb); s.cars = []; s.runs = []
     # ---- heights
     def yoff(s, x, z):
         k = 1.
@@ -183,8 +184,23 @@ class Tile:
                     if fronts or not own: continue
                     if t > t1 - .3: sty = fst if fst != 'none' else r.choice(['none', 'hedge']); s.lay(b, l.difference(cut).difference(bp), sty, r, .8)
                     else: s.lay(b, l.difference(cut).difference(bp), bst, r, 1.6)
+    def tidy(s, l, b):
+        """a garden boundary stops at a house wall, and at any boundary it would otherwise cut across"""
+        hs = [q['poly'].buffer(.05) for q in _near(l, .5)]; l = l.difference(unary_union(hs)) if hs else l; out = []; s.laid = getattr(s, 'laid', [])
+        for g in (l.geoms if hasattr(l, 'geoms') else [l]):
+            if g.geom_type != 'LineString' or g.length < .45: continue
+            for o in s.laid:
+                if not g.intersects(o): continue
+                x = g.intersection(o)
+                for p in (x.geoms if hasattr(x, 'geoms') else [x]):
+                    if p.geom_type != 'Point': continue
+                    d, e = g.project(p), o.project(p)
+                    if min(d, g.length - d) > .3 and min(e, o.length - e) > .3: g = substring(g, 0, d) if d > g.length / 2 else substring(g, d, g.length)
+            if g.length > .45: out.append(g); s.laid.append(g)
+        return MultiLineString(out)
     def lay(s, b, l, sty, r, h=None, ends=False, gate=(), u=None):
         if l.is_empty or sty == 'none': return
+        l = s.tidy(l, b)
         for g in (l.geoms if hasattr(l, 'geoms') else [l]):
             if g.geom_type != 'LineString' or g.length < .45: continue
             p = [np.array(q) for q in g.coords]
@@ -231,10 +247,49 @@ class Tile:
         k = r.choice(['hatch', 'hatch', 'hatch', 'suv', 'suv', 'saloon'] if small else ['hatch', 'hatch', 'hatch', 'suv', 'suv', 'suv', 'saloon', 'saloon', 'van']); L, Wd = kit_size(k); L *= S; Wd *= S; u = np.array(d) / np.linalg.norm(d); u = u + np.array([-u[1], u[0]]) * r.gauss(0, .022); u /= np.linalg.norm(u); n = np.array([-u[1], u[0]]); q = [p + u * a * L / 2 + n * c * Wd / 2 for a, c in ((1, 1), (1, -1), (-1, -1), (-1, 1))]
         for o in s.cars:
             if Polygon(q).buffer(.18).intersects(o): return
-        s.cars.append(Polygon(q)); ya, yb = s.gy(*(p - u * .28 * L)), s.gy(*(p + u * .28 * L)); s.w.put('car_' + k, (p[0], (ya + yb) / 2, p[1]), u, S, S, V(r.choice(s.CARC) if k != 'van' or r.random() < .3 else (.62, .63, .64), r, .1), r.random(), n=.0, sh=(yb - ya) / (.56 * L)); s.w.solids.append([list(map(float, z)) for z in q])
+        s.carrec.append([None, None, p, u, k]); s.cars.append(Polygon(q)); ya, yb = s.gy(*(p - u * .28 * L)), s.gy(*(p + u * .28 * L)); s.w.put('car_' + k, (p[0], (ya + yb) / 2, p[1]), u, S, S, V(r.choice(s.CARC) if k != 'van' or r.random() < .3 else (.62, .63, .64), r, .1), r.random(), n=.0, sh=(yb - ya) / (.56 * L)); s.w.solids.append([list(map(float, z)) for z in q]); s.carrec[-1][:2] = s.w.inst[-1], s.w.solids[-1]
     def way(s, a, b, wd): s.w.trod.append((tuple(map(float, a)), tuple(map(float, b)), wd))
     def tracks_(s, a, b): s.w.tracks.append((tuple(map(float, a)), tuple(map(float, b))))
 def n_(p): return (1, 1, 1)
+# ---- nothing may stand in anything else
+_sol = {}
+def shape(s): return LineString(s).buffer(.035) if len(s) == 2 else Polygon(s).buffer(0)
+def over_edge(s, m=7.):
+    """walls, fences and the like belonging to the tiles next door"""
+    if not _sol and os.path.exists(TMP + 'solids_all.pkl'): _sol.update(pickle.load(open(TMP + 'solids_all.pkl', 'rb')))
+    b = s.box.buffer(m); out = []
+    for i in (-1, 0, 1):
+        for j in (-1, 0, 1):
+            if (i or j): out += [g for g in map(shape, _sol.get((s.I + i, s.J + j), ())) if g.intersects(b)]
+    return out
+class Clash:
+    """what is already standing here"""
+    def __init__(s, t, cars=True):
+        own = {id(c[1]) for c in t.carrec}; t.nbs = getattr(t, 'nbs', None) or over_edge(t); s.g = [shape(q) for q in t.w.solids if cars or id(q) not in own] + t.nbs + [b['poly'] for b in _near(t.box, 8)]; s.t = STRtree(s.g)
+    def hit(s, g, skip=None):
+        for i in s.t.query(g, predicate='intersects'):
+            if skip is None or s.g[i].centroid.distance(skip) > .05: return s.g[i]
+def settle(s):
+    """once everything is in place: shift what overlaps, or take it away"""
+    W = s.w; C = Clash(s, False); gone = set(); dead = set(); done = []; HL = unary_union([s.roadb, s.pavb]); prep(HL)
+    for k, (inst, sol, p, u, kind) in enumerate(s.carrec):
+        L, Wd = kit_size(kind); L *= S; Wd *= S; v = np.array([-u[1], u[0]]); box = lambda c, e=.05: Polygon([c + u * a * (L / 2 + e) + v * b * (Wd / 2 + e * .6) for a, b in ((1, 1), (1, -1), (-1, -1), (-1, 1))]); base = box(p).intersection(HL).area; best = None
+        for d in sorted(((a, b) for a in np.arange(-2.4, 2.41, .2) for b in (0, .15, -.15, .3, -.3, .5, -.5)), key=lambda q: abs(q[0]) + abs(q[1]) * 1.6):
+            c = p + u * d[0] + v * d[1]; q = box(c)
+            if C.hit(q) is None and not any(q.intersects(o) for o in done) and q.intersection(HL).area <= base + .12: best = c, q, d; break
+        if best is None: gone.add(id(inst)); dead.add(id(sol)); continue
+        done.append(best[1]); m = best[0] - p
+        if abs(m).max() > .001: i = W.inst.index(inst); y0, y1 = s.gy(*(best[0] - u * .28 * L)), s.gy(*(best[0] + u * .28 * L)); n = list(inst); n[1], n[2], n[3], n[4] = float(best[0][0]), (y0 + y1) / 2, float(best[0][1]), (y1 - y0) / (.56 * L); W.inst[i] = tuple(n); [z.__setitem__(slice(None), [z[0] + float(m[0]), z[1] + float(m[1])]) for z in sol]
+    CT = STRtree(done) if done else None; car_ = lambda g: CT is not None and len(CT.query(g, predicate='intersects')) > 0; seen = []; HS = unary_union([b['poly'] for b in _near(s.box, 4)] or [Polygon()]).buffer(.45); hs = prep(HS); R_ = dict(shed=1.0, dryer=.35, snowman=.34, bin=.17, cab=.2, sign20=.05, bollard=.06)
+    for i in sorted(W.inst, key=lambda i: list(R_).index(i[0]) if i[0] in R_ else 99):
+        r = R_.get(i[0])
+        if r is None or id(i) in gone: continue
+        c = Point(i[1], i[3]); g = c.buffer(r); own = [q for q in W.solids if len(q) > 2 and Point(np.mean(q, 0)).distance(c) < .06]
+        if C.hit(g, c) is not None or car_(g) or any(g.intersects(o) for o in seen): gone.add(id(i)); dead.update(id(q) for q in own); continue
+        seen.append(g)
+    W.inst = [i for i in W.inst if id(i) not in gone]; W.solids = [q for q in W.solids if id(q) not in dead]; ST = STRtree(seen) if seen else None
+    ok = lambda x, z, r: not hs.contains(Point(x, z)) and C.hit(Point(x, z).buffer(r)) is None and not car_(Point(x, z).buffer(r + .1)) and (ST is None or not len(ST.query(Point(x, z).buffer(r), predicate='intersects')))
+    n = len(s.trees); s.trees = [t for t in s.trees if t[0] == 8 or ok(t[1], t[2], .20)]; s.bush = [b for b in s.bush if not car_(Point(b[1], b[2]).buffer(.25)) and not (ST and len(ST.query(Point(b[1], b[2]), predicate='intersects')))]; s.moved = (len(gone), n - len(s.trees))
 _ks = {}
 def kit_size(k):
     if not _ks: import carshape as CS; _ks.update({q: (c['L'], c['W']) for q, c in CS.CARS.items()})
