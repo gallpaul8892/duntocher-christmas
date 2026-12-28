@@ -65,4 +65,8 @@ sub("(tx*1.9+.10)*vC.rgb*1.75", "(tx*1.9+.06)*vC.rgb*1.5")
 sub("float kd=clamp(max(dot(n,Ld),0.)/max(dot(N,Ld),.22),0.,2.4);", "float kd=clamp(max(dot(n,Ld),0.)/max(dot(N,Ld),mix(.22,.42,cov)),0.,mix(2.4,1.55,cov));")
 i_ = sh.index('      #ifdef NIGHT\n      ${k.blend && k.ground'); sh = sh[:i_] + sh[i_:].replace("pow(1.-nv,5.); vec3 sp=", "pow(1.-nv,5.); fr*=1.-.78*cov; vec3 sp=", 1)
 sub("vec3 envAt(vec3 d,float r){ return uEnvK>0.?textureLod(uEnv,d,r*7.).rgb:vec3(.5,.62,.8); }", "vec3 envAt(vec3 d,float r){ vec3 q=uEnvK>0.?textureLod(uEnv,d,r*7.).rgb:vec3(.5,.62,.8); return q.x+q.y+q.z<900.?q:vec3(.05); }      // a bad pixel must not feed on itself: the reflections are drawn with the last reflections")
+# the scooter's headlight: a warm cone on whatever it points at
+sub("#define HAZE 330.", """uniform vec4 uHL; uniform vec3 uHD; vec3 headL(vec3 p,vec3 n){ if(uHL.w<.01) return vec3(0.); vec3 l=uHL.xyz-p; float d2=dot(l,l); if(d2>1600.) return vec3(0.); l*=inversesqrt(d2+.001); float c=dot(-l,uHD),s=smoothstep(.80,.985,c)*.8+smoothstep(.60,.93,c)*.2; return vec3(1.,.93,.80)*(uHL.w*3.2*s*(.22+.78*max(dot(n,l),0.))*smoothstep(1600.,200.,d2)/(1.6+d2*.055)); }
+    #define HAZE 330.""")
+sub("mix(1.+.35*(n.y-N.y),kd,dw*.92)*ao;", "mix(1.+.35*(n.y-N.y),kd,dw*.92)*ao; dif+=alb*headL(vP,n)*ao;")
 open('/home/claude/game/src/08c-real.js', 'w').write(h + sh + '\n' + open('/home/claude/game/town/realtown.js').read())
