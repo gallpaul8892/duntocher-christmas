@@ -37,7 +37,7 @@ def hang(c, F, u, v, w, h, name, shape='box', arm=.22, lit=.3):
     for p, q in zip(r, r[1:] + r[:1]): o = F.U * .045 * S; W.poly('trim', [p - o, p + o, q + o, q - o], (.03, .03, .033), dens=4, two=True)
 def s_goldenhill(c):
     """The Goldenhill Bar and Function Suite: buff ashlar over painted blockwork, grey fascia, the covered stair at the burn end"""
-    W = c.w; STN, CRM, BK, GB, RC, WH = (.232, .188, .132), (.62, .595, .515), (.017, .018, .021), (.092, .105, .137), (.44, .45, .445), (.66, .655, .62); f, y, lo = c.box4(-13.2, 13.1, -3.2, 6.9, 6.5, 'ashlar', STN, dens=(10, 7, 6, 7)); F, Rr, B, Lf = f; g = lo + .10; e = lo + 6.5
+    W = c.w; STN, CRM, BK, GB, RC, WH = (.212, .173, .125), (.62, .595, .515), (.017, .018, .021), (.092, .105, .137), (.44, .45, .445), (.66, .655, .62); f, y, lo = c.box4(-13.2, 13.1, -3.2, 6.9, 6.5, 'ashlar', STN, dens=(10, 7, 6, 7)); F, Rr, B, Lf = f; g = lo + .10; e = lo + 6.5
     F.zone(0, 0, F.W, lo + 3.0, 'pblock', CRM); F.zone(0, 0, F.W, lo + .52, 'plain', BK); Lf.zone(0, 0, Lf.W, e, 'harl', RC); B.zone(0, 0, B.W, e, 'harl', (.42, .415, .39)); F.zone(0, lo + 3.7, .26, e, 'harl', RC); Rr.zone(0, 0, .10, lo + 3.0, 'plain', BK)
     # doors and ground floor windows, west to east
     slabdoor(c, F, 7.45, g, 1.75, 2.62, (.030, .034, .040), 2, .20, .5, BK); [F.box('trim', a, a + .11, g, lo + 2.95, 0, .05, BK, .3, 'flr', dens=6) for a in (7.34, 9.2)]

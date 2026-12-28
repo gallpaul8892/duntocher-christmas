@@ -82,7 +82,7 @@ def build(rm):
         d.color = l['c']; ob = bpy.data.objects.new('l', d); ob.location = B3(np.asarray(l['p'], float)); sc.collection.objects.link(ob); LT.append((l['g'], ob))
         if l.get('dir') is not None: ob.rotation_euler = aim(np.asarray(l['dir'], float))
     print(f'{rm.id}: built {time.time() - t0:.1f}s lightmap {W}x{H} (x{k:.2f}) flat {len(F["I"])} parts {len(parts)} verts {sum(len(p["P"]) for p in parts)} tris {sum(len(p["I"]) for p in parts)} props {len(pr)} lights {len(LT)}', flush=True); return sc, F, parts, glow, ext, LT, (C, gx, gz)
-def light(rm, sc, F, parts, ext, LT):
+def light(rm, sc, F, parts, ext, LT, only=None):
     import pyoidn; dev = pyoidn.Device(); dev.commit(); t0 = time.time(); R = {}; W, H = F['W'], F['H']
     for m in _m.values():                                                       # every paint needs the picture being baked to picked out
         n = m.node_tree.nodes.new('ShaderNodeTexImage'); n.name = 'BK'
@@ -92,8 +92,10 @@ def light(rm, sc, F, parts, ext, LT):
         im = bpy.data.images.new('b' + g, W, H, float_buffer=True, alpha=False); im.colorspace_settings.name = 'Non-Color'
         for m in _m.values(): n = m.node_tree.nodes['BK']; n.image = im; m.node_tree.nodes.active = n
         bpy.ops.object.select_all(action='DESELECT'); o = F['o']; o.select_set(True); bpy.context.view_layer.objects.active = o; o.data.uv_layers.active = o.data.uv_layers['LM']; [setattr(u, 'active_render', u.name == 'UV') for u in o.data.uv_layers]; sc.cycles.samples = 40 if FAST else 128
-        bpy.ops.object.bake(type='DIFFUSE', pass_filter={'DIRECT', 'INDIRECT'}, target='IMAGE_TEXTURES', margin=2, margin_type='EXTEND', uv_layer='LM', use_clear=True); a = np.zeros(W * H * 4, np.float32); im.pixels.foreach_get(a); a = a.reshape(H, W, 4)[::-1, :, :3].copy(); a = denoise(dev, a); V = {}
+        if only: a, V = np.zeros((1, 1, 3), np.float32), {}
+        else: bpy.ops.object.bake(type='DIFFUSE', pass_filter={'DIRECT', 'INDIRECT'}, target='IMAGE_TEXTURES', margin=2, margin_type='EXTEND', uv_layer='LM', use_clear=True); a = np.zeros(W * H * 4, np.float32); im.pixels.foreach_get(a); a = a.reshape(H, W, 4)[::-1, :, :3].copy(); a = denoise(dev, a); V = {}
         for o in ext:
+            if only and o.name != only: continue
             bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); bpy.context.view_layer.objects.active = o; me = o.data; me.color_attributes.active_color = me.color_attributes['bake']; me.color_attributes.render_color_index = me.color_attributes.find('bake'); sc.cycles.samples = 600 if o.name == 'probe' else 24 if FAST else 72
             bpy.ops.object.bake(type='DIFFUSE', pass_filter={'DIRECT', 'INDIRECT'}, target='VERTEX_COLORS'); c = np.zeros(len(me.vertices) * 4, np.float32); me.color_attributes['bake'].data.foreach_get('color', c); c = c.reshape(-1, 4)[:, :3]; V[o.name] = c if o.name == 'probe' else smoothv(*GEO[o.name], c)
         R[g] = (a, V); print(f'  light {g} {time.time() - t0:.0f}s mean {a.mean():.3f} max {a.max():.2f}', flush=True)
@@ -137,7 +139,7 @@ def write(rm, F, parts, glow, R, probe, pan):
     vl = lambda name, a, n: np.concatenate([np.c_[e8(R[g][1][name][a:a + n], sc[i]) if R[g] is not None else np.zeros((n, 3), np.uint8), np.zeros(n, np.uint8)] for i, g in enumerate(GR)], 1).astype(np.uint8)
     out = []
     for i, k in enumerate(F['keys']): use(k); f = F['I'][F['mi'] == i]; q, inv = np.unique(f, return_inverse=True); out.append(dict(m=k, **geo(F['P'][q], F['N'][q], F['U'][q], inv.reshape(-1, 3), F['T'][q], None, F['L'][q])))
-    H['flat'] = out; H['lm'] = dict(W=F['W'], H=F['H'], q=[None if R[g] is None else put(cv2.imencode('.webp', e8(R[g][0], sc[i])[..., ::-1], [cv2.IMWRITE_WEBP_QUALITY, 93])[1].tobytes()) for i, g in enumerate(GR)]); by = {}; inst = []
+    H['flat'] = out; H['lm'] = dict(W=F['W'], H=F['H'], q=[None if R[g] is None else put(exact(e8(R[g][0], sc[i]))) for i, g in enumerate(GR)]); by = {}; inst = []
     for p in parts:
         n = len(p['P'])
         if p['mat'] in ('fir', 'leaf'):                                                   # needles catch light from all round; a flat card in the tracer does not
@@ -205,13 +207,20 @@ def paint(k, m):
             a = (srgb(np.clip(a, 0, 1)) * 255 + .5).astype(np.uint8)[..., ::-1]; a = np.dstack([a, (al * 255).astype(np.uint8)]) if al is not None else a; H['c'] = pic(b, a, 80)
             if nn is not None and nn.shape[0] > 8: r = min(nn.shape[0], 1024); b.extend(b'\0' * (-len(b) % 4)); H['n'] = pic(b, (np.dstack([nn[..., 0], nn[..., 1], ro]) * 255 + .5).astype(np.uint8)[..., ::-1], 80)
             box(f, H, b, 0)
-def fix(H): return H
+def exact(a):
+    """a light map as a lossless picture: a lossy one turns dim ceilings green and pink"""
+    import io; from PIL import Image; b = io.BytesIO(); Image.fromarray(a).save(b, 'WEBP', lossless=True, quality=80, method=6); return b.getvalue()
 if __name__ == '__main__':
     import rooms, public, pickle
-    for i in [a for a in sys.argv[1:] if a not in ('fast', 'look', 'pack')]:
+    for i in [a for a in sys.argv[1:] if a not in ('fast', 'look', 'pack', 'probe')]:
         rm = rooms.ROOMS[i](); t = time.time()
         if 'pack' in sys.argv: S_ = pickle.load(open(f'/tmp/rooms/{i}.pkl', 'rb')); write(rm, *S_); continue
         sc, F, parts, glow, ext, LT, pb = build(rm)
+        if 'probe' in sys.argv:                                                 # only the light that falls on people, sampled properly
+            q = light(rm, sc, F, parts, ext, LT, 'probe'); S_ = pickle.load(open(f'/tmp/rooms/{i}.pkl', 'rb')); assert S_[4][1:] == pb[1:] and all(q[g] is None or q[g][1]['probe'].shape == S_[3][g][1]['probe'].shape for g in GR), i
+            for g in GR:
+                if q[g] is not None: S_[3][g][1]['probe'] = q[g][1]['probe']
+            pickle.dump(S_, open(f'/tmp/rooms/{i}.pkl', 'wb')); write(rm, *S_); print(f'{i} probes in {time.time() - t:.0f}s', flush=True); continue
         if 'look' in sys.argv:                                                  # just the shapes, evenly lit
             sh = lambda n: (.24 + .16 * n[:, 1:2] + .06 * n[:, 2:3]) * np.ones((1, 3)); R = {g: (np.full((F['H'], F['W'], 3), .30 if g == 'l' else .01, np.float32), {o.name: sh(GEO[o.name][1]) * (1 if g == 'l' else .02) for o in ext}) for g in GR}; pan = np.full((256, 512, 3), .25, np.float32); write(rm, F, parts, glow, R, pb, pan); continue
         R = light(rm, sc, F, parts, ext, LT); pan = pano(rm, sc, glow, ext); F.pop('o'); pickle.dump((F, parts, glow, R, pb, pan), open(f'/tmp/rooms/{i}.pkl', 'wb')); write(rm, F, parts, glow, R, pb, pan); print(f'{i} done in {time.time() - t:.0f}s', flush=True)

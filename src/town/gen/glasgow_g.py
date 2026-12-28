@@ -63,8 +63,8 @@ def glasgow(s):
             p, u, n = off(hp, d); n = n if n[1] < 0 else -n
             if r.random() < .62 and 436 < p[0] < 497: pickcar(s, p + n * 1.18, u * r.choice([1, 1, -1]), None, {3: (.62, .42, .03)}.get(int(d - 22) // 4), int(d * 13))
         p, u, n = off(hp, 1.8); q = np.array([417.6, -103.9]); near(q) and panel(s, q, (.97, .22), 'hillplate', 1.5, .24, .5, (.6, .6, .58))
-    # ---- the two tenements: a guard rail at the kerb
-    kb = H_['kerb'].parallel_offset(.16, 'left'); c = [np.array(p) for p in kb.coords if 505.5 < p[0] < 524.6]; c = c if c[0][0] < c[-1][0] else c[::-1]; s.panels('guard', [c[0], c[len(c) // 3], c[2 * len(c) // 3], c[-1]], 1.0, 2.)
+    # ---- the two tenements: a guard rail at the kerb, from the end of No. 11 to half way along its neighbour
+    kb = H_['kerb'].parallel_offset(.16, 'left'); c = [np.array(p) for p in kb.coords if 517.2 < p[0] < 526.4]; c = c if c[0][0] < c[-1][0] else c[::-1]; s.panels('guard', [c[0], c[len(c) // 3], c[2 * len(c) // 3], c[-1]], 1.0, 2.)
     # ---- by the Goldenhill: the bridge wall, and the railing and car park on the Cochno Road side
     if s.big.intersects(sbox(516, -116, 572, -62)):
         U, T = axes(GHB); a0 = T(15.1, 6.55); l2 = H_['line2']; q = [a0]
@@ -139,3 +139,17 @@ def glasgow(s):
         for sg in (1, -1):
             nn = n if n[1] * sg > 0 else -n; k += 1
             if r.random() < (.72 if sg < 0 else .60) and not any(np.hypot(*(p - z)) < 6.2 for z in ((396.2, -114.6), (414.3, -109.5), (373, -121.5))): kd, cl = ('van', (.62, .63, .64)) if sg < 0 and r.random() < .42 else SPC.get(int((408 - p[0]) // 4.3), (None, None)) if sg > 0 else (None, None); pickcar(s, p + nn * (A8['w'] - .78), u * (1 if sg < 0 else -1) * -1, kd, cl, k * 17)
+    # ---- trees: the wooded bank behind Hillside Park, both sides of the burn, behind the units and the hall
+    for k, x, z, h in grove(): near((x, z)) and s.trees.append((k, x, z, h))
+    for k, (x, z, h) in enumerate(((399.6, -121.4, 1.6), (401.2, -123.6, 2.0), (400.4, -126.2, 1.8), (393.0, -105.6, 1.5), (391.4, -103.8, 1.8), (549.0, -86.4, 1.4), (552.6, -84.6, 1.7), (556.4, -83.0, 1.4))): near((x, z)) and s.bush.append((k % 2, x, z, h))
+def grove():
+    def f():
+        out = []; r = random.Random(810); hard = unary_union([ROADP, PAVEP, PATHP]).intersection(GAREA.buffer(20)).buffer(1.3).union(P['BL'].intersection(GAREA.buffer(20)).buffer(2.6)).union(SHELF['wall'].buffer(2)); water = unary_union([LineString(q).buffer(1.4) for q, *_ in hgt.BURNS if LineString(q).intersects(GAREA)]); no = prep(hard.union(water))
+        for g, n, lo, hi in ((((412, -73), (424, -70.5), (456, -64), (502, -59), (500, -42), (410, -46)), 70, 8, 13.5), (((386.5, -108.5), (399, -104.5), (404, -92), (386, -88)), 13, 8, 13), (((399, -122), (404.6, -121), (404.6, -140), (400.6, -138)), 6, 7, 10), (((345, -105), (386, -98.5), (386, -87), (345, -90)), 24, 8, 13), (((360, -150), (394, -142.5), (397, -158), (360, -163)), 12, 8, 12), (((455, -137), (502, -131), (506, -121), (490, -122), (468, -128), (455, -128.5)), 16, 8, 13), (((535, -107.6), (546, -107), (554, -97), (564, -91), (566, -84), (556, -87), (545, -97.5)), 13, 8, 13)):
+            pg = Polygon(g); x0, z0, x1, z1 = pg.bounds; t = 0; here = []
+            while len(here) < n and t < n * 40:
+                t += 1; p = (r.uniform(x0, x1), r.uniform(z0, z1)); q = Point(p)
+                if not pg.contains(q) or no.contains(q) or any((p[0] - a) ** 2 + (p[1] - b) ** 2 < 7.3 for _, a, b, _ in out): continue
+                here.append(1); out.append((r.choice([0, 1, 2, 3, 0, 1, 6, 7, 5]), *p, r.uniform(lo, hi)))
+        return out
+    return once('grove', f)
