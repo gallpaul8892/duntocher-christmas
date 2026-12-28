@@ -66,7 +66,10 @@ sub("float kd=clamp(max(dot(n,Ld),0.)/max(dot(N,Ld),.22),0.,2.4);", "float kd=cl
 i_ = sh.index('      #ifdef NIGHT\n      ${k.blend && k.ground'); sh = sh[:i_] + sh[i_:].replace("pow(1.-nv,5.); vec3 sp=", "pow(1.-nv,5.); fr*=1.-.78*cov; vec3 sp=", 1)
 sub("vec3 envAt(vec3 d,float r){ return uEnvK>0.?textureLod(uEnv,d,r*7.).rgb:vec3(.5,.62,.8); }", "vec3 envAt(vec3 d,float r){ vec3 q=uEnvK>0.?textureLod(uEnv,d,r*7.).rgb:vec3(.5,.62,.8); return q.x+q.y+q.z<900.?q:vec3(.05); }      // a bad pixel must not feed on itself: the reflections are drawn with the last reflections")
 # the scooter's headlight: a warm cone on whatever it points at
-sub("#define HAZE 330.", """uniform vec4 uHL; uniform vec3 uHD; vec3 headL(vec3 p,vec3 n){ if(uHL.w<.01) return vec3(0.); vec3 l=uHL.xyz-p; float d2=dot(l,l); if(d2>1600.) return vec3(0.); l*=inversesqrt(d2+.001); float c=dot(-l,uHD),s=smoothstep(.80,.985,c)*.8+smoothstep(.60,.93,c)*.2; return vec3(1.,.93,.80)*(uHL.w*3.2*s*(.22+.78*max(dot(n,l),0.))*smoothstep(1600.,200.,d2)/(1.6+d2*.055)); }
+sub("#define HAZE 330.", """uniform vec4 uHL,uTL; uniform vec3 uHD,uHS;
+    vec3 headL(vec3 p,vec3 n){ if(uHL.w<.01) return vec3(0.); vec3 o=vec3(0.); bool two=dot(uHS,uHS)>1e-4;
+      for(int i=0;i<2;i++){ if(i==1&&!two) break; vec3 l=uHL.xyz+uHS*(i==0?1.:-1.)-p; float d2=dot(l,l); if(d2>2500.) continue; l*=inversesqrt(d2+.001); float c=dot(-l,uHD),s=two?smoothstep(.86,.99,c)*.72+smoothstep(.62,.95,c)*.16:smoothstep(.80,.985,c)*.8+smoothstep(.60,.93,c)*.2; o+=vec3(1.,.93,.80)*(uHL.w*3.2*s*(.22+.78*max(dot(n,l),0.))*(two?smoothstep(2500.,300.,d2)/(2.2+d2*.034):smoothstep(1600.,200.,d2)/(1.6+d2*.055))); }
+      if(uTL.w>.01){ vec3 q=uTL.xyz-p; float r2=dot(q,q); if(r2<30.) o+=vec3(1.,.045,.025)*uTL.w*(.2+.8*max(dot(n,q*inversesqrt(r2+.001)),0.))*smoothstep(30.,4.,r2)/(.35+r2*1.3); } return o; }
     #define HAZE 330.""")
 sub("mix(1.+.35*(n.y-N.y),kd,dw*.92)*ao;", "mix(1.+.35*(n.y-N.y),kd,dw*.92)*ao; dif+=alb*headL(vP,n)*ao;")
 open('/home/claude/game/src/08c-real.js', 'w').write(h + sh + '\n' + open('/home/claude/game/town/realtown.js').read())

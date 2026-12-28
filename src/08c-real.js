@@ -22,7 +22,10 @@ const REAL = { on: false, mode: 0, busy: false, base: 'real/' };        // mode:
     #ifdef NIGHT
     uniform sampler2D uMask,uSnD,uSnN,uLump; uniform vec3 uNear[4]; uniform vec3 uLampC; uniform float uLampI,uPSk;
     
-    uniform vec4 uHL; uniform vec3 uHD; vec3 headL(vec3 p,vec3 n){ if(uHL.w<.01) return vec3(0.); vec3 l=uHL.xyz-p; float d2=dot(l,l); if(d2>1600.) return vec3(0.); l*=inversesqrt(d2+.001); float c=dot(-l,uHD),s=smoothstep(.80,.985,c)*.8+smoothstep(.60,.93,c)*.2; return vec3(1.,.93,.80)*(uHL.w*3.2*s*(.22+.78*max(dot(n,l),0.))*smoothstep(1600.,200.,d2)/(1.6+d2*.055)); }
+    uniform vec4 uHL,uTL; uniform vec3 uHD,uHS;
+    vec3 headL(vec3 p,vec3 n){ if(uHL.w<.01) return vec3(0.); vec3 o=vec3(0.); bool two=dot(uHS,uHS)>1e-4;
+      for(int i=0;i<2;i++){ if(i==1&&!two) break; vec3 l=uHL.xyz+uHS*(i==0?1.:-1.)-p; float d2=dot(l,l); if(d2>2500.) continue; l*=inversesqrt(d2+.001); float c=dot(-l,uHD),s=two?smoothstep(.86,.99,c)*.72+smoothstep(.62,.95,c)*.16:smoothstep(.80,.985,c)*.8+smoothstep(.60,.93,c)*.2; o+=vec3(1.,.93,.80)*(uHL.w*3.2*s*(.22+.78*max(dot(n,l),0.))*(two?smoothstep(2500.,300.,d2)/(2.2+d2*.034):smoothstep(1600.,200.,d2)/(1.6+d2*.055))); }
+      if(uTL.w>.01){ vec3 q=uTL.xyz-p; float r2=dot(q,q); if(r2<30.) o+=vec3(1.,.045,.025)*uTL.w*(.2+.8*max(dot(n,q*inversesqrt(r2+.001)),0.))*smoothstep(30.,4.,r2)/(.35+r2*1.3); } return o; }
     #define HAZE 330.
     vec3 hazed(vec3 c,vec3 v){ float d=length(v); return mix(c,vec3(.050,.062,.092),1.-exp(-d/HAZE)); }
     float lampPat(float c){ return c>.16?(.4+1.9*(1.-c*c))*clamp((c-.16)/.20,0.,1.)*(.55+.45*c):0.; }
@@ -187,6 +190,9 @@ const REAL = { on: false, mode: 0, busy: false, base: 'real/' };        // mode:
         #endif
       }
       if(part==2){ 
+        #ifdef CAR
+        { int c=int(vM.z*255.+.5); float k=c==1?uLit.x*8.:c==2?uLit.x*2.2:c==3?uLit.y*1.5+uLit.z*6.:c==4?uLit.z*7.:uLit.w; gl_FragColor=vec4(vC*k+vC*.10*sh(N)+envAt(reflect(-V,N),.12)*.06,1.); return; }
+        #endif
         #ifdef NIGHT
         gl_FragColor=vec4(hazed(vC*9.,vP-uCam),1.); 
         #else
@@ -194,9 +200,30 @@ const REAL = { on: false, mode: 0, busy: false, base: 'real/' };        // mode:
         #endif
         return; }
       if(part==3){ vec2 u=vU; if(vM.x<.36&&vM.x>.34){ int k=vI.y; u=vec2((float(k)+u.x)*.0625,.625+u.y*.125); } vec4 t=kt(u); alb*=t.rgb; }
-      if(part==4){ vec4 t=kt(vU); float gs=1.-smoothstep(.10,.26,t.a),pt=smoothstep(.72,.95,t.a); vec3 pc_=max(vA,vec3(.016)); float wp=clamp(t.a*2.-1.,0.,1.); alb=mix(max(t.rgb-wp,0.)+wp*pc_,t.rgb*pc_,smoothstep(.86,.97,wp)); rough=mix(mix(.62,.20,pt),.04,gs); spec=mix(.05,.07,gs); gl=pt+gs>.5?1.:0.; if(t.a>.72){ float sp=h21(floor(vU*vec2(9000.,7000.))); alb*=.92+.16*sp; }
+      if(part==4){ vec4 t=kt(vU);
+        #ifdef PANE
+        if(t.a>.20) discard; { vec3 g=gl_FrontFacing?N:-N,q=reflect(-V,g); float f=.05+.95*pow(1.-max(dot(g,V),0.),4.6); vec3 e=envAt(q,.04)*f; e+=sh(g)*.006;
         #ifdef NIGHT
-        vec3 an=abs(N); an/=an.x+an.y+an.z; float fz=smoothstep(.50,.78,N.y*.72+(vn(vP.zy*6.)*an.x+vn(vP.xz*6.)*an.y+vn(vP.xy*6.)*an.z)*.30+(vn(vP.zy*31.)*an.x+vn(vP.xz*31.)*an.y+vn(vP.xy*31.)*an.z)*.20); fz*=pt; alb=mix(alb,vec3(.78,.80,.85),fz*.85); rough=mix(rough,.7,fz); alb=mix(alb,alb*.6+vec3(.10,.095,.085),smoothstep(.55,.0,vP.y-floor(vP.y))*0.);
+        for(int i=0;i<4;i++){ vec3 l=uNear[i]-vP; float d2=dot(l,l); l*=inversesqrt(d2); e+=uLampC*(uLampI*lampPat(l.y)/(d2+.3))*pow(max(dot(q,l),0.),420.)*.8; }
+        #endif
+        gl_FragColor=vec4(e,clamp(uTint+f*.8,0.,.97)); return; }
+        #endif
+        #ifdef CAR
+        if(t.a<.20) discard; if(!gl_FrontFacing){ gl_FragColor=vec4(vec3(.050,.052,.056)*(sh(-N)*.5+.02),1.); return; } t.a=t.a<.7?.5+(t.a-.5)*.5:t.a;
+        #endif
+        float gs=1.-smoothstep(.10,.26,t.a),pt=smoothstep(.72,.95,t.a); vec3 pc_=max(vA,vec3(.016)); float wp=clamp(t.a*2.-1.,0.,1.); alb=mix(max(t.rgb-wp,0.)+wp*pc_,t.rgb*pc_,smoothstep(.86,.97,wp)); rough=mix(mix(.62,.20,pt),.04,gs); spec=mix(.05,.07,gs); gl=pt+gs>.5?1.:0.; if(t.a>.72){ float sp=h21(floor(vU*vec2(9000.,7000.))); 
+        #ifdef CAR
+        alb*=.97+.06*sp; }
+        #else
+        alb*=.92+.16*sp; }
+        #endif
+
+        #ifdef NIGHT
+        vec3 an=abs(N); an/=an.x+an.y+an.z; float fz=smoothstep(.50,.78,N.y*.72+(vn(vP.zy*6.)*an.x+vn(vP.xz*6.)*an.y+vn(vP.xy*6.)*an.z)*.30+(vn(vP.zy*31.)*an.x+vn(vP.xz*31.)*an.y+vn(vP.xy*31.)*an.z)*.20); fz*=pt;
+        #ifdef CAR
+        fz*=.025;
+        #endif
+        alb=mix(alb,vec3(.78,.80,.85),fz*.85); rough=mix(rough,.7,fz); alb=mix(alb,alb*.6+vec3(.10,.095,.085),smoothstep(.55,.0,vP.y-floor(vP.y))*0.);
         #endif
       }
       #ifdef NIGHT
@@ -227,7 +254,7 @@ const REAL = { on: false, mode: 0, busy: false, base: 'real/' };        // mode:
   const addTo = (p, g, m, o = 0, cull = null) => { const q = new THREE.Mesh(g, m); g.boundingSphere = cull || BALL; q.frustumCulled = !!cull; q.matrixAutoUpdate = false; q.renderOrder = o; p.add(q); return q; };
 
   function drop() {                                                 // hand back everything that belongs to one look only
-    if (LIFE.on) LIFE.out(); if (sleigh.parent === RS && RS) (REAL.sp || scene).add(sleigh); if (me.grp.parent === RS && RS) scene.add(me.grp); for (const k of [...tiles.keys()]) lose(k); for (const m of own) m.dispose(); own.length = 0; RS?.traverse(o => o.geometry?.dispose()); for (const k of ['sky', 'leaf', 'land', 'impo']) { T[k]?.dispose(); delete T[k]; } cube?.dispose(); cubeB?.dispose(); ps?.rt.dispose(); RS = null; have = 0; for (const k in pools) delete pools[k]; for (const k in mats) delete mats[k]; REAL.flakes = null;
+    packUp(); if (LIFE.on) LIFE.out(); if (sleigh.parent === RS && RS) (REAL.sp || scene).add(sleigh); if (me.grp.parent === RS && RS) scene.add(me.grp); for (const k of [...tiles.keys()]) lose(k); for (const m of own) m.dispose(); own.length = 0; RS?.traverse(o => o.geometry?.dispose()); for (const k of ['sky', 'leaf', 'land', 'impo']) { T[k]?.dispose(); delete T[k]; } cube?.dispose(); cubeB?.dispose(); ps?.rt.dispose(); RS = null; have = 0; for (const k in pools) delete pools[k]; for (const k in mats) delete mats[k]; REAL.flakes = null;
   }
   // ---------------------------------------------------------------- models that are placed many times
   // name: [far edge of full detail, start of its fade, model used beyond, how far that goes]
@@ -246,6 +273,24 @@ const REAL = { on: false, mode: 0, busy: false, base: 'real/' };        // mode:
   function grow(q, cap) {
     q.cap = cap; q.buf = new Uint32Array(cap * 16); q.f = new Float32Array(q.buf.buffer); if (q.ib) q.g.dispose(); q.ib = new THREE.InstancedInterleavedBuffer(q.buf, 16); q.ib.setUsage(THREE.DynamicDrawUsage); for (let i = 0; i < 4; i++) { const a = new THREE.InterleavedBufferAttribute(q.ib, 4, i * 4); a.gpuType = THREE.IntType; q.g.setAttribute('i' + i, a); } q.g.instanceCount = 0;
   }
+  // ---------------------------------------------------------------- the car you're driving: the same paint and light as the parked ones, on a body that moves
+  const CARV = KV.slice(0, KV.indexOf('attribute vec4 aC,aQ;')) + `attribute vec4 aC,aQ; uniform vec4 uS0[3],uS1[3]; uniform vec3 uPaint; uniform vec4 uAt; varying vec3 vP,vN,vC,vA,vB; varying vec2 vU,vL; varying float vD; varying vec4 vR,vG,vW; flat varying ivec4 vI; flat varying vec4 vM; ${NOISE}${LIGHT}
+    void main(){ int part=int(aQ.z*255.+.5); vec4 w=modelMatrix*vec4(position,1.); vP=w.xyz; vD=length(vP-uCam); vN=mat3(modelMatrix)*normal; vU=uv; vC=aC.rgb*aC.rgb; vA=vB=uPaint; vL=vec2(1.); if(part!=4&&aC.a>.25) vC*=uPaint; float k=clamp(dot(vP.xz-uAt.xy,uAt.zw)*.34+.5,0.,1.); vR=mix(uS0[0],uS1[0],k); vG=mix(uS0[1],uS1[1],k); vW=mix(uS0[2],uS1[2],k); vI=ivec4(part,0,0,0); vM=vec4(aQ.x,aQ.y,aQ.w,uS0[0].w>99.?0.:uSunK); gl_Position=projectionMatrix*viewMatrix*w; }`.replace('uniform vec4 uAt;', 'uniform vec4 uAt; uniform float uSunK;');
+  const CARF = KF.replace('flat varying vec4 vR,vG,vW;', 'varying vec4 vR,vG,vW; uniform vec4 uLit; uniform float uTint;');
+  const garage = {}; REAL.car = async kind => {                              // one file each, fetched the first time it's wanted
+    const src = garage[kind] ??= await bin(`v_${kind}.bin`), H = src.h, G = new THREE.Group(), img = async (n, o) => { const t = tex(await bmp(src, H.img[n]), o); return t; }, rgb = await img('rgb', { mip: 1 }), al = await img('a', { red: true, mip: 1 }); rgb.colorSpace = THREE.SRGBColorSpace; rgb.anisotropy = 8;
+    const u = { uF: { value: new THREE.Vector4(-2, -1, 900, 1e4) }, uKit: { value: rgb }, uKitA: { value: al }, uLeaf: { value: null }, uBk: { value: null }, uBkN: { value: null }, uS0: { value: [0, 1, 2].map(() => new THREE.Vector4(0, .1, 0, .3)) }, uS1: { value: [0, 1, 2].map(() => new THREE.Vector4(0, .1, 0, .3)) }, uPaint: { value: new THREE.Color('#a01818') }, uAt: { value: new THREE.Vector4(0, 0, 0, 1) }, uSunK: { value: 1 }, uLit: { value: new THREE.Vector4(1, 1, 0, 1) }, uTint: { value: kind === 'sport' ? .12 : .42 } };
+    const M = (o, d) => new THREE.ShaderMaterial({ uniforms: { ...uni, ...u }, vertexShader: CARV, fragmentShader: CARF, ...o, defines: { ...(night ? { NIGHT: 1 } : {}), MODE: 0, CAR: 1, ...d } }), body = M({ side: THREE.DoubleSide }), pane = M({ side: THREE.DoubleSide, transparent: true, depthWrite: false, premultipliedAlpha: true }, { PANE: 1 }), mats = [body, pane];
+    const flat = n => { const g0 = geom(src, H.m[n]), g = new THREE.BufferGeometry(); for (const k of ['position', 'normal', 'uv', 'aC', 'aQ']) g.setAttribute(k, g0.attributes[k]); g.setIndex(g0.index); return g; }, put = (g, m, o, p = G) => { const q = new THREE.Mesh(g, m); q.renderOrder = o; q.frustumCulled = false; p.add(q); return q; };
+    const shell = flat('body'); const chassis = new THREE.Group(); G.add(chassis); put(shell, body, 0, chassis); put(flat('in'), body, 0, chassis); if (H.m.glass) put(flat('glass'), pane, 5, chassis); else { const g = new THREE.BufferGeometry(); for (const k in shell.attributes) g.setAttribute(k, shell.attributes[k]); g.setIndex(shell.index); g.setDrawRange(0, H.meta.shell); put(g, pane, 5, chassis); }
+    const wg = flat('wheel'), wheels = []; for (const [i, z] of H.meta.ax.entries()) for (const s of [-1, 1]) { const st = new THREE.Group(), sp = put(wg, body, 0, st); st.position.set(s * H.meta.track, H.meta.r, z); sp.rotation.y = s > 0 ? Math.PI : 0; G.add(st); wheels.push({ st, sp, s, front: i === 1 }); }
+    return { G, chassis, wheels, meta: H.meta, u, mats, kind, dispose() { G.removeFromParent(); mats.forEach(m => m.dispose()); rgb.dispose(); al.dispose(); G.traverse(o => o.geometry?.dispose()); } };
+  };
+  // the light where it stands, front and back, as the parked cars have it
+  REAL.carLight = (c, x, z, hx, hz, k) => {
+    const u = c.u; u.uAt.value.set(x, z, hx, hz); [[u.uS0, -1.1], [u.uS1, 1.1]].forEach(([S, o]) => { const l = lightAt(x + hx * o, z + hz * o); let a, b, w, d; if (night) { const q = l || { e: [.16, .18, .22], d: [0, .4, 0], w: .4 }; const n = Math.hypot(...q.d) || 1; d = q.d.map(v => v / n); w = q.w; a = q.e.map((v, i) => v * CARK[0] + [.020, .026, .040][i]); b = q.e.map(v => v * w * CARK[1]); } else { d = [0, 1, 0]; const t = typeof l === 'number' ? l : 1; a = [.62, .70, .86].map(v => v * (.55 + .45 * t)); b = [.10, .12, .16]; }
+      S.value.forEach((v, i) => { v.x = lerp(v.x, b[i] * d[0], k); v.y = lerp(v.y, b[i] * d[1] + a[i] * .12, k); v.z = lerp(v.z, b[i] * d[2], k); v.w = lerp(v.w, a[i], k); }); }); u.uSunK.value = night ? 0 : lerp(u.uSunK.value, lightAt(x + uni.uSun.value.x * .6, z + uni.uSun.value.z * .6) ?? 1, k);
+  }; const CARK = REAL.CARK = [.92, 1.0];
   function refill(force) {
     const e = camera.position, d = Math.hypot(e.x - lastPool[0], e.y - lastPool[1], e.z - lastPool[2]); if (!force && d < 1.5) return; lastPool = [e.x, e.y, e.z];
     for (const k in pools) pools[k].n = 0; const put = (q, src, o) => { if (q.n >= q.cap) { const old = q.buf; grow(q, q.cap * 2); q.buf.set(old); } const t = q.n++ * 16, b = q.buf; for (let i = 0; i < 16; i++) b[t + i] = src[o + i]; };
@@ -288,7 +333,7 @@ const REAL = { on: false, mode: 0, busy: false, base: 'real/' };        // mode:
     const L = []; let area = 0; for (let i = 0; i < p.length; i++) { const a = p[i], b = p[(i + 1) % p.length]; area += a[0] * b[1] - b[0] * a[1]; } area = Math.abs(area / 2); const seg = (a, b, w, h) => { const dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz); if (l < .01) return; L.push({ x: (a[0] + b[0]) / 2, z: (a[1] + b[1]) / 2, ux: dx / l, uz: dz / l, hw: l / 2, hd: w, h }); };
     if (p.length === 4 && area > .001) { const [a, b, c] = p, l = Math.hypot(b[0] - a[0], b[1] - a[1]), w = Math.hypot(c[0] - b[0], c[1] - b[1]); if (Math.abs((b[0] - a[0]) * (c[0] - b[0]) + (b[1] - a[1]) * (c[1] - b[1])) < .06 * l * w) L.push({ x: (a[0] + c[0]) / 2, z: (a[1] + c[1]) / 2, ux: (b[0] - a[0]) / l, uz: (b[1] - a[1]) / l, hw: l / 2, hd: w / 2, h: area > 5 ? 9 : 1 }); else for (let i = 0; i < 4; i++) seg(p[i], p[(i + 1) % 4], .06, 9); }
     else if (p.length > 4 && area > 3) for (let i = 0; i < p.length; i++) seg(p[i], p[(i + 1) % p.length], .06, 9); else for (let i = 0; i < p.length - 1; i++) seg(p[i], p[i + 1], .05, 1);
-    for (const c of L) { const r = c.hw * Math.abs(c.ux) + c.hd * Math.abs(c.uz) + .5, s = c.hw * Math.abs(c.uz) + c.hd * Math.abs(c.ux) + .5; for (let i = Math.floor((c.x - r) / 6); i <= Math.floor((c.x + r) / 6); i++) for (let j = Math.floor((c.z - s) / 6); j <= Math.floor((c.z + s) / 6); j++) { const k = i * 4096 + j; (t.cells.get(k) || t.cells.set(k, []).get(k)).push(c); } }
+    for (const c of L) { const r = c.hw * Math.abs(c.ux) + c.hd * Math.abs(c.uz) + .95, s = c.hw * Math.abs(c.uz) + c.hd * Math.abs(c.ux) + .95; for (let i = Math.floor((c.x - r) / 6); i <= Math.floor((c.x + r) / 6); i++) for (let j = Math.floor((c.z - s) / 6); j <= Math.floor((c.z + s) / 6); j++) { const k = i * 4096 + j; (t.cells.get(k) || t.cells.set(k, []).get(k)).push(c); } }
   }
   const boxes = (x, z) => { const k = Math.floor(x / 6) * 4096 + Math.floor(z / 6), o = []; for (const t of tiles.values()) { const c = t.cells?.get(k); if (c) o.push(...c); } return o; };
   const surf = n => mats['s_' + n] ??= (k => mk(VERT, FRAG(k), { uD: { value: T['t_' + k.tex] || null }, uN: { value: T['n_' + k.tex] || null }, uTile: { value: k.tile || 1 } }, k.blend ? { transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, side: n === 'clear' ? THREE.DoubleSide : THREE.FrontSide } : k.lift ? { polygonOffset: true, polygonOffsetFactor: -1.5, polygonOffsetUnits: -2 } : {}))(KIND[n]);
@@ -329,9 +374,9 @@ const REAL = { on: false, mode: 0, busy: false, base: 'real/' };        // mode:
     if (night) jobs.push(get('snow', 't_snow.webp', { srgb: 1 }), get('snowN', 'n_snow.jpg'), get('lump', 'n_lump.jpg')); await Promise.all(jobs);
     const F = far.h, arr = (K, o, n) => new K(far.b, far.at + o, n); cube = cubeRT(); cubeB = cubeRT();
     vis = new Uint8Array(NX * NZ); visT = new THREE.DataTexture(vis, NX, NZ, THREE.RedFormat); visT.needsUpdate = true; index = new Set(F.tiles.map(([i, j]) => key(i, j)));
-    ps = { rt: new THREE.WebGLRenderTarget(192, 192), cam: new THREE.OrthographicCamera(-1.5, 1.5, 1.5, -1.5, .1, 24), mat: new THREE.MeshBasicMaterial({ color: '#fff' }), scene: new THREE.Scene() }; ps.scene.overrideMaterial = ps.mat;
+    ps = { rt: new THREE.WebGLRenderTarget(256, 256), cam: new THREE.OrthographicCamera(-1.5, 1.5, 1.5, -1.5, .1, 24), mat: new THREE.MeshBasicMaterial({ color: '#fff' }), scene: new THREE.Scene() }; ps.scene.overrideMaterial = ps.mat;
     const sun = new THREE.Vector3(...F.sun); REAL.lamps = F.lamp.map(v => new THREE.Vector3(...v));
-    uni = { uLS: { value: BLACK }, uLA: { value: BLACK }, uGS: { value: BLACK }, uGA: { value: BLACK }, uSky: { value: T.sky }, uA: { value: T.sheet }, uD2: { value: T.turf }, uPS: { value: ps.rt.texture }, uPM: { value: new THREE.Matrix4() }, uEnv: { value: cube.texture }, uG0: { value: new THREE.Vector4() }, uG1: { value: new THREE.Vector4(1, 0, 0, 1) }, uLO: { value: zero }, uTA: { value: 1 }, uSun: { value: sun }, uAM: { value: F.am }, uEnvK: { value: 0 }, uCut: { value: .05 }, uTime: U.uTime, uCam: { value: new THREE.Vector3() }, uMask: { value: BLACK }, uSnD: { value: T.snow }, uSnN: { value: T.snowN }, uLump: { value: T.lump }, uHL: { value: new THREE.Vector4(0, -99, 0, 0) }, uHD: { value: new THREE.Vector3(0, 0, 1) }, uNear: { value: [0, 1, 2, 3].map(() => new THREE.Vector3(0, -99, 0)) }, uLampC: { value: new THREE.Vector3(...F.lampC) }, uLampI: { value: F.lampI }, uPSk: { value: 0 } };
+    uni = { uLS: { value: BLACK }, uLA: { value: BLACK }, uGS: { value: BLACK }, uGA: { value: BLACK }, uSky: { value: T.sky }, uA: { value: T.sheet }, uD2: { value: T.turf }, uPS: { value: ps.rt.texture }, uPM: { value: new THREE.Matrix4() }, uEnv: { value: cube.texture }, uG0: { value: new THREE.Vector4() }, uG1: { value: new THREE.Vector4(1, 0, 0, 1) }, uLO: { value: zero }, uTA: { value: 1 }, uSun: { value: sun }, uAM: { value: F.am }, uEnvK: { value: 0 }, uCut: { value: .05 }, uTime: U.uTime, uCam: { value: new THREE.Vector3() }, uMask: { value: BLACK }, uSnD: { value: T.snow }, uSnN: { value: T.snowN }, uLump: { value: T.lump }, uHL: { value: new THREE.Vector4(0, -99, 0, 0) }, uHD: { value: new THREE.Vector3(0, 0, 1) }, uHS: { value: new THREE.Vector3() }, uTL: { value: new THREE.Vector4(0, -99, 0, 0) }, uNear: { value: [0, 1, 2, 3].map(() => new THREE.Vector3(0, -99, 0)) }, uLampC: { value: new THREE.Vector3(...F.lampC) }, uLampI: { value: F.lampI }, uPSk: { value: 0 } };
     RS = new THREE.Scene(); RS.matrixAutoUpdate = false; { const m = REAL.shadowDir = sun.clone(); m.y = Math.max(m.y, .4); m.normalize(); }
     for (const n in LOD) { const [r0, f, r2] = LOD[n]; pools[n] = pool(n, f ? [-2, -1, r0 * .8, r0] : [-2, -1, r0 * .82, r0]); if (f) pools[n + '>'] = pool(f, [r0 * .8, r0, r2 * .86, r2]); }
     // the far town, the land under it and the hills behind
@@ -360,7 +405,7 @@ const REAL = { on: false, mode: 0, busy: false, base: 'real/' };        // mode:
     finR ??= fmat({ t: { value: null }, b: { value: null }, uTime: U.uTime, uN: { value: 0 } }, `varying vec2 v; uniform sampler2D t,b; uniform float uTime,uN; float h(vec2 q){return fract(sin(dot(q,vec2(12.9898,78.233)))*43758.5453);}
       vec3 aces(vec3 x){ mat3 a=mat3(.59719,.076,.0284,.35458,.90834,.13383,.04823,.01566,.83777),c=mat3(1.60475,-.10208,-.00327,-.53108,1.10813,-.07276,-.07367,-.00605,1.07602); x=a*x; x=(x*(x+.0245786)-.000090537)/(x*(.983729*x+.4329510)+.238081); return clamp(c*x,0.,1.); }
       void main(){ vec3 c=texture2D(t,v).rgb+texture2D(b,v).rgb*mix(.045,.17,uN); vec2 q=v-.5; c*=1.-dot(q,q)*mix(.35,.55,uN); c=aces(c*mix(1.12,1.32,uN)); float g=dot(c,vec3(.3,.59,.11)); c=mix(vec3(g),c,mix(1.04,.98,uN)); c=mix(c*12.92,1.055*pow(max(c,1e-5),vec3(1./2.4))-.055,step(.0031308,c)); c+=(h(gl_FragCoord.xy+fract(uTime))-.5)/110.; gl_FragColor=vec4(c,1.); }`);
-    REAL.play = REAL.town.play; REAL.roads = Object.entries(F.roads).map(([n, l]) => [n, l]);
+    REAL.play = REAL.town.play; REAL.town.pts.betty = SHOPS.real.betty; REAL.town.pts.gordon = SHOPS.real.gordon; REAL.roads = Object.entries(F.roads).map(([n, l]) => [n, l]);
     const near = [...index].map(k => [k, Math.floor(k / 100), k % 100]).map(([k, i, j]) => [Math.hypot(Math.max(X0 + i * TS - at[0], 0, at[0] - X0 - i * TS - TS), Math.max(Z0 + j * TS - at[1], 0, at[1] - Z0 - j * TS - TS)), i, j]).filter(q => q[0] < 62).sort((a, b) => a[0] - b[0]); await Promise.all(near.map(([, i, j]) => P(fetchTile(i, j), 2)));
   }
   const cubeRT = () => new THREE.WebGLCubeRenderTarget(256, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter });
@@ -409,22 +454,22 @@ const REAL = { on: false, mode: 0, busy: false, base: 'real/' };        // mode:
     const L = REAL.land, a = clamp((x - L.fx) / L.st, 0, L.nx - 1.01), b = clamp((z - L.fz) / L.st, 0, L.nz - 1.01), i = a | 0, j = b | 0, f = a - i, k = b - j, o = j * L.nx + i; return lerp(lerp(L.y[o], L.y[o + 1], f), lerp(L.y[o + L.nx], L.y[o + L.nx + 1], f), k) / 500 - 20 + .08;
   };
   const lightAt = (x, z) => { const t = tileAt(x, z); if (!t?.pE) return night ? null : 1; const g = t.H.g, a = clamp(Math.floor((x - g[0]) * g[2] * 128), 0, 127), b = clamp(Math.floor((z - g[1]) * g[2] * 128), 0, 127), o = (b * 128 + a) * 4; if (!night) return t.pE[o] / 255; const e = [0, 1, 2].map(k => (t.pE[o + k] / 255) ** 2 * uni.uAM.value), d = [0, 1, 2].map(k => t.pD[o + k] / 127.5 - 1); return { e, d, w: Math.min(1, Math.hypot(...d)) }; };
-  function push(o, r) { const over = o === pl && !pl.ground && pl.y > ground(o.x, o.z) + .38, L = over ? boxes(o.x, o.z).filter(c => c.h > 2) : boxes(o.x, o.z);      // a jump clears a fence or a garden wall
+  function push(o, r) { carBlock(o, r); const over = o === pl && !pl.ground && pl.y > ground(o.x, o.z) + .38, L = over ? boxes(o.x, o.z).filter(c => c.h > 2) : boxes(o.x, o.z);      // a jump clears a fence or a garden wall
  for (let k = 0; k < 2; k++) for (const c of L) { const dx = o.x - c.x, dz = o.z - c.z, a = dx * c.ux + dz * c.uz, b = -dx * c.uz + dz * c.ux, ox = c.hw + r - Math.abs(a), oz = c.hd + r - Math.abs(b); if (ox <= 0 || oz <= 0) continue; let na = a, nb = b; const ia = Math.abs(a) < c.hw, ib = Math.abs(b) < c.hd; if (!ia && !ib) { const ea = Math.abs(a) - c.hw, eb = Math.abs(b) - c.hd, d = Math.hypot(ea, eb); if (d >= r) continue; na = Math.sign(a) * (c.hw + ea * r / (d || 1e-4)); nb = Math.sign(b) * (c.hd + eb * r / (d || 1e-4)); } else if (ox < oz) na = (Math.sign(a) || 1) * (c.hw + r); else nb = (Math.sign(b) || 1) * (c.hd + r); o.x = c.x + na * c.ux - nb * c.uz; o.z = c.z + na * c.uz + nb * c.ux; } }
   const inPlay = (x, z) => { const p = REAL.play; let c = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) if ((p[i][1] > z) !== (p[j][1] > z) && x < (p[j][0] - p[i][0]) * (z - p[i][1]) / (p[j][1] - p[i][1]) + p[i][0]) c = !c; return c; };
   const edgeOf = (x, z) => { const p = REAL.play; let b = [1e18, x, z]; for (let i = 0, j = p.length - 1; i < p.length; j = i++) { const ax = p[j][0], az = p[j][1], ex = p[i][0] - ax, ez = p[i][1] - az, t = clamp(((x - ax) * ex + (z - az) * ez) / (ex * ex + ez * ez)), qx = ax + ex * t, qz = az + ez * t, d = (qx - x) ** 2 + (qz - z) ** 2; if (d < b[0]) b = [d, qx, qz]; } return b; };
   const street = (x, z) => { let b = [11, null]; for (const [n, L] of REAL.roads) for (const l of L) for (let i = 1; i < l.length; i++) { const ax = l[i - 1][0], az = l[i - 1][1], ex = l[i][0] - ax, ez = l[i][1] - az; if (Math.min(ax, l[i][0]) - 12 > x || Math.max(ax, l[i][0]) + 12 < x) continue; const t = clamp(((x - ax) * ex + (z - az) * ez) / (ex * ex + ez * ez || 1)), d = Math.hypot(ax + ex * t - x, az + ez * t - z); if (d < b[0]) b = [d, n]; } return b[1]; };
   const areaName = (x, z) => x > 540 && z < -112 - Math.max(0, x - 700) * .02 ? 'Faifley' : x > 470 && z > -190 ? 'Hardgate' : 'Duntocher';
-  REAL.head = { p: new THREE.Vector3(0, -99, 0), d: new THREE.Vector3(0, 0, 1) };                   // the scooter's headlight
+  REAL.head = { p: new THREE.Vector3(0, -99, 0), d: new THREE.Vector3(0, 0, 1), side: new THREE.Vector3(), back: new THREE.Vector3(), pow: 1, tail: 0 };                   // the headlight of whatever you're on
   let spot = null, lookT = 0, end = 0, envAt = [1e9, 0], envI = -1, grassT = 0;
   REAL.fence = () => { if (inPlay(pl.x, pl.z)) return false; const e = edgeOf(pl.x, pl.z); if (e[0] > 1e-6) { pl.x = e[1]; pl.z = e[2]; } if (end <= 0) { end = 8; toast('That’s as far as the photo-real town goes this way.', 3); } return true; };
   REAL.ahead = (x, z, hx, hz) => { for (let d = 1; d < 26; d += 5) { const k = key(Math.floor((x + hx * d - X0) / TS), Math.floor((z + hz * d - Z0) / TS)); if (index.has(k) && tiles.get(k)?.state !== 'ready') return Math.max(0, d - 2) * 1.1; } return 99; };      // the fastest it's safe to ride while the next streets come in
   REAL.step = dt => {
-    let ix = stick.x, iy = stick.y; const kx = keyX(); ix += kx; if (keys.has('KeyS') || keys.has('ArrowDown')) iy += 1; if (keys.has('KeyW') || keys.has('ArrowUp')) iy -= 1; let m = Math.hypot(ix, iy); const ry = clamp(iy, -1, 1); if (m > 1) { ix /= m; iy /= m; m = 1; } if (show) { showStep(dt); stream(pl.x, pl.z, dt); folkStep(dt); LIFE.light(dt); ballStep(dt); refill(false); return; } if (sheet || busy || talk) ix = iy = m = 0; if (pl.sled) { sledge(dt, ix); me.grp.position.y += .05; } else if (RIDE.on) scooter(dt, ry, kx); else {
+    let ix = stick.x, iy = stick.y; const kx = keyX(); ix += kx; if (keys.has('KeyS') || keys.has('ArrowDown')) iy += 1; if (keys.has('KeyW') || keys.has('ArrowUp')) iy -= 1; let m = Math.hypot(ix, iy); const ry = clamp(iy, -1, 1); if (m > 1) { ix /= m; iy /= m; m = 1; } if (show) { showStep(dt); stream(pl.x, pl.z, dt); folkStep(dt); LIFE.light(dt); ballStep(dt); refill(false); return; } if (sheet || busy || talk) ix = iy = m = 0; if (pl.sled) { sledge(dt, ix); me.grp.position.y += .05; } else if (CAR.on) drive(dt, ry, kx); else if (RIDE.on) scooter(dt, ry, kx); else {
     const run = S.run || keys.has('ShiftLeft') || keys.has('ShiftRight'), sp = m < .12 ? 0 : (run ? (pl.warm > 0 ? 8.6 : 7.4) : 3.1) * Math.max(.4, m), a = cam.yaw; let vx = 0, vz = 0; if (sp) { vx = (-Math.sin(a) * -iy + Math.cos(a) * ix) / (m || 1) * sp; vz = (-Math.cos(a) * -iy - Math.sin(a) * ix) / (m || 1) * sp; pl.yaw += angDiff(pl.yaw, Math.atan2(vx, vz)) * (1 - Math.exp(-13 * dt)); }
     const k = 1 - Math.exp(-(pl.ground ? 11 : 3) * dt); pl.vx = lerp(pl.vx, vx, k); pl.vz = lerp(pl.vz, vz, k); const wasX = pl.x, wasZ = pl.z; pl.x += pl.vx * dt; pl.z += pl.vz * dt; const nk = key(Math.floor((pl.x - X0) / TS), Math.floor((pl.z - Z0) / TS)); if (index.has(nk) && tiles.get(nk)?.state !== 'ready') { pl.x = wasX; pl.z = wasZ; pl.vx = pl.vz = 0; } push(pl, .28); LIFE.bump(pl); }
     end -= dt; REAL.fence();
-    const gy = ground(pl.x, pl.z); if (pl.sled) pl.ground = true; else if (!RIDE.on) { if (wantJump > 0 && pl.ground && !talk) { pl.vy = 5.2; pl.ground = false; wantJump = 0; thud(600, .08, .12); } wantJump -= dt; if (pl.ground) pl.y = lerp(pl.y, gy, 1 - Math.exp(-20 * dt)); else { pl.vy -= 16 * dt; pl.y += pl.vy * dt; if (pl.y <= gy && pl.vy < 0) { pl.y = gy; pl.ground = true; pl.vy = 0; thud(900, .1, .22); } }
+    const gy = ground(pl.x, pl.z); if (pl.sled) pl.ground = true; else if (!onWheels()) { if (wantJump > 0 && pl.ground && !talk) { pl.vy = 5.2; pl.ground = false; wantJump = 0; thud(600, .08, .12); } wantJump -= dt; if (pl.ground) pl.y = lerp(pl.y, gy, 1 - Math.exp(-20 * dt)); else { pl.vy -= 16 * dt; pl.y += pl.vy * dt; if (pl.y <= gy && pl.vy < 0) { pl.y = gy; pl.ground = true; pl.vy = 0; thud(900, .1, .22); } }
     const v = Math.hypot(pl.vx, pl.vz); if (pl.ground && v > .6) { stepT += v * dt; if (stepT > (v > 5 ? 1.35 : .82)) { stepT = 0; if (night) { thud(2100, .055, .13); setTimeout(() => thud(1500, .05, .09), 45); pl.foot = -(pl.foot || 1); print(pl.foot); } else thud(520, .035, .10, 2); } }
     pl.throwT = Math.max(0, pl.throwT - dt); pose(me, dt, v * 1.35, { air: !pl.ground && pl.vy !== 0, throwing: pl.throwT > 0 ? 1 - pl.throwT / .45 : 0, nod: talk ? .05 : 0 }); me.grp.position.set(pl.x, pl.y + .015, pl.z); me.grp.rotation.set(0, pl.yaw, 0); }
     if (night) {                                                    // lit by whichever lamp or window is strongest where they stand
@@ -434,18 +479,18 @@ const REAL = { on: false, mode: 0, busy: false, base: 'real/' };        // mode:
     } else { const lit = lightAt(pl.x + uni.uSun.value.x * .5, pl.z + uni.uSun.value.z * .5); REAL.lit = lerp(REAL.lit ?? 1, lit, 1 - Math.exp(-9 * dt)); REAL.lamp.intensity = 3.3 * REAL.lit; REAL.hemi.intensity = 1.5 + .7 * REAL.lit; }
     REAL.hush = Math.max(0, (REAL.hush || 0) - dt); lookT -= dt; if (lookT < 0 && !talk && !REAL.hush) { lookT = .5; const n = street(pl.x, pl.z); if (n && n !== spot) { spot = n; banner(n, areaName(pl.x, pl.z), 2.4); } }
     if (!sheet) { folkStep(dt); LIFE.light(dt); dogStep(dt); ballStep(dt); interactStep(); questStep(dt); if (night) flyStep(dt); talkCam(dt); }   // the story goes on: people, presents, and Santa over once a minute
-    stream(pl.x + pl.vx * (RIDE.on ? 1.5 : 0), pl.z + pl.vz * (RIDE.on ? 1.5 : 0), dt);                     // on the scooter, look further up the road
+    stream(pl.x + pl.vx * (onWheels() ? 1.5 : 0), pl.z + pl.vz * (onWheels() ? 1.5 : 0), dt);                     // on the scooter, look further up the road
     // the camera: same angles as the rest of the game, a little closer
-    const want = lerp(clamp(cam.dist * .72, 2.2, 7.5) + rideBack() * .8, 3.3, cam.t || 0), hy = pl.y + (RIDE.on ? 1.24 : 1.12), cp = Math.cos(cam.pitch), sy = Math.sin(cam.pitch), dx = Math.sin(cam.yaw) * cp, dz = Math.cos(cam.yaw) * cp; let d = want;
+    const want = lerp(clamp(cam.dist * .72, 2.2, 7.5) + rideBack() * .8, 3.3, cam.t || 0), hy = pl.y + (CAR.on ? CAR.body.meta.top * .5 + .62 : RIDE.on ? 1.24 : 1.12), cp = Math.cos(cam.pitch), sy = Math.sin(cam.pitch), dx = Math.sin(cam.yaw) * cp, dz = Math.cos(cam.yaw) * cp; let d = want;
     for (let q = .5; q < want; q += .2) { const x = pl.x + dx * q, z = pl.z + dz * q, y = hy + sy * q; if (y < ground(x, z) + .16) { d = q - .2; break; } let hit = false; for (const c of boxes(x, z)) { if (c.h < 2) continue; const ex = x - c.x, ez = z - c.z; if (Math.abs(ex * c.ux + ez * c.uz) < c.hw + .16 && Math.abs(-ex * c.uz + ez * c.ux) < c.hd + .16) { hit = true; break; } } if (hit) { d = q - .25; break; } }
-    d = Math.max(.7, d); if (cam.shake > 0) cam.shake -= dt; cam.d = d < cam.d ? lerp(cam.d, d, 1 - Math.exp(-18 * dt)) : lerp(cam.d, d, 1 - Math.exp(-3.5 * dt)); camera.position.set(pl.x + dx * cam.d, Math.max(hy + sy * cam.d + .06, ground(pl.x + dx * cam.d, pl.z + dz * cam.d) + .14), pl.z + dz * cam.d); if (cam.shake > 0) camera.position.y += Math.sin(U.uTime.value * 60) * cam.shake * .16; me.grp.visible = cam.d > .95; { const k = cam.t || 0, ox = facing ? (facing.x - pl.x) * .5 * k : 0, oz = facing ? (facing.z - pl.z) * .5 * k : 0; camera.position.x += ox; camera.position.z += oz; camera.lookAt(pl.x - dx * 2 + ox, hy - sy * 2 + .1 - k * .85, pl.z - dz * 2 + oz); }
+    d = Math.max(CAR.on ? 2.5 : .7, d); if (cam.shake > 0) cam.shake -= dt; cam.d = d < cam.d ? lerp(cam.d, d, 1 - Math.exp(-18 * dt)) : lerp(cam.d, d, 1 - Math.exp(-3.5 * dt)); camera.position.set(pl.x + dx * cam.d, Math.max(hy + sy * cam.d + .06, ground(pl.x + dx * cam.d, pl.z + dz * cam.d) + .14), pl.z + dz * cam.d); if (cam.shake > 0) camera.position.y += Math.sin(U.uTime.value * 60) * cam.shake * .16; me.grp.visible = cam.d > .95; { const k = cam.t || 0, ox = facing ? (facing.x - pl.x) * .5 * k : 0, oz = facing ? (facing.z - pl.z) * .5 * k : 0; camera.position.x += ox; camera.position.z += oz; camera.lookAt(pl.x - dx * 2 + ox, hy - sy * 2 + .1 - k * .85, pl.z - dz * 2 + oz); }
     refill(false); grassT -= dt; if (grassT < 0) { grassT = .3; grass(); }
   };
   // what shines back from glass, paint and wet tar: a small all-round picture, retaken one side at a time as you move
   const CF = [[1, 0, 0, 0, -1, 0], [-1, 0, 0, 0, -1, 0], [0, 1, 0, 0, 0, 1], [0, -1, 0, 0, 0, -1], [0, 0, 1, 0, -1, 0], [0, 0, -1, 0, -1, 0]], ccam = new THREE.PerspectiveCamera(90, 1, .2, 6000);
   function shootFace(i, p) {
     const f = CF[i], fl = REAL.flakes?.visible, mv = me.grp.visible, ea = uni.uCam.value.clone(); ccam.up.set(f[3], f[4], f[5]); ccam.position.set(...p); ccam.lookAt(p[0] + f[0], p[1] + f[1], p[2] + f[2]); ccam.projectionMatrix.makePerspective(-.2, .2, .2, -.2, .2, 6000, ccam.coordinateSystem); ccam.projectionMatrix.elements[0] *= -1; ccam.projectionMatrixInverse.copy(ccam.projectionMatrix).invert(); ccam.updateMatrixWorld(true);
-    if (REAL.flakes) REAL.flakes.visible = false; me.grp.visible = false; uni.uCam.value.set(...p); cubeB.texture.generateMipmaps = i === 5; const sh = renderer.shadowMap.enabled; renderer.shadowMap.enabled = false; renderer.setRenderTarget(cubeB, i); renderer.clear(); const gl = renderer.getContext(); gl.frontFace(gl.CW); renderer.render(RS, ccam); renderer.setRenderTarget(null); renderer.shadowMap.enabled = sh; uni.uCam.value.copy(ea); if (REAL.flakes) REAL.flakes.visible = fl; me.grp.visible = mv;
+    if (REAL.flakes) REAL.flakes.visible = false; me.grp.visible = false; const vv = REAL.veil.map(o => o.visible); REAL.veil.forEach(o => o.visible = false); uni.uCam.value.set(...p); cubeB.texture.generateMipmaps = i === 5; const sh = renderer.shadowMap.enabled; renderer.shadowMap.enabled = false; renderer.setRenderTarget(cubeB, i); renderer.clear(); const gl = renderer.getContext(); gl.frontFace(gl.CW); renderer.render(RS, ccam); renderer.setRenderTarget(null); renderer.shadowMap.enabled = sh; uni.uCam.value.copy(ea); if (REAL.flakes) REAL.flakes.visible = fl; me.grp.visible = mv; REAL.veil.forEach((o, i) => o.visible = vv[i]);
   }
   function envStep() {
     const e = [camera.position.x, camera.position.y + .6, camera.position.z]; if (envI < 0) { if (Math.hypot(e[0] - envAt[0], e[2] - envAt[1]) < 46 + Math.hypot(pl.vx, pl.vz) * 3) return; envI = 0; REAL.envP = e; } shootFace(envI, REAL.envP); if (++envI === 6) { envI = -1; envAt = [REAL.envP[0], REAL.envP[2]]; [cube, cubeB] = [cubeB, cube]; uni.uEnv.value = cube.texture; uni.uEnvK.value = 1; }
@@ -458,9 +503,9 @@ const REAL = { on: false, mode: 0, busy: false, base: 'real/' };        // mode:
   REAL.draw = () => {
     if (pl.room?.real) { renderer.info.reset(); const old = renderer.shadowMap.enabled; renderer.shadowMap.enabled = false; renderer.setClearColor('#050403', 1); finish(ROOM.scene(), .8); renderer.shadowMap.enabled = old; return; }
     renderer.info.reset(); if (camera.far < 6000) { REAL.cf = camera.far; camera.far = 6000; camera.updateProjectionMatrix(); } uni.uCut.value = rtS.samples ? .05 : .5; uni.uCam.value.copy(camera.position); const old = renderer.shadowMap.enabled; renderer.shadowMap.enabled = false;
-    if (night) { const u = uni.uHL.value, h = REAL.head; u.w = lerp(u.w, RIDE.on ? 1 : 0, RIDE.on ? .12 : 1); u.set(h.p.x, h.p.y, h.p.z, u.w); uni.uHD.value.copy(h.d); }
+    if (night) { const u = uni.uHL.value, h = REAL.head, on = onWheels(); if (!CAR.on) { h.side.set(0, 0, 0); h.pow = 1; h.tail = 0; } u.w = lerp(u.w, on ? h.pow : 0, on ? .12 : 1); u.set(h.p.x, h.p.y, h.p.z, u.w); uni.uHD.value.copy(h.d); uni.uHS.value.copy(h.side); uni.uTL.value.set(h.back.x, h.back.y, h.back.z, h.tail); }
     if (!REAL.still) envStep();
-    { const c = ps.cam, s = night ? REAL.shadowDir : uni.uSun.value; c.position.set(pl.x + s.x * 8, pl.y + .6 + s.y * 8, pl.z + s.z * 8); c.lookAt(pl.x, pl.y + .6, pl.z); c.updateMatrixWorld(); uni.uPM.value.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse); const vis = me.grp.visible; me.grp.visible = true; const un = RIDE.under.visible; RIDE.under.visible = false; ps.scene.add(me.grp); renderer.setRenderTarget(ps.rt); renderer.setClearColor('#000', 0); renderer.clear(); renderer.render(ps.scene, c); RS.add(me.grp); me.grp.visible = vis; RIDE.under.visible = un; renderer.setClearColor(night ? '#0b1120' : '#9fb6d6', 1); }
+    { const c = ps.cam, w = CAR.on ? 2.35 : 1.5; if (c.right !== w) { c.left = c.bottom = -w; c.right = c.top = w; c.updateProjectionMatrix(); } const s = night ? REAL.shadowDir : uni.uSun.value; c.position.set(pl.x + s.x * 8, pl.y + .6 + s.y * 8, pl.z + s.z * 8); c.lookAt(pl.x, pl.y + .6, pl.z); c.updateMatrixWorld(); uni.uPM.value.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse); const vis = me.grp.visible; me.grp.visible = true; const un = RIDE.under.visible; RIDE.under.visible = false; ps.scene.add(me.grp); const cg = CAR.on && CAR.body?.G, us = under2(), uv = us.visible; if (cg) { us.visible = false; ps.scene.add(cg); } renderer.setRenderTarget(ps.rt); renderer.setClearColor('#000', 0); renderer.clear(); renderer.render(ps.scene, c); RS.add(me.grp); if (cg) { RS.add(cg); us.visible = uv; } me.grp.visible = vis; RIDE.under.visible = un; renderer.setClearColor(night ? '#0b1120' : '#9fb6d6', 1); }
     if (night) { const L = REAL.lamps, e = camera.position, d = v3.set(-Math.sin(cam.yaw), 0, -Math.cos(cam.yaw)), o = [...L].sort((a, b) => (a.distanceTo(e) - (a.x - e.x) * d.x * .35 - (a.z - e.z) * d.z * .35) - (b.distanceTo(e) - (b.x - e.x) * d.x * .35 - (b.z - e.z) * d.z * .35)); for (let i = 0; i < 4; i++) uni.uNear.value[i].copy(o[i]); } finish(RS, +night); renderer.shadowMap.enabled = old;
   };
   const NOLAMP = BLACK;
@@ -502,7 +547,8 @@ const REAL = { on: false, mode: 0, busy: false, base: 'real/' };        // mode:
   REAL.more = [
     { id: 'glenheadt', n: 'The Glenhead Tavern', f: 'Low and white, with the bar on the left and the lounge on the right.', real: [82, -40.5, .5] },
     { id: 'chapel', n: 'Chapel Road', f: 'St Mary’s on one side, the primary school on the other.', real: [-31, -92, 2.8] },
-    { id: 'garage', n: 'The Peugeot garage', f: 'The bottom of the hill, where the town begins.', real: [603, 27, -1.25] },
+    { id: 'garage', n: 'The Peugeot garage', f: 'The car dealer. Scooters from £1,000, cars from £5,000. Ask for Gordon.', real: SHOPS.real.lotTp },
+    { id: 'shops', n: 'Hardgate shops', f: 'Betty buys presents here, £500 for each one.', real: SHOPS.real.shopTp },
     { id: 'round', n: 'Hardgate Roundabout', f: 'The big tree is lit until the bells.', real: [628, -101, 1.9] },
     { id: 'terminus', n: 'Faifley Terminus', f: 'The top of the bus route, under the hills.', real: [1404, -183, 1.9] },
     { id: 'bryson', n: 'Bryson Street', f: 'Four-storey flats on both sides.', real: [1388.3, -303.6, 1.96] },
@@ -513,8 +559,9 @@ const REAL = { on: false, mode: 0, busy: false, base: 'real/' };        // mode:
   const spotArea = p => p.real[0] > 700 && p.real[1] < -200 ? 'Faifley' : p.real[0] > 470 ? 'Hardgate' : 'Duntocher';
   REAL.areaOf = spotArea;
   REAL.hop = async p => { if (pl.room) { outside(); REAL.indoors(false); } const q = p.real || REAL.places().find(k => k.id === p.id)?.real; if (!q) { toast('That one’s outside the photo-real town.', 3); return; } if (REAL.busy) return; REAL.busy = true; $('#fade').classList.add('on'); quiet(); try { await new Promise(r => setTimeout(r, TEST ? 0 : 380)); await REAL.go(...q); pl.yaw = q[2] + Math.PI; cam.pitch = .1; refill(true); grass(); lookT = 0; } finally { $('#fade').classList.remove('on'); REAL.busy = false; } };
+  REAL.inside = (x, z) => { const o = { x, z }; outOf(o); return o.x !== x || o.z !== z; };
   REAL.free = o => { outOf(o); push(o, .28); }; REAL.ground = ground; REAL.push = push; REAL.lightAt = lightAt; REAL.inPlay = inPlay;
   REAL.hits = (x, y, z) => { const g = ground(x, z); for (const c of boxes(x, z)) if (y < g + (c.h > 2 ? 5 : .75) && Math.abs((x - c.x) * c.ux + (z - c.z) * c.uz) < c.hw + .05 && Math.abs(-(x - c.x) * c.uz + (z - c.z) * c.ux) < c.hd + .05) return true; return false; };
   REAL.reach = (x, z) => { if (inPlay(x, z)) return [x, z]; const e = edgeOf(x, z), c = [450, -300], l = Math.hypot(c[0] - e[1], c[1] - e[2]); return [e[1] + (c[0] - e[1]) / l * 1.5, e[2] + (c[1] - e[2]) / l * 1.5]; }; REAL.near = (x, z) => { const n = street(x, z); return n && `${n}, ${areaName(x, z)}`; };
-  REAL.debug = () => ({ push, RS, uni, ground, tiles, pools, refill, grass, envStep, reenv: () => { envAt = [1e9, 0]; envI = -1; for (let i = 0; i < 6; i++) envStep(); }, inPlay, lightAt, T, boxes });
+  REAL.veil = []; REAL.debug = () => ({ push, RS, uni, ground, tiles, pools, refill, grass, envStep, reenv: () => { envAt = [1e9, 0]; envI = -1; for (let i = 0; i < 6; i++) envStep(); }, inPlay, lightAt, T, boxes });
 }

@@ -57,11 +57,16 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 #top{position:absolute;top:calc(12px + var(--st));left:calc(12px + var(--sl));right:calc(12px + var(--sr));display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
 .chip{display:flex;align-items:center;gap:9px;background:#1b1a4bcc;border-radius:14px;padding:9px 13px;font-weight:700;min-height:44px}
 .chip svg{flex:none}
+#bag{display:flex;flex-direction:column;align-items:flex-start;gap:6px}
+#cash{min-height:36px;padding:6px 13px;gap:8px}
+#cash b{color:var(--gold);font-size:17px;font-weight:800}
+#cash span{font-size:14px;font-weight:600;white-space:nowrap}
+#cash span:empty{display:none}
 #dist{font-weight:500;color:#d5d8ff;font-size:14px;white-space:nowrap}
 #arrow{transition:transform .1s linear}
 #tools{display:flex;gap:8px}
 .ico{width:46px;height:46px;border-radius:14px;background:#1b1a4bcc;display:grid;place-items:center}
-#banner{position:absolute;top:calc(76px + var(--st));left:0;right:0;text-align:center;padding:0 18px;opacity:0;transform:translateY(-8px);transition:opacity .5s,transform .5s;text-shadow:0 2px 14px #0b0a30,0 0 3px #0b0a30}
+#banner{position:absolute;top:calc(116px + var(--st));left:0;right:0;text-align:center;padding:0 18px;opacity:0;transform:translateY(-8px);transition:opacity .5s,transform .5s;text-shadow:0 2px 14px #0b0a30,0 0 3px #0b0a30}
 #banner.on{opacity:1;transform:none}
 #banner h2{font-size:clamp(34px,8.5vw,56px);color:var(--snow)}
 #banner p{margin:6px auto 0;max-width:44ch;font-weight:700;font-size:15.5px;line-height:1.35}
@@ -70,7 +75,13 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 #pads{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(16px + var(--sb));display:flex;gap:10px}
 .pad{width:64px;height:64px;flex:none;border-radius:50%;background:#1b1a4bb8;display:grid;place-items:center;border:2px solid #ffffff4d}
 .pad:active{background:var(--claret)}
-#run,#ride{align-content:center;gap:1px;font-size:13px;line-height:1;color:var(--snow)}
+#horn,#out,.driving #ball,.driving #jump{display:none}
+.driving #horn,.driving #out{display:grid}
+#out{white-space:nowrap;letter-spacing:-.02em}
+#mph{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(122px + var(--sb));text-align:center;font-weight:800;font-size:34px;line-height:1;text-shadow:0 2px 10px #000a;display:none}
+#mph small{display:block;font-size:13px;font-weight:700;opacity:.85;margin-top:2px}
+.driving #mph{display:block}
+#run,#ride,#out{align-content:center;gap:1px;font-size:13px;line-height:1;color:var(--snow)}
 #run[aria-pressed=true],#ride[aria-pressed=true]{background:var(--gold);color:#3a1204;border-color:#fff3dc}
 .stick{position:absolute;width:124px;height:124px;border-radius:50%;border:2px solid #ffffff59;background:#1b1a4b52;bottom:calc(102px + var(--sb))}
 #stick{left:calc(22px + var(--sl))}
@@ -80,20 +91,23 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 #act{bottom:calc(242px + var(--sb))}
 #toast{position:absolute;left:50%;bottom:calc(312px + var(--sb));transform:translateX(-50%);width:max-content;background:var(--claret);border-radius:14px;padding:10px 18px;font-weight:700;opacity:0;transition:opacity .3s;text-align:center;max-width:88vw}
 #toast.on{opacity:1}
-@media (min-width:620px),(max-height:480px){.stick{bottom:calc(26px + var(--sb))}#act{bottom:calc(98px + var(--sb))}#toast{bottom:calc(166px + var(--sb))}}
+@media (min-width:620px),(max-height:480px){#mph{bottom:calc(98px + var(--sb))}#banner{top:calc(76px + var(--st))}.driving #act{bottom:calc(152px + var(--sb))}.driving #toast{bottom:calc(220px + var(--sb))}.stick{bottom:calc(26px + var(--sb))}#act{bottom:calc(98px + var(--sb))}#toast{bottom:calc(166px + var(--sb))}}
 @media (max-width:350px){.stick{width:108px;height:108px;bottom:calc(98px + var(--sb))}}
 .keys #act{bottom:calc(60px + var(--sb))}
 .keys #toast{bottom:calc(132px + var(--sb))}
-@media (max-height:480px){#banner{top:calc(52px + var(--st))}.stick{width:112px;height:112px;bottom:calc(16px + var(--sb))}#stick{left:calc(18px + var(--sl))}#eyes{right:calc(18px + var(--sr))}#act{bottom:calc(90px + var(--sb))}#toast{bottom:calc(152px + var(--sb))}.keys #act{bottom:calc(30px + var(--sb))}.keys #toast{bottom:calc(98px + var(--sb))}}
+@media (max-height:480px){#banner{top:calc(52px + var(--st))}#mph{left:calc(16px + var(--sl));top:calc(108px + var(--st));bottom:auto;transform:none;font-size:26px}#mph small{display:inline;margin-left:4px}.stick{width:112px;height:112px;bottom:calc(16px + var(--sb))}#stick{left:calc(18px + var(--sl))}#eyes{right:calc(18px + var(--sr))}#act{bottom:calc(90px + var(--sb))}#toast{bottom:calc(152px + var(--sb))}.keys #act{bottom:calc(30px + var(--sb))}.keys #toast{bottom:calc(98px + var(--sb))}}
 @media (max-width:384px){#tools{gap:6px}#tools .ico{width:42px;height:44px}.chip{gap:7px;padding:9px 10px}}
 @media (max-width:350px){#dist{display:none!important}}
 </style>
 <div id="hud" aria-live="polite">
   <div id="top">
+    <div id="bag">
     <div class="chip" id="count" role="status">
       <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="9" width="18" height="12" rx="2" fill="#d8365c"/><rect x="2" y="6.500" width="20" height="4.500" rx="1.500" fill="#f0567a"/><path d="M10.500 6.500h3V21h-3z" fill="#ffc862"/><path d="M12 6.500C8 6.500 6.500 2 9.200 2 11 2 12 4.500 12 6.500c0-2 1-4.500 2.800-4.500C17.500 2 16 6.500 12 6.500z" fill="#ffc862"/></svg>
       <span id="num">0 of 12</span>
       <svg id="arrow" width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 1l6.500 17L10 14.200 3.500 18z" fill="#ffc862"/></svg><span id="dist"></span>
+    </div>
+    <div class="chip" id="cash" role="status"><b>£0</b><span></span></div>
     </div>
     <div id="tools">
       <button class="ico" id="btrav" aria-label="Fast travel"><svg width="26" height="26" viewBox="0 0 26 26" fill="none" stroke="#fff3dc" stroke-width="2.1" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M13 2v2.500M13 11v2M13 19.500V24M9.500 24h7"/><path d="M4.500 4.500h13l4 3.250-4 3.250h-13z" fill="#ffc862" stroke="#ffc862"/><path d="M21.500 13h-13l-4 3.250 4 3.250h13z"/></svg></button>
@@ -103,14 +117,17 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
   </div>
   <div id="banner"><h2></h2><p></p></div>
   <div id="toast"></div>
+  <div id="mph" aria-hidden="true">0<small>mph</small></div>
   <button id="act" hidden></button>
   <div id="stick" class="stick"><i></i></div>
   <div id="eyes" class="stick"><i></i></div>
   <div id="pads">
     <button class="pad" id="run" aria-pressed="false"><svg width="30" height="28" viewBox="0 0 30 28" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="19.500" cy="4.500" r="2.900" fill="currentColor" stroke="none"/><path d="M9.500 9.500l5.500-1.500 3 2-3.500 6 4.500 3.500-1 6.500M14 16.500l-2.500 4.500-6 .5M18 10.500l2.500 3 4.500-.5M2 10h4M1 15h5"/></svg>Run</button>
-    <button class="pad" id="ride" aria-pressed="false"><svg width="32" height="28" viewBox="0 0 32 28" fill="none" stroke="currentColor" stroke-width="2.800" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6.500" cy="22" r="3.600"/><circle cx="25.500" cy="22" r="3.600"/><path d="M10.500 21.500h8.500c0-3 1.500-5.500 4.300-6.200M23.800 18.200L20.500 3h-5"/></svg>Scooter</button>
+    <button class="pad" id="ride" aria-pressed="false"><svg width="32" height="28" viewBox="0 0 32 28" fill="none" stroke="currentColor" stroke-width="2.800" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6.500" cy="22" r="3.600"/><circle cx="25.500" cy="22" r="3.600"/><path d="M10.500 21.500h8.500c0-3 1.500-5.500 4.300-6.200M23.800 18.200L20.500 3h-5"/></svg>Vehicle</button>
     <button class="pad" id="ball" aria-label="Throw a snowball"><svg width="32" height="32" viewBox="0 0 32 32"><circle cx="19" cy="13" r="9" fill="#eef3ff"/><path d="M12.500 17a8.500 8.500 0 0 0 13 1.500A9 9 0 0 1 12.500 17z" fill="#aab6ea"/><path d="M3 27l6-5M4 20l4-3M10 29l4-4" stroke="#eef3ff" stroke-width="2.200" stroke-linecap="round"/></svg></button>
     <button class="pad" id="jump" aria-label="Jump"><svg width="32" height="32" viewBox="0 0 32 32" fill="none" stroke="#eef3ff" stroke-width="3.400" stroke-linecap="round" stroke-linejoin="round"><path d="M16 26V7M7 15l9-9 9 9"/></svg></button>
+    <button class="pad" id="horn" aria-label="Sound the horn"></button>
+    <button class="pad" id="out"></button>
   </div>
 </div>
 
@@ -139,6 +156,52 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 #mapfoot div{display:flex;gap:8px;flex-wrap:wrap}#mapfoot div[hidden],#goin[hidden]{display:none}
 #mapfoot button{background:var(--gold);color:#3a1204;border-radius:12px;padding:13px 16px}
 #mapfoot button.alt{background:var(--night2);color:var(--cream)}
+#deal .list{flex:1;min-height:0;overflow:auto;touch-action:pan-y;display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(min(100%,310px),1fr));grid-auto-rows:max-content;align-content:start;padding:2px}
+#deal .purse{margin-left:auto;margin-right:14px;font-weight:800;font-size:20px;color:var(--gold)}
+#deal .say{margin:0 0 14px;color:#d5d8ff;max-width:60ch}
+.veh{background:var(--night2);border-radius:20px;overflow:hidden;display:flex;flex-direction:column}
+.veh .pic{aspect-ratio:16/9;background:#0d1326 no-repeat;background-size:400% 500%}
+.veh .bd{padding:14px 16px 16px;display:flex;flex-direction:column;gap:10px;flex:1}
+.veh .hd{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.veh .hd b{font-size:19px;font-weight:800}
+.veh .hd i{font-style:normal;font-weight:800;font-size:18px;color:var(--gold)}
+.veh p{margin:0;font-size:15px;line-height:1.4;color:#d5d8ff}
+.veh .st{display:flex;gap:22px;flex-wrap:wrap}
+.veh .st span{font-size:13.5px;font-weight:700;display:flex;align-items:center;gap:8px}
+.veh .st em{display:flex;gap:3px}
+.veh .st u{width:14px;height:6px;border-radius:3px;background:#ffffff26}
+.veh .st u.on{background:var(--gold)}
+.veh .ft{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:auto;flex-wrap:wrap}
+.veh .cl{display:flex;gap:8px}
+.veh .go{flex:1;background:var(--gold);color:#3a1204;border-radius:13px;padding:13px 16px;min-height:48px;white-space:nowrap}
+.veh .go.alt{background:var(--claret);color:#fff}
+.veh .go[aria-disabled=true]{background:#12113a;color:#b9bdf0}
+.veh .go:active{transform:translateY(1px)}
+#pick{position:fixed;inset:0;z-index:14;background:#0a0b2a66;display:flex;align-items:flex-end;justify-content:center;padding:12px calc(12px + var(--sr)) calc(12px + var(--sb)) calc(12px + var(--sl))}
+#pick .in{width:min(720px,100%);background:#1b1a4bf5;border-radius:24px;padding:16px;box-shadow:0 14px 50px #0009;max-height:100%;overflow:auto;touch-action:pan-y}
+#pick header{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+#pick h2{font-size:30px;color:var(--snow)}
+#pick .opts{display:grid;gap:8px;grid-template-columns:repeat(3,1fr)}
+#pick .opts button{background:#12113a;border-radius:16px;padding:12px 6px 11px;display:grid;justify-items:center;gap:3px;color:var(--snow);border:2px solid transparent}
+#pick .opts b{font-size:15px;font-weight:800}
+#pick .opts i{font-style:normal;font-size:13px;font-weight:600;color:#b9bdf0}
+#pick .opts .locked svg,#pick .opts .locked b{opacity:.55}
+#pick .opts .locked i{color:var(--gold)}
+#pick .opts button[aria-pressed=true]{background:var(--gold);color:#3a1204;border-color:#fff3dc}
+#pick .opts button[aria-pressed=true] i{color:#3a1204}
+#pick p{margin:12px 2px 0;font-size:14.5px;color:#d5d8ff}
+#pop{position:fixed;inset:0;z-index:16;background:#0a0b2a99;display:grid;place-items:center;padding:20px}
+#pop .in{width:min(400px,100%);background:var(--cream);color:#2a1530;border-radius:24px;padding:24px 22px 20px;text-align:center;box-shadow:0 18px 60px #000a;animation:pop .32s cubic-bezier(.2,1.3,.4,1)}
+@keyframes pop{from{transform:scale(.86);opacity:0}}
+@media (prefers-reduced-motion:reduce){#pop .in{animation:none}}
+#pop .ic{width:76px;height:76px;margin:0 auto 12px;border-radius:50%;background:var(--claret);color:#ffe7b0;display:grid;place-items:center}
+#pop h2{font-size:34px;line-height:1.05;color:var(--claret);margin:0 0 8px}
+#pop p{margin:0 0 18px;font-size:17px;line-height:1.42}
+#pop .bt{display:grid;gap:9px}
+#pop .bt button{background:var(--gold);color:#3a1204;border-radius:14px;padding:14px;min-height:50px;font-size:17px}
+#pop .bt .alt{background:#efdcc0;color:#2a1530}
+@media (max-height:480px){#pop .in{width:min(620px,100%);padding:16px 20px}#pop .ic{display:none}#pop .bt{grid-auto-flow:column}#pop p{margin-bottom:12px}#pick .opts{grid-template-columns:repeat(6,1fr)}}
+@media (min-width:620px){#pick .opts{grid-template-columns:repeat(6,1fr)}}
 #set .rows{display:grid;gap:12px;max-width:560px;overflow:auto;touch-action:pan-y}
 #set .row{display:flex;justify-content:space-between;align-items:center;gap:12px;background:var(--night2);border-radius:16px;padding:12px 14px;flex-wrap:wrap}
 #set .row>span{font-weight:700}
@@ -177,6 +240,13 @@ body.real #fade{background:#070b14}
   <header><h2>Fast travel</h2><button class="close" id="travx">Close</button></header>
   <div class="list"></div>
 </section>
+<section class="sheet" id="deal" hidden aria-label="The showroom">
+  <header><h2>Showroom</h2><span class="purse"></span><button class="close" id="dealx">Close</button></header>
+  <p class="say">Gordon: “All ready to drive away tonight. Pick your colour first.”</p>
+  <div class="list"></div>
+</section>
+<section id="pick" hidden role="dialog" aria-label="Choose your vehicle"><div class="in"><header><h2>Your vehicles</h2><button class="close" id="pickx">Close</button></header><div class="opts"></div><p></p></div></section>
+<section id="pop" hidden role="alertdialog" aria-labelledby="poph"><div class="in"><div class="ic"></div><h2 id="poph"></h2><p></p><div class="bt"></div></div></section>
 <section class="sheet" id="set" hidden>
   <header><h2>Settings</h2><button class="close" id="setx">Close</button></header>
   <div class="rows">
