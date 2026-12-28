@@ -105,7 +105,7 @@ let toastT = 0, banT = 0;
 const toast = (t, s = 2.6) => { const e = $('#toast'); e.textContent = t; e.classList.add('on'); toastT = s; };
 const banner = (h, p = '', s = 4.5) => { const e = $('#banner'); e.querySelector('h2').textContent = h; e.querySelector('p').textContent = p; e.classList.add('on'); banT = s; };
 let talk = null, facing = null;
-function say(name, lines, end, opts) { talk = { name, lines: [].concat(lines), i: 0, end, opts }; keys.clear(); stick.x = stick.y = 0; showLine(); }
+function say(name, lines, end, opts) { talk = { name, lines: [].concat(lines), i: 0, end, opts }; keys.clear(); stick.x = stick.y = eyes.x = eyes.y = 0; showLine(); }
 function showLine() {
   const t = talk, box = $('#talk'); box.hidden = false; box.querySelector('b').textContent = t.name; box.querySelector('p').textContent = t.lines[t.i]; const last = t.i === t.lines.length - 1, o = $('#opts'); o.replaceChildren();
   if (last && t.opts) { t.opts.forEach((q, i) => { const b = document.createElement('button'); b.textContent = q; b.onclick = () => t.pick(i, b); o.append(b); }); $('#more').hidden = true; document.exitPointerLock?.(); } else { $('#more').hidden = false; $('#more').textContent = last ? 'Cheers' : 'Next'; } $('#act').hidden = true;
@@ -228,7 +228,7 @@ for (const [id, l] of [['dunti', 'Go into the Dunti'], ['tavern', 'Go into the T
 interact.push({ x: -177, z: -497, r: 3.6, label: 'Grab a sledge', fn: () => mount(), when: () => !pl.sled });
 
 // ---- sledging
-function mount() { pl.sled = { v: 1.5, t: 0, top: 0 }; const s = gS(pl.x, pl.z); pl.yaw = Math.hypot(...s) > .05 ? Math.atan2(-s[0], -s[1]) : pl.yaw; cam.yaw = pl.yaw + Math.PI; sled.m.visible = true; toast(touch ? 'Steer with the stick. Jump to get off.' : 'Steer with A and D. Space to get off.', 3.5); ding([392, 523], .1, .1); }
+function mount() { pl.sled = { v: 1.5, t: 0, top: 0 }; const s = gS(pl.x, pl.z); pl.yaw = Math.hypot(...s) > .05 ? Math.atan2(-s[0], -s[1]) : pl.yaw; cam.yaw = pl.yaw + Math.PI; sled.m.visible = true; toast(touch ? 'Steer with the left stick. Jump to get off.' : 'Steer with A and D. Space to get off.', 3.5); ding([392, 523], .1, .1); }
 function dismount() { if (!pl.sled) return; const s = pl.sled; pl.sled = null; sled.m.visible = false; me.grp.rotation.x = 0; if (s.top > 9) { const k = Math.round(s.top * 2.237); toast(`Top speed ${k} mph${k > (S.best || 0) ? '. Your best yet!' : '.'}`, 3.5); if (k > (S.best || 0)) { S.best = k; save(); } } }
 
 // ---- the electric scooter: left thumb (or W and S) is the throttle and the brake, and it steers to wherever you look
@@ -262,7 +262,7 @@ const TN = 260, track = new THREE.InstancedMesh(new THREE.PlaneGeometry(.075, 1)
 function layTrack(x0, z0, x1, z1) { const y0 = gH(x0, z0) + .018, y1 = gH(x1, z1) + .018, mx = (x0 + x1) / 2, mz = (z0 + z1) / 2, s = gS(mx, mz); tz3.set(x1 - x0, y1 - y0, z1 - z0); ty3.set(-s[0], 1, -s[1]).normalize(); tx3.crossVectors(ty3, tz3).normalize(); if (REAL.on) tx3.multiplyScalar(.8); tm.makeBasis(tx3, ty3, tz3); tm.setPosition(mx, Math.max((y0 + y1) / 2, gH(mx, mz) + .018), mz); track.setMatrixAt(trI = (trI + 1) % TN, tm); track.instanceMatrix.needsUpdate = true; }
 const riding = () => !!S.ride && !pl.room && !pl.sled;
 function rideStep() {                                             // getting on and off: indoors and on the sledge it waits for you
-  const on = riding(), R = RIDE; if (on === R.on) return; R.on = on; R.v = R.turn = R.lean = R.bar = R.pit = 0; R.x = pl.x; R.z = pl.z; R.trail = 0; R.last = null; R.m.visible = on; if (on && !R.under.children.length) LIFE.shade(R.under); R.under.visible = REAL.on; me.grp.rotation.set(0, pl.yaw, 0); if (on) pl.vx = pl.vz = 0; document.body.classList.toggle('riding', on); if (!on) motor(0, 0);
+  const on = riding(), R = RIDE; if (on === R.on) return; R.on = on; R.v = R.turn = R.lean = R.bar = R.pit = 0; R.x = pl.x; R.z = pl.z; R.trail = 0; R.last = null; R.m.visible = on; if (on && !R.under.children.length) LIFE.shade(R.under); R.under.visible = REAL.on; me.grp.rotation.set(0, pl.yaw, 0); if (on) pl.vx = pl.vz = 0; lit(); if (!on) motor(0, 0);
 }
 function scooter(dt, iy, kx) {
   const R = RIDE, real = REAL.on, still = !!(talk || show || sheet || busy || REAL.busy), k = real ? .8 : 1, top = (real ? 13.5 : 19) * (pl.warm > 0 ? 1.12 : 1);
@@ -325,23 +325,30 @@ const SMALL = new THREE.Vector3(.8, .8, .8);
 function print(side) { const x = pl.x + Math.cos(pl.yaw) * .13 * side, z = pl.z - Math.sin(pl.yaw) * .13 * side, s = gS(x, z); fv.set(-s[0], 1, -s[1]).normalize(); fq.setFromUnitVectors(UP, fv); fq2.setFromAxisAngle(UP, pl.yaw); fq.multiply(fq2); fm.compose(fv.set(x, gH(x, z) + .025, z), fq, REAL.on ? SMALL : ONE); foot.setMatrixAt(fpI = (fpI + 1) % FP, fm); foot.instanceMatrix.needsUpdate = true; }
 
 // ============================================================ controls
-const keys = new Set(), stick = { x: 0, y: 0, id: null, ox: 0, oy: 0 }, look = { id: null, x: 0, y: 0 }; let playing = false, wantJump = 0, sheet = null, target = null;
-const canvas = $('#c'), stickE = $('#stick'), knob = $('#stick i');
+const thumb = q => { const el = $(q); return { x: 0, y: 0, id: null, ox: 0, oy: 0, el, knob: el.querySelector('i') }; }, keys = new Set(), stick = thumb('#stick'), eyes = thumb('#eyes'), sticks = [stick, eyes], look = { id: null, x: 0, y: 0 }; let playing = false, wantJump = 0, sheet = null, target = null;
+const canvas = $('#c');
+// Two thumbsticks that work the same way: the circle comes to wherever the thumb lands on its side. The left one goes, the right one looks.
 // Fingers are read from touch events, because each one lists every finger really on the glass. If iOS drops the
 // "lifted" event (a system swipe, a call, a notification), the next event shows the finger is gone and we let go.
-function dropStick() { stick.id = null; stick.x = stick.y = 0; knob.style.transform = ''; stickE.style.cssText = ''; }
-function letGo() { dropStick(); look.id = null; keys.clear(); }
-function moveStick(cx, cy) { const r = 48, dx = cx - stick.ox, dy = cy - stick.oy, l = Math.hypot(dx, dy), k = l > r ? r / l : 1; stick.x = dx * k / r; stick.y = dy * k / r; knob.style.transform = `translate(${dx * k}px,${dy * k}px)`; }
+function dropStick(s) { s.id = null; s.x = s.y = 0; s.knob.style.transform = ''; s.el.style.cssText = ''; }
+function letGo() { sticks.forEach(dropStick); look.id = null; keys.clear(); }
+function holdStick(s, id, x, y) { s.id = id; s.ox = clamp(x, 66, innerWidth - 66); s.oy = clamp(y, 66, innerHeight - 66); const r = s.el.offsetWidth / 2; s.el.style.cssText = `left:${s.ox - r}px;top:${s.oy - r}px;right:auto;bottom:auto`; moveStick(s, x, y); }
+function moveStick(s, cx, cy) { const r = 48, dx = cx - s.ox, dy = cy - s.oy, l = Math.hypot(dx, dy), k = l > r ? r / l : 1; s.x = dx * k / r; s.y = dy * k / r; s.knob.style.transform = `translate(${dx * k}px,${dy * k}px)`; }
 const turn = (dx, dy, k) => { cam.yaw -= dx * k * S.look; cam.pitch = clamp(cam.pitch + dy * k * .8 * S.look, -.28, 1.15); cam.held = true; };
-function fingers(e) { const on = new Set([...e.touches].map(t => t.identifier)); if (stick.id !== null && !on.has(stick.id)) dropStick(); if (look.id !== null && look.id !== 'mouse' && !on.has(look.id)) look.id = null; }
+const gaze = { x: 0, y: 0 };                                       // the right stick: hold it over to keep turning, further over turns faster
+function eyeStep(dt) {
+  const m = Math.hypot(eyes.x, eyes.y), g = m < .12 || sheet || show || busy ? 0 : ((m - .12) / .88) ** 1.5 / m, k = 1 - Math.exp(-15 * dt); gaze.x = lerp(gaze.x, eyes.x * g, k); gaze.y = lerp(gaze.y, eyes.y * g, k); if (!g && Math.abs(gaze.x) + Math.abs(gaze.y) < .004) { gaze.x = gaze.y = 0; return; }
+  cam.yaw -= gaze.x * (RIDE.on ? 2.3 : 2.9) * S.look * dt; cam.pitch = clamp(cam.pitch + gaze.y * 1.5 * S.look * dt, -.28, 1.15); cam.held = true;
+}
+function fingers(e) { const on = new Set([...e.touches].map(t => t.identifier)); for (const s of sticks) if (s.id !== null && !on.has(s.id)) dropStick(s); if (look.id !== null && look.id !== 'mouse' && !on.has(look.id)) look.id = null; }
 canvas.addEventListener('touchstart', e => {
   if (!playing) return; e.preventDefault(); fingers(e); canvas.focus({ preventScroll: true }); if (talk && !talk.opts) return nextLine();
   for (const t of e.changedTouches) {
-    if (stick.id === null && t.clientX < innerWidth * .46 && t.clientY > innerHeight * .34) { stick.id = t.identifier; stick.ox = clamp(t.clientX, 66, innerWidth); stick.oy = clamp(t.clientY, 66, innerHeight - 66); const r = stickE.offsetWidth / 2; stickE.style.cssText = `left:${stick.ox - r}px;top:${stick.oy - r}px;bottom:auto`; moveStick(t.clientX, t.clientY); }
+    const low = t.clientY > innerHeight * .34, s = !low ? null : t.clientX < innerWidth * .46 ? stick : t.clientX > innerWidth * .54 ? eyes : null; if (s && s.id === null) holdStick(s, t.identifier, t.clientX, t.clientY);
     else if (look.id === null) { look.id = t.identifier; look.x = t.clientX; look.y = t.clientY; }
   }
 }, { passive: false });
-canvas.addEventListener('touchmove', e => { if (!playing) return; e.preventDefault(); fingers(e); for (const t of e.changedTouches) if (t.identifier === stick.id) moveStick(t.clientX, t.clientY); else if (t.identifier === look.id) { turn(t.clientX - look.x, t.clientY - look.y, .0062); look.x = t.clientX; look.y = t.clientY; } }, { passive: false });
+canvas.addEventListener('touchmove', e => { if (!playing) return; e.preventDefault(); fingers(e); for (const t of e.changedTouches) { const s = sticks.find(q => q.id === t.identifier); if (s) moveStick(s, t.clientX, t.clientY); else if (t.identifier === look.id) { turn(t.clientX - look.x, t.clientY - look.y, .0062); look.x = t.clientX; look.y = t.clientY; } } }, { passive: false });
 for (const n of ['touchstart', 'touchend', 'touchcancel']) addEventListener(n, fingers, { capture: true, passive: true });
 for (const n of ['blur', 'pagehide', 'orientationchange']) addEventListener(n, letGo); document.addEventListener('visibilitychange', letGo); document.addEventListener('gesturestart', e => e.preventDefault());
 // the mouse
@@ -350,16 +357,17 @@ addEventListener('pointermove', e => { if (e.pointerType === 'touch' || !playing
 for (const n of ['pointerup', 'pointercancel']) addEventListener(n, e => { if (e.pointerType !== 'touch' && look.id === 'mouse') look.id = null; });
 canvas.addEventListener('wheel', e => { cam.dist = clamp(cam.dist + Math.sign(e.deltaY) * .6, 3, 12); }, { passive: true }); canvas.addEventListener('contextmenu', e => e.preventDefault());
 const press = (el, fn) => el.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); fn(); });
-const setRun = v => { S.run = v; save(); $('#run').setAttribute('aria-pressed', String(!!v)); }; setRun(S.run ? 1 : 0); let runAt = 0; const flipRun = () => { if (performance.now() - runAt < 250 || riding()) return; runAt = performance.now(); setRun(S.run ? 0 : 1); ding(S.run ? [523, 784] : [523, 392], .07, .08); }; press($('#run'), flipRun); $('#run').onclick = e => { if (e.detail === 0) flipRun(); };
-const setRide = v => { S.ride = v; save(); $('#ride').setAttribute('aria-pressed', String(!!v)); }; setRide(S.ride ? 1 : 0); let rideAt = 0;
-const flipRide = () => { if (performance.now() - rideAt < 250 && !TEST) return; rideAt = performance.now(); if (busy || show) return; if (pl.room) return toast(S.ride ? 'Your scooter’s waiting outside.' : 'Not in here. Take the scooter once you’re outside.', 2.4); dismount(); setRide(S.ride ? 0 : 1); ding(S.ride ? [392, 587, 880] : [587, 392], .06, .08); if (S.ride && !S.rode) { S.rode = 1; save(); toast(touch ? 'Left thumb up to go, down to brake or reverse. It steers where you look.' : 'W to go, S to brake or reverse. It steers where you look. C to get off.', 5); } };
+const lit = () => { $('#ride').setAttribute('aria-pressed', String(!!S.ride)); $('#run').setAttribute('aria-pressed', String(!!S.run && !RIDE.on)); };                        // only one of the two is ever lit outdoors
+const setRun = v => { S.run = v; save(); lit(); }; setRun(S.run ? 1 : 0); let runAt = 0; const flipRun = () => { if (performance.now() - runAt < 250 && !TEST) return; runAt = performance.now(); if (riding()) { if (busy || show) return; setRide(0); rideStep(); setRun(1); } else setRun(S.run ? 0 : 1); ding(S.run ? [523, 784] : [523, 392], .07, .08); }; press($('#run'), flipRun); $('#run').onclick = e => { if (e.detail === 0) flipRun(); };
+const setRide = v => { S.ride = v; save(); lit(); }; setRide(S.ride ? 1 : 0); let rideAt = 0;
+const flipRide = () => { if (performance.now() - rideAt < 250 && !TEST) return; rideAt = performance.now(); if (busy || show) return; if (pl.room) return toast(S.ride ? 'Your scooter’s waiting outside.' : 'Not in here. Take the scooter once you’re outside.', 2.4); dismount(); setRide(S.ride ? 0 : 1); ding(S.ride ? [392, 587, 880] : [587, 392], .06, .08); if (S.ride && !S.rode) { S.rode = 1; save(); toast(touch ? 'Left stick up to go, down to brake or reverse. Right stick to steer.' : 'W to go, S to brake or reverse. It steers where you look. C to get off.', 5); } };
 press($('#ride'), flipRide); $('#ride').onclick = e => { if (e.detail === 0) flipRide(); };
 press($('#jump'), () => wantJump = .15); press($('#ball'), throwBall); let near1 = null; let actAt = 0; const doAct = () => { if (performance.now() - actAt < 350 && !TEST) return; actAt = performance.now(); if (near1 && !talk && !busy && !$('#act').hidden) near1.fn(); canvas.focus({ preventScroll: true }); }; press($('#act'), doAct); $('#act').onclick = doAct;
 addEventListener('keydown', e => {
   if (!playing || e.ctrlKey || e.metaKey) return; const k = e.code; if (sheet) { if (k === 'Escape' || k === 'KeyM' || k === 'KeyT') closeSheet(); return; }
   if (talk) { if (['Enter', 'Space', 'KeyE'].includes(k) && document.activeElement?.parentElement?.id !== 'opts') { e.preventDefault(); if (!e.repeat) nextLine(); } if (talk.opts && /^Digit[1-3]$/.test(k)) $('#opts').children[+k[5] - 1]?.click(); return; }
   if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(k)) e.preventDefault(); keys.add(k); if (e.repeat) return;
-  if (k === 'Space') wantJump = .15; if (k === 'KeyF') throwBall(); if (k === 'KeyE' || k === 'Enter') { e.preventDefault(); doAct(); } if (k === 'KeyM') openMap(); if (k === 'KeyT') openTravel(); if (k === 'KeyC') flipRide(); if (k === 'KeyR' && !riding()) { flipRun(); toast(S.run ? 'Running. Press R to walk.' : 'Walking. Press R to run.', 2); }
+  if (k === 'Space') wantJump = .15; if (k === 'KeyF') throwBall(); if (k === 'KeyE' || k === 'Enter') { e.preventDefault(); doAct(); } if (k === 'KeyM') openMap(); if (k === 'KeyT') openTravel(); if (k === 'KeyC') flipRide(); if (k === 'KeyR') { flipRun(); toast(S.run ? 'Running. Press R to walk.' : 'Walking. Press R to run.', 2); }
 });
 addEventListener('keyup', e => keys.delete(e.code)); 
 
@@ -422,7 +430,7 @@ async function setReal(m) {                                       // 0 off, 1 da
 }
 const syncReal = () => { for (const b of $('#sreal').children) b.setAttribute('aria-pressed', String(+b.dataset.v === REAL.mode)); };
 $('#sreal').onclick = e => { const b = e.target.closest('button'); if (b) setReal(+b.dataset.v); };
-$('#keyhelp').textContent = touch ? 'Left thumb walks, right thumb looks around. The Run button keeps you running until you tap it again. On the scooter, slide your left thumb up to go and down to brake or reverse, and look with your right thumb to steer. The signpost at the top takes you straight to any place.' : 'W A S D to walk, hold Shift to run or press R to keep running, mouse to look, Space to jump, E to talk or go in, F to throw a snowball, T for fast travel, M for the map. C gets the scooter: W to go, S to brake or reverse, and it steers where you look.';
+$('#keyhelp').textContent = touch ? 'The left stick walks and the right stick looks around. Hold the right one over to keep turning, or swipe the top of the screen. Run keeps you running until you tap it again. On the scooter, push the left stick up to go and down to brake or reverse, and steer with the right stick. The signpost at the top takes you straight to any place.' : 'W A S D to walk, hold Shift to run or press R to keep running, mouse to look, Space to jump, E to talk or go in, F to throw a snowball, T for fast travel, M for the map. C gets the scooter: W to go, S to brake or reverse, and it steers where you look.';
 
 // ============================================================ finale
 let show = null;
@@ -556,7 +564,7 @@ function perf(dt) {
 }
 function step(dt) {
   U.uTime.value += dt; frame++; if (toastT > 0 && (toastT -= dt) <= 0) $('#toast').classList.remove('on'); if (banT > 0 && (banT -= dt) <= 0) $('#banner').classList.remove('on'); pl.warm = Math.max(0, pl.warm - dt); edgeMsg.t -= dt;
-  if (playing) rideStep(); if (REAL.on && !playing) { REAL.title(dt); return; }
+  if (playing) { rideStep(); eyeStep(dt); } if (REAL.on && !playing) { REAL.title(dt); return; }
   if (REAL.on && !pl.room) { REAL.step(dt); musicTick(); return; }
   if (!playing) { titleCam(U.uTime.value); folkStep(dt); trafficStep(dt); dogStep(dt); lightsAndSnow(); return; }
   if (!sheet) { movePlayer(dt); folkStep(dt); dogStep(dt); trafficStep(dt); ballStep(dt); interactStep(); questStep(dt); pl.room?.tick?.(dt); if (eve) eveStep(dt); if (!showStep(dt)) moveCamera(dt); if (REAL.on && pl.room) REAL.keep(dt); if (pl.room?.real) ROOM.step(dt); } musicTick(); lightsAndSnow();
@@ -581,7 +589,7 @@ function start() {
   setTimeout(() => { if (talk || pl.room || busy) return; if (REAL.missed) return toast('The photo-real town couldn’t load, so here’s the storybook one. Try again in Settings.', 6); if (!S.met) banner('Christmas Eve, Hardgate Cross', REAL.on ? 'Pip the elf is by the big tree. He looks worried.' : 'Pip the elf is by the village tree in Duntocher. He looks worried.', 6); else banner('Hardgate Cross', S.done ? 'Every present is home. Merry Christmas!' : `${S.got.length} of ${TOTAL} presents found.`, 4); }, TEST ? 0 : 900);
 }
 $('#start').onclick = start; $('#fresh').onclick = () => { S.got = []; S.seen = []; S.done = false; S.met = 0; S.homes = {}; S.dry = 0; S.candles = 0; S.real ||= 0; store.set(S); GIFTS.forEach(p => p.m && (p.m.visible = true)); refreshUnder(); hud(); if (!REAL.on) opening(); cam.pitch = .12; start(); };
-$('#title').classList.remove('solid'); $('#loading').hidden = true; $('#startrow').hidden = false; $('#howto').hidden = false; $('#howto').textContent = touch ? 'Left thumb to walk, right thumb to look around. Tap Run to run, Scooter to ride, and the signpost to travel. Sound on is best.' : 'W A S D to walk, mouse to look, Shift to run, C for the scooter, E to talk and go in, T for fast travel. Sound on is best.'; if (S.got.length || S.done || S.met) { $('#start').textContent = S.done ? 'Carry on' : `Carry on (${S.got.length} of ${TOTAL} found)`; $('#fresh').hidden = false; }
+$('#title').classList.remove('solid'); $('#loading').hidden = true; $('#startrow').hidden = false; $('#howto').hidden = false; $('#howto').textContent = touch ? 'Left stick to walk, right stick to look around. Tap Run to run, Scooter to ride, and the signpost to travel. Sound on is best.' : 'W A S D to walk, mouse to look, Shift to run, C for the scooter, E to talk and go in, T for fast travel. Sound on is best.'; if (S.got.length || S.done || S.met) { $('#start').textContent = S.done ? 'Carry on' : `Carry on (${S.got.length} of ${TOTAL} found)`; $('#fresh').hidden = false; }
 window.claude?.hot?.snapshot?.(() => ({ s: S }));
-if (TEST) window.__G = { REAL, LIFE, ROOM, rooms, setReal, roomDoors, goIn, goHome, through, questStep, interactStep, get near1() { return near1; }, folkStep,  openTravel, setRun, setRide, flipRide, RIDE, riding, track, HOMES, nick, get eve() { return eve; }, sleigh, get fly() { return fly; }, stick, look, get lap() { return lap; }, set lap(v) { lap = v; }, THREE, ROADS, BRIDGE, S, pl, cam, camera, scene, renderer, step, draw, start, enter, leave, hop, PLACES, NPC, GIFTS, BURNS, LE, HOMES_E, slope, karaoke, darts, survey, rooms, U, Q, resize, H, solid, near, inBox, talk: () => talk, finale, tiles, lights, trees, homes, traffic, moon, quiz, collect, openMap, mount, keys, dog, roomGap: roadGap, get show() { return show; }, set play(v) { playing = v; }, me, pushOut, groundAt, view: () => view };
+if (TEST) window.__G = { REAL, LIFE, ROOM, rooms, setReal, roomDoors, goIn, goHome, through, questStep, interactStep, get near1() { return near1; }, folkStep,  openTravel, setRun, setRide, flipRide, RIDE, riding, track, HOMES, nick, get eve() { return eve; }, sleigh, get fly() { return fly; }, stick, eyes, look, get lap() { return lap; }, set lap(v) { lap = v; }, THREE, ROADS, BRIDGE, S, pl, cam, camera, scene, renderer, step, draw, start, enter, leave, hop, PLACES, NPC, GIFTS, BURNS, LE, HOMES_E, slope, karaoke, darts, survey, rooms, U, Q, resize, H, solid, near, inBox, talk: () => talk, finale, tiles, lights, trees, homes, traffic, moon, quiz, collect, openMap, mount, keys, dog, roomGap: roadGap, get show() { return show; }, set play(v) { playing = v; }, me, pushOut, groundAt, view: () => view };
 else { lastT = performance.now(); requestAnimationFrame(loop); }
