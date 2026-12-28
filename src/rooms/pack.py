@@ -19,7 +19,7 @@ while len(G) > N:
     c, i, j = min((cost(G[i], G[j]), i, j) for i in range(len(G)) for j in range(i)); a, b = G[i], G[j]; G = [g for k, g in enumerate(G) if k not in (i, j)] + [(a[0] | b[0], a[1] | b[1], a[2] + b[2])]
 G.append((set(os.path.basename(f) for f in glob.glob(O + 'g_*')), frozenset(['views']), 0)); shutil.rmtree(D, ignore_errors=True); os.makedirs(D); IX = {}
 for fs, u, s in G:
-    b = bytearray(); at = {}
+    b = bytearray(b'shelf\0\0\0'); at = {}
     for f in sorted(fs): at[f] = [len(b), sz(f)]; b += open(O + f, 'rb').read()
     n = 'k_' + hashlib.md5(b).hexdigest()[:8] + '.bin'; open(D + n, 'wb').write(b); [IX.__setitem__(f, [n, *q]) for f, q in at.items()]
 [shutil.copy(f, D) for f in glob.glob(O + 'r_*.bin')]
