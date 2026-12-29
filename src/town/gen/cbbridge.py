@@ -11,13 +11,19 @@ def _decktop(W, v, mat, col, dens=3.5):
     U, V_ = v[1] - v[0], v[3] - v[0]; f = np.cross(U, V_)[1] > 0; pt = W.patch(v[0], U if f else V_, V_ if f else U, dens); W.mesh(mat).add(v, Y, np.stack([v[:, 0], -v[:, 2]], 1), col, .5, pt, [[0, 1, 2], [0, 2, 3]] if f else [[0, 2, 1], [0, 3, 2]])
 def bridge(s, b):
     if not b['l'].buffer(b['half'] + 3).intersects(s.box): return
+    if b['id'] == 1201366131: return renfrew(s, b)
     W = s.w; Q = _sect(b); k = b['k']; foot = k == 'foot'; hw = min(b['half'], 1.0) if foot else b['half']; th = (.28 if foot else .9 if k == 'road' else 1.1) * S; CO = (.36, .35, .33); red = k == 'rail' and any(q[1] == 'road' for q in b['low']); RED = (.36, .030, .026); ST = (.13, .17, .20) if foot or k == 'rail' else (.30, .29, .27); r = random.Random(b['id']); wr = b['w']; steps = b['g'].get('highway') == 'steps'
     low = unary_union([l.buffer(w + (.6 if kk != 'rail' else 1.3), cap_style=2) for i, kk, l, w, sd in b['low']]) if b['low'] else Polygon(); under = lambda x, z: hgt.h1(x, z)
     for (t0, p0, n0, y0), (t1, p1, n1, y1) in zip(Q, Q[1:]):
         m = (p0 + p1) / 2
         if not s.inside(*m) or t1 - t0 < .02: continue
         L = t1 - t0; P3 = lambda p, n, o, y: (p[0] + n[0] * o, y, p[1] + n[1] * o); top = lambda a, c, mat, col, dy=0.: _decktop(W, np.array([P3(p0, n0, a, y0 + dy), P3(p1, n1, a, y1 + dy), P3(p1, n1, c, y1 + dy), P3(p0, n0, c, y0 + dy)]), mat, col)
-        if foot: top(-hw, hw, 'pave2', GCOL['pave'])
+        if foot and abs(y1 - y0) > .24 * L and abs(y1 - y0) > .1:                  # too steep for a ramp: steps
+            k_ = max(1, round(abs(y1 - y0) / (.17 * S)))
+            for j in range(k_):
+                f0, f1 = j / k_, (j + 1) / k_; a_, e_ = p0 + (p1 - p0) * f0, p0 + (p1 - p0) * f1; na, ne = n0 + (n1 - n0) * f0, n0 + (n1 - n0) * f1; h0, h1_ = y0 + (y1 - y0) * f0, y0 + (y1 - y0) * f1; hi = max(h0, h1_); lo_, ln, pl_ = (h0, na, a_) if h0 < h1_ else (h1_, ne, e_)
+                _decktop(W, np.array([P3(a_, na, -hw, hi), P3(e_, ne, -hw, hi), P3(e_, ne, hw, hi), P3(a_, na, hw, hi)]), 'pave2', GCOL['pave']); v = [P3(pl_, ln, -hw, lo_), P3(pl_, ln, hw, lo_), P3(pl_, ln, hw, hi), P3(pl_, ln, -hw, hi)]; W.poly('plain', v, (.30, .29, .27), None, .5, dens=4); W.poly('plain', v[::-1], (.30, .29, .27), None, .5, dens=4)
+        elif foot: top(-hw, hw, 'pave2', GCOL['pave'])
         elif k == 'road':
             sd = b['side']; top(-wr, wr, 'road', GCOL['road'], .03)
             for g in (1, -1):

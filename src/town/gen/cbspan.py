@@ -47,6 +47,9 @@ def _spans():
     return B, U
 BRIDGES, TUNNELS = cached('spans', _spans)
 FIXH = {118929627: (10.1, 10.55, 10.1)}                # the survey saw the canopy over the shopping centre's canal bridge, not its deck
+if not any(b['id'] == 1201366131 for b in BRIDGES):                    # the Renfrew Bridge swings, which the map marks differently
+    _r = next((r for r in cbmap.RAW if r[1] == 1201366131), None)
+    if _r: BRIDGES.append(dict(id=1201366131, k='road', l=LineString(W2(_r[3])[::-1]), half=6.6 * S, w=3.65 * S, side=1, h=(6.9, 8.3, 6.9), low=[], name='Renfrew Bridge', g={}))
 for _b in BRIDGES: _b['h'] = FIXH.get(_b['id'], _b['h'])
 def deckh(b, x, z):
     """height of a deck (world units) at a point"""
@@ -71,6 +74,15 @@ def longer(l, need=24.):
             if best is None: break
             _, r, q = best; seen.add(r['id']); c += q[1:]; got += r['line'].length
     return LineString(c)
+_RG = {}
+def railgrade(i, l):
+    """how the track itself climbs and falls: the survey along it, without the bridges it passes under"""
+    if i not in _RG:
+        d = np.arange(0, l.length + .1, 2.); d = d[d <= l.length]; p = np.array([l.interpolate(t).coords[0][:2] for t in d]); y = gd(p); ov = unary_union([b['l'].buffer(b['half'] + 5.) for b in BRIDGES if b['k'] != 'rail' and b['l'].distance(l) < 30] or [Polygon()]); ok = np.isfinite(y) & np.array([not ov.contains(Point(q)) for q in p]); k = np.arange(len(d))
+        if ok.sum() < 4: ok = np.isfinite(y)
+        from scipy.ndimage import median_filter, gaussian_filter1d
+        y = np.interp(k, k[ok], y[ok]); y = median_filter(y, 25, mode='nearest'); _RG[i] = (d, gaussian_filter1d(y, 6, mode='nearest'))
+    return lambda t: float(np.interp(t, *_RG[i]))
 def corridors():
     """[(polygon, line, [(distance, metres)...])]: strips under the bridges that go down to the lower way's own level"""
     out = []
@@ -84,10 +96,10 @@ def corridors():
             if x is None or x.length < .3: continue
             d0, d1 = sorted((l.project(Point(x.coords[0])), l.project(Point(x.coords[-1])))); m_ = 3.2 if k != 'burn' else 2.; q0, q1 = l.interpolate(max(0, d0 - m_)), l.interpolate(min(l.length, d1 + m_)); a, e = gd((q0.x, q0.y))[0], gd((q1.x, q1.y))[0]
             top = b['h'][1]; clr = {'rail': 4.6, 'road': 4.4, 'foot': 2.5, 'burn': 1.2}[k]
-            if k == 'road' and b['k'] in ('rail', 'road') or k == 'rail' and b['k'] == 'road':      # a street or a line under a bridge runs level with itself on both sides: the banks beside it mustn't spill over it
+            if k == 'road' and b['k'] in ('rail', 'road') or k == 'rail' and b['k'] in ('road', 'foot'):      # a street or a line under a bridge runs level with itself on both sides: the banks beside it mustn't spill over it
                 E_ = longer(l) if k == 'road' else l; x = E_.intersection(dk); x = x if x.geom_type == 'LineString' else max((z for z in getattr(x, 'geoms', []) if z.geom_type == 'LineString'), key=lambda z: z.length, default=None)
                 if x is None or x.length < .3: continue
-                d0, d1 = sorted((E_.project(Point(x.coords[0])), E_.project(Point(x.coords[-1])))); s0, s1 = max(0., d0 - 19.), min(E_.length, d1 + 19.); lv = lambda c, sg: float(np.nanmedian([gd(E_.interpolate(np.clip(c + sg * j, 0, E_.length)).coords[0][:2])[0] for j in np.linspace(0, 6, 7)])); y0, y1 = lv(s0, 1 if s0 > 0 else 0), lv(s1, -1 if s1 < E_.length else 0); at = lambda d: y0 + (y1 - y0) * (d - s0) / max(1., s1 - s0); cap = top - clr; f0, f1 = min(at(d0), cap), min(at(d1), cap); wall = substring(b['l'], .7, b['l'].length - .7).buffer(b['half'] + .4, cap_style=2) if len(b['low']) == 1 and b['l'].length < 34 else g
+                d0, d1 = sorted((E_.project(Point(x.coords[0])), E_.project(Point(x.coords[-1])))); s0, s1 = max(0., d0 - 19.), min(E_.length, d1 + 19.); lv = lambda c, sg: float(np.nanmedian([gd(E_.interpolate(np.clip(c + sg * j, 0, E_.length)).coords[0][:2])[0] for j in np.linspace(0, 6, 7)])); rg = railgrade(i, l) if k == 'rail' else None; y0, y1 = (rg(s0), rg(s1)) if rg else (lv(s0, 1 if s0 > 0 else 0), lv(s1, -1 if s1 < E_.length else 0)); at = lambda d: y0 + (y1 - y0) * (d - s0) / max(1., s1 - s0); cap = top - clr; f0, f1 = min(at(d0), cap), min(at(d1), cap); wall = substring(b['l'], .7, b['l'].length - .7).buffer(b['half'] + .4, cap_style=2) if len(b['low']) == 1 and b['l'].length < 34 else g
                 out.append((wall.union(E_.buffer(wd, cap_style=2).intersection(dk)), E_, d0, d1, f0, f1, k, b['id'])); s0 < d0 - 1 and out.append((substring(E_, s0, d0).buffer(wd + .3, cap_style=2), E_, s0, d0, y0, f0, k, b['id'])); s1 > d1 + 1 and out.append((substring(E_, d1, s1).buffer(wd + .3, cap_style=2), E_, d1, s1, f1, y1, k, b['id'])); continue
             a = a if np.isfinite(a) and a < top - clr * .55 else top - clr; e = e if np.isfinite(e) and e < top - clr * .55 else top - clr; out.append((g, l, d0 - m_, d1 + m_, float(a), float(e), k, b['id']))
     return out

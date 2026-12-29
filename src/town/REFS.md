@@ -71,3 +71,6 @@
 - Linnvale (Livingstone Street): 2-storey cream and brown roughcast terraces, small timber door canopies, mesh fences, big street trees on a grass strip with red-and-white bollards.
 - Whitecrook (Barns Street): 2-storey 4-in-a-block, brown or grey roughcast, white window margins, brown tile roofs, tall brown chimneys; low hedges.
 - Old Kilpatrick: canal towpath under trees with reeds and wild flowers; the Erskine Bridge passes high over the village, grey box deck, pale railings.
+- The Lovat (Dumbarton Road, Yoker): single-storey pub all in black, gold spaced letters, roller shutters. Beyond it on the north side, 4-storey buff brick flats with a row of small gables; south side old trees behind a low brick wall.
+- Old Kilpatrick, village centre: long low white cottages, square battlemented church tower with corner pinnacles behind them, pink blossom trees on the green, a grey harled pub with a steep gable, grey 5-storey flats with balconies, stone-clad gable cottage, low rubble walls with ball finials.
+- Renfrew Bridge: two white leaves; a leaning tapered mast each side of each leaf, three thick stays back to white fin blocks and three thin ones forward; buff footways, silver rails.

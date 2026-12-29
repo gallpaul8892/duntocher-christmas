@@ -9,12 +9,14 @@ ST[5] = [(775, 1655), (750, 1742), (720, 1905), (712, 1961), (710, 2042), (668, 
 ST[6] = [(-850, 112), (-850, -50), (-975, -69), (-1162, -81), (-1288, -112), (-1400, -162), (-1475, -188), (-1600, -238), (-1725, -275), (-1875, -338), (-2000, -388), (-2125, -444), (-2275, -452), (-2320, -450), (-2320, -150), (-2225, -60), (-2125, 2), (-2012, 28), (-1888, 80), (-1812, 152), (-1800, 238), (-1855, 278), (-1850, 350), (-1812, 425), (-1675, 450), (-1600, 512), (-1475, 612), (-1312, 688), (-1188, 795), (-1050, 920), (-960, 980), (-925, 950), (-1018, 912), (-1175, 738), (-1194, 662), (-1181, 585), (-1138, 568), (-1069, 492), (-1006, 424), (-962, 312), (-915, 200)]
 NOW = int(os.environ.get('STAGE', open(HERE + '/stage.txt').read().strip() if os.path.exists(HERE + '/stage.txt') else 1))
 def _play():
-    p = unary_union([PLAY] + [Polygon(ST[i]).buffer(0) for i in ST if i <= NOW]); core = p; W_ = [r['line'].intersection(core.buffer(17)).buffer(r['w'] + 1.95 * S * r['side'] + 1.6) for r in ROADS if r['new'] and r['name'] and not r['tun'] and r['line'].distance(core) < 8 and r['line'].intersection(core.buffer(17)).length > .55 * r['line'].length]; u = unary_union([core] + W_).buffer(2.).buffer(-2.); u = max(u.geoms, key=lambda g: g.area) if hasattr(u, 'geoms') else u; return Polygon(u.exterior).simplify(.3)
+    p = unary_union([PLAY] + [Polygon(ST[i]).buffer(0) for i in ST if i <= NOW] + ([LineString([(1102, 2680), (1095.3, 2689.6), (1036, 2776.8)]).buffer(4.5, cap_style=2)] if NOW >= 5 else [])); core = p; W_ = [r['line'].intersection(core.buffer(17)).buffer(r['w'] + 1.95 * S * r['side'] + 1.6) for r in ROADS if r['new'] and r['name'] and not r['tun'] and r['line'].distance(core) < 8 and r['line'].intersection(core.buffer(17)).length > .55 * r['line'].length]; u = unary_union([core] + W_).buffer(2.).buffer(-2.); u = max(u.geoms, key=lambda g: g.area) if hasattr(u, 'geoms') else u; return Polygon(u.exterior).simplify(.3)
 PLAYN = cached(f'play{NOW}', _play) if NOW else PLAY
 _tb = lambda i, j: sbox(X0 + i * TS, Z0 + j * TS, X0 + i * TS + TS, Z0 + j * TS + TS)
 OLD_T = [(i, j) for i in range(24) for j in range(10) if FULL0.intersection(_tb(i, j)).area > 60]
 _q = PLAYN.buffer(44)
 NEW_T = [(i, j) for i in range(-21, 27) for j in range(0, 37) if (i, j) not in set(OLD_T) and _q.intersection(_tb(i, j)).area > 60] if NOW else []
+RENF = [LineString([(1095.3, 2689.6), (1020.7, 2799.3)])]
+if NOW >= 5: NEW_T = sorted(set(NEW_T) | {(i, j) for i in range(16, 19) for j in range(34, 38) if RENF[0].buffer(6).intersects(_tb(i, j))})
 if NOW >= 6:
     import cbmap as _c; _e = Polygon(_c.W2(next(e for e in _c.RAW if e[1] == 530025887)[3])).buffer(3); NEW_T = sorted(set(NEW_T) | {(i, j) for i in range(-21, 0) for j in range(4, 16) if _e.intersects(_tb(i, j)) and (i, j) not in set(OLD_T)})
 TILES = sorted(OLD_T + NEW_T)

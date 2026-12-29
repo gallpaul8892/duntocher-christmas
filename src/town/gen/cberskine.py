@@ -76,3 +76,51 @@ def erskine(s):
             for i in range(k):
                 f0, f1 = i / k, (i + 1) / k; c0, c1 = a + (b - a) * f0, a + (b - a) * f1; c = (c0 + c1) / 2
                 if s.inside(c[0], c[2]): W.cyl('trim', tuple(map(float, c0)), tuple(map(float, c1)), .38 * m, .38 * m, (.36, .375, .38), 6, dirt=.3, dens=1.5)
+
+def renfrew(s, b):
+    """the Renfrew Bridge, 2025: two white leaves that swing, each hung from a pair of leaning masts"""
+    W = s.w; m = S; WH = (.68, .69, .70); GY = (.42, .43, .44); BUF = (.42, .33, .21); l = b['l']; LN = l.length; dd, yy = zip(*deck_of(b)); y_ = lambda t: float(np.interp(t, dd, yy)); g0 = (b.get('grown') or [0, 0])[0]; g1 = (b.get('grown') or [0, 0])[1]; Q = _sect(b)
+    p_ = lambda t: np.array(l.interpolate(min(max(t, 0), LN)).coords[0][:2]); u = (p_(LN * .6) - p_(LN * .4)); u /= np.linalg.norm(u); n = np.array([-u[1], u[0]]); n = n if n[0] < 0 else -n      # n points downstream, to the west
+    def quad(mat, v, col, want, dens=3, dirt=.35):
+        v = [tuple(map(float, q)) for q in v]; f = np.cross(np.subtract(v[1], v[0]), np.subtract(v[2], v[0])) @ np.asarray(want, float); W.poly(mat, v if f > 0 else v[::-1], col, None, dirt, dens=dens)
+    N = max(1, int(LN / 4.4)); P = lambda t, o, h: (lambda c: (c[0] + n[0] * o * m, y_(t) + h * m, c[1] + n[1] * o * m))(p_(t))
+    for i in range(N):
+        t0, t1 = LN * i / N, LN * (i + 1) / N
+        if not s.inside(*p_((t0 + t1) / 2)): continue
+        for a, c, mat, col, h in ((-4.25, 2.95, 'road', (.085, .085, .088), .02), (2.95, 6.6, 'pave2', BUF, .12), (-6.6, -4.25, 'pave2', BUF, .12), (2.8, 2.95, 'plain', (.55, .55, .53), .13), (-4.4, -4.25, 'plain', (.55, .55, .53), .13)): _decktop(W, np.array([P(t0, a, h), P(t1, a, h), P(t1, c, h), P(t0, c, h)]), mat, col, 3.)
+        for g in (1, -1):
+            A, B, C, D = P(t0, 6.6 * g, .16), P(t1, 6.6 * g, .16), P(t1, 7.5 * g, -.5), P(t0, 7.5 * g, -.5); quad('trim', (A, B, C, D), WH, (n[0] * g, 1.2, n[1] * g)); E, F = P(t1, 6.9 * g, -2.3), P(t0, 6.9 * g, -2.3); quad('trim', (D, C, E, F), WH, (n[0] * g, -.3, n[1] * g)); H, I = P(t1, 4.9 * g, -2.3), P(t0, 4.9 * g, -2.3); quad('trim', (F, E, H, I), GY, (0, -1, 0)); J, K = P(t1, 4.9 * g, -.5), P(t0, 4.9 * g, -.5); quad('trim', (I, H, J, K), GY, (-n[0] * g, 0, -n[1] * g))
+            for h in (.35, .62, .89, 1.16, 1.42): A, B = P(t0, 6.45 * g, h), P(t1, 6.45 * g, h); W.cyl('steel' if False else 'trim', A, B, .028 * m, .028 * m, (.46, .47, .48), 5, dirt=.15, dens=2, occ=False)
+            for f in (0, .5): A, B = P(t0 + (t1 - t0) * f, 6.5 * g, .1), P(t0 + (t1 - t0) * f, 6.45 * g, 1.46); W.cyl('trim', A, B, .05 * m, .045 * m, (.42, .43, .44), 5, dirt=.2, dens=2)
+        A, B, C, D = P(t0, -4.9, -.5), P(t1, -4.9, -.5), P(t1, 4.9, -.5), P(t0, 4.9, -.5); quad('trim', (A, B, C, D), GY, (0, -1, 0))
+        A, B, C, D = P(t0, -4.9, -.5), P(t0, 4.9, -.5), P(t0, 4.9, -1.25), P(t0, -4.9, -1.25); quad('trim', (A, B, C, D), GY, (u[0], 0, u[1])); quad('trim', (A, B, C, D), GY, (-u[0], 0, -u[1]))
+        if NIGHT and i % 3 == 1:
+            for g in (1, -1): q = P((t0 + t1) / 2, 6.3 * g, 1.3); W.pts.append((q, (1., .90, .74), .8))
+    mid = g0 + (LN - g0 - g1) / 2; pv = 65 * m
+    def tube(a, e, w0, w1, col=WH):                                              # a four-sided tapered box from a to e; w = (across, along) in metres
+        a, e = np.array(a, float), np.array(e, float); k = max(1, int(np.linalg.norm(e - a) / 5)); R = lambda f: [a + (e - a) * f + np.array([n[0], 0, n[1]]) * sx * (w0[0] + (w1[0] - w0[0]) * f) / 2 * m + np.array([u[0], 0, u[1]]) * sz * (w0[1] + (w1[1] - w0[1]) * f) / 2 * m for sx, sz in ((1, 1), (1, -1), (-1, -1), (-1, 1))]
+        for i in range(k):
+            A, B = R(i / k), R((i + 1) / k)
+            for j in range(4): c = (A[j] + A[(j + 1) % 4]) / 2 - sum(A) / 4; quad('trim', (A[j], A[(j + 1) % 4], B[(j + 1) % 4], B[j]), col, c, 3)
+        T = R(1); quad('trim', T, col, (0, 1, 0), 3)
+    for sg in (-1, 1):                                                           # sg: which bank this leaf stands on
+        t = mid + sg * pv; c = p_(t)
+        if s.inside(*c):                                                         # the round pier it turns on
+            y1 = y_(t) - 2.35 * m; y0 = min(float(hgt.h1(*c)), RYL) - 1.2; W.cyl('plain', (c[0], y0, c[1]), (c[0], y1, c[1]), 5.2 * m, 5.2 * m, (.40, .39, .365), 28, dirt=.6, dens=3); W.cyl('plain', (c[0], y1 - .5 * m, c[1]), (c[0], y1, c[1]), 5.6 * m, 5.6 * m, (.44, .43, .40), 28, dirt=.4, dens=3)
+        for g in (1, -1):
+            base, top = P(t, 7.6 * g, -1.6), P(t + sg * 5.5 * m, 7.9 * g, 28.5); at = lambda f: np.array(base) + (np.array(top) - base) * f
+            if s.inside(*c): tube(base, top, (1.15, 2.6), (.55, 1.0)); W.solids.append([[float(base[0] + n[0] * a + u[0] * z), float(base[2] + n[1] * a + u[1] * z)] for a, z in ((.4, .9), (.4, -.9), (-.4, -.9), (-.4, .9))]); NIGHT and W.pts.append((tuple(at(1.) + np.array([0, .4, 0])), (1., .12, .06), 1.6)); NIGHT and [W.pts.append((P(t + z * m, 6.2 * g, .5), (.75, .85, 1.), 3.2)) for z in (-2.5, 2.5)]
+            for f, bk, fw in ((.985, 23.5, 57.), (.80, 15.5, 39.), (.60, 8.5, 21.)):
+                a = at(f); k0 = np.array(P(t + sg * bk * m, 7.5 * g, 2.3)); q0 = p_(t + sg * bk * m)
+                if s.inside(*q0): tube(P(t + sg * (bk + 1.1) * m, 7.45 * g, -1.4), k0, (.85, 2.2), (.75, 1.0))
+                for e, r_ in ((k0, .15), (np.array(P(t - sg * fw * m, 7.2 * g, .3)), .065)):
+                    K = 6
+                    for i in range(K):
+                        z0, z1 = a + (e - a) * i / K, a + (e - a) * (i + 1) / K; zc = (z0 + z1) / 2
+                        if s.inside(zc[0], zc[2]): W.cyl('trim', tuple(map(float, z0)), tuple(map(float, z1)), r_ * m, r_ * m, WH, 6, dirt=.1, dens=2)
+    # the far bank has a bare abutment, and this one meets the road
+    for t, sg in ((0.6, -1), (LN - .6, 1)):
+        c = p_(t)
+        if s.inside(*c):
+            y = y_(t) - .5 * m; C = [c + n * o * m + u * z * m for o, z in ((-7.4, 0), (7.4, 0), (7.4, sg * 5), (-7.4, sg * 5))]
+            for j in range(4): k = (j + 1) % 4; w = (C[j] + C[k]) / 2 - sum(C) / 4; quad('plain', ((C[j][0], min(float(hgt.h1(*C[j])), y) - .6, C[j][1]), (C[k][0], min(float(hgt.h1(*C[k])), y) - .6, C[k][1]), (C[k][0], y, C[k][1]), (C[j][0], y, C[j][1])), (.40, .39, .365), (w[0], 0, w[1]), 3)

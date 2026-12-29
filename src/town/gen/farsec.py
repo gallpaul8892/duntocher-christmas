@@ -18,7 +18,7 @@ def raster(polys, k, x0, z0, w, h, b=None):
     return im
 def _all(k, f): return unary_union([Polygon(W2(p)).buffer(0) for t, i, g, p in cbmap.RAW if t == 'w' and len(p) > 3 and f(g)])
 WOODA = cached('far_wood', lambda: _all('w', lambda g: g.get('natural') in ('wood', 'scrub') or g.get('landuse') == 'forest').union(NAT['wood'].buffer(0))); GREENA = cached('far_green', lambda: _all('g', lambda g: g.get('landuse') in ('grass', 'recreation_ground', 'cemetery') or g.get('leisure') in ('park', 'golf_course', 'pitch')).union(NAT['green'].buffer(0)))
-HARDA = cached('far_hard', lambda: unary_union([q.buffer(0) for q in VG.HARDX])); WATER = unary_union([RIVER] + [q for q, l, kd in CWATER]); WCOL = (.012, .016, .024) if NIGHT else (.045, .055, .062)
+HARDA = cached('far_hard', lambda: unary_union([q.buffer(0) for q in VG.HARDX])); WATER = unary_union([RIVER] + [q for q, l, kd in CWATER]); WCOL = (.016, .022, .034) if NIGHT else (.150, .190, .222)
 OTHER = cached('far_roads', lambda: unary_union([LineString(W2(p)).buffer(2.4) for t, i, g, p in cbmap.RAW if t == 'w' and g.get('highway') in ('motorway', 'trunk', 'primary', 'secondary', 'tertiary', 'residential', 'unclassified') and len(p) > 1 and not FULL.contains(Point(W2(p)[0]))]))
 rg0 = np.random.default_rng(2)
 def noise(x0, z0, k, w, h):
@@ -105,26 +105,47 @@ def titan(F, t):
         for i in range(N): B(P_(X_[i], 40, sz), P_(X_[i + 1], 40, sz), .9); B(P_(X_[i], top(X_[i]), sz), P_(X_[i + 1], top(X_[i + 1]), sz), .8); B(P_(X_[i], 40, sz), P_(X_[i], top(X_[i]), sz), .45); B(P_(X_[i], 40 if i % 2 else top(X_[i]), sz), P_(X_[i + 1], top(X_[i + 1]) if i % 2 else 40, sz), .45)
     for h in (40, 46): [B(P_(x, h, -3.2), P_(x, h, 3.2), .5) for x in X_[::2]]
     q = [P_(-27, 40.5, -4), P_(-16, 40.5, -4), P_(-16, 40.5, 4), P_(-27, 40.5, 4)]; top_ = [(a, b + 7 * m, e) for a, b, e in q]; [F.poly([q[i], q[(i + 1) % 4], top_[(i + 1) % 4], top_[i]], lit((0, 0, 1), (.30, .32, .33)), t) for i in range(4)]; F.poly(top_, lit((0, 1, 0), (.75, .77, .8) if NIGHT else (.2, .2, .2)), t)
+_src = open(HERE + '/cberskine.py').read(); exec(_src[:_src.index('\ndef erskine(s):')])
 def erskine(F, sec):
-    """the Erskine Bridge: a slim steel deck on tall piers, hung from two single masts"""
-    q = next(p for t, i, g, p in cbmap.RAW if i == 530025887); g = Polygon(W2(q)); m = np.array(g.minimum_rotated_rectangle.exterior.coords)[:4]; e0, e1 = m[1] - m[0], m[2] - m[1]; (a, u, L, W_) = (m[0] + e1 / 2, e0, np.linalg.norm(e0), np.linalg.norm(e1)) if np.linalg.norm(e0) > np.linalg.norm(e1) else (m[1] + e0 / 2 * -1 + e0 * 0, e1, np.linalg.norm(e1), np.linalg.norm(e0)); a = np.array(g.centroid.coords[0]); u = u / np.linalg.norm(u); u = u if u[1] > 0 else -u; n = np.array([-u[1], u[0]]); L = 1322 * S; ce = None; r = RIVER.intersection(LineString([a - u * 900, a + u * 900])); r = max(r.geoms, key=lambda z: z.length) if hasattr(r, 'geoms') else r; ce = np.array(r.interpolate(.5, normalized=True).coords[0]); M = S; dk = lambda x: RYL + (56 - 17 * min(1, abs(x) / 661) ** 2) * M; P_ = lambda x, h, z=0: (ce[0] + u[0] * x * M + n[0] * z * M, h, ce[1] + u[1] * x * M + n[1] * z * M); tl = lambda x: (int((ce[0] + u[0] * x * M - X0) // TS), int((ce[1] + u[1] * x * M - Z0) // TS)); col = (.44, .46, .47); K = 44; X_ = np.linspace(-661, 661, K + 1)
-    for x0, x1 in zip(X_, X_[1:]):
-        t = tl((x0 + x1) / 2)
-        if (t[0] // 4, t[1] // 4) != sec: continue
-        for sg in (1, -1): F.poly([P_(x0, dk(x0) - .3 * M, 15.6 * sg), P_(x1, dk(x1) - .3 * M, 15.6 * sg), P_(x1, dk(x1) + 1.2 * M, 15.6 * sg), P_(x0, dk(x0) + 1.2 * M, 15.6 * sg)], lit((n[0] * sg, 0, n[1] * sg), col), t); F.poly([P_(x0, dk(x0) - .3 * M, 15.6 * sg), P_(x1, dk(x1) - .3 * M, 15.6 * sg), P_(x1, dk(x1) - 3.2 * M, 9 * sg), P_(x0, dk(x0) - 3.2 * M, 9 * sg)], lit((n[0] * sg * .5, -.8, n[1] * sg * .5), col), t)
-        F.poly([P_(x0, dk(x0), -15), P_(x1, dk(x1), -15), P_(x1, dk(x1), 15), P_(x0, dk(x0), 15)], lit((0, 1, 0), (.13, .13, .13) if not NIGHT else (.3, .3, .32)), t); F.poly([P_(x0, dk(x0) - 3.2 * M, -9), P_(x1, dk(x1) - 3.2 * M, -9), P_(x1, dk(x1) - 3.2 * M, 9), P_(x0, dk(x0) - 3.2 * M, 9)], lit((0, -1, 0), col), t)
-        if NIGHT: p = P_(x0, dk(x0) + 9 * M, 0); FL.setdefault(t, []).append(p); F.bar(P_(x0, dk(x0), 0), p, .25 * M, (.2, .2, .2), t)
-    for x in (-152.5, 152.5):
-        t = tl(x)
-        if (t[0] // 4, t[1] // 4) != sec: continue
-        F.bar(P_(x, dk(x)), P_(x, dk(x) + 38 * M), 2.6 * M, col, t); s_ = 1 if x > 0 else -1
-        for d in (-100, 100): [F.bar(P_(x + z, dk(x) + 36 * M, z), P_(x + d, dk(x + d) + .5 * M, z), .5 * M, (.3, .3, .3), t) for z in (-.8, .8)]
-    for i in range(16):
-        x = -661 + 88 * i if i < 6 else 0; 
-    for x in [-152.5, 152.5] + [s * (152.5 + 68 * k) for s in (-1, 1) for k in range(1, 8)]:
-        t = tl(x); p = P_(x, 0)
-        if (t[0] // 4, t[1] // 4) != sec: continue
-        g_ = float(hgt.h1(p[0], p[2])) - 1; [F.bar(P_(x, g_, z), P_(x, dk(x) - 3 * M, z * .8), 3.2 * M, (.42, .42, .40), t) for z in (-7, 7)]
+    """the Erskine Bridge from a distance, on the very line of the near one"""
+    M = S; col = (.40, .42, .42); tl = lambda p: (int((p[0] - X0) // TS), int((p[1] - Z0) // TS)); me = lambda t: (t[0] // 4, t[1] // 4) == sec; n_ = 70
+    for i in range(n_):
+        t0, t1 = EL * i / n_, EL * (i + 1) / n_; p0, u0, n0 = _ef(t0); p1, u1, n1 = _ef(t1); t = tl((p0 + p1) / 2)
+        if not me(t): continue
+        P = lambda k, o, h: ((p1 if k else p0)[0] + (n1 if k else n0)[0] * o * M, ey(t1 if k else t0) + h * M, (p1 if k else p0)[1] + (n1 if k else n0)[1] * o * M)
+        for sg in (1, -1): F.poly([P(0, 15.6 * sg, -.55), P(1, 15.6 * sg, -.55), P(1, 15.6 * sg, .7), P(0, 15.6 * sg, .7)], lit((n0[0] * sg, 0, n0[1] * sg), col), t); F.poly([P(0, 15.6 * sg, -.55), P(1, 15.6 * sg, -.55), P(1, 6.6 * sg, -3.35), P(0, 6.6 * sg, -3.35)], lit((n0[0] * sg * .5, -.8, n0[1] * sg * .5), col), t)
+        F.poly([P(0, -15.6, 0), P(1, -15.6, 0), P(1, 15.6, 0), P(0, 15.6, 0)], lit((0, 1, 0), (.13, .13, .13) if not NIGHT else (.42, .42, .45)), t); F.poly([P(0, -6.6, -3.35), P(1, -6.6, -3.35), P(1, 6.6, -3.35), P(0, 6.6, -3.35)], lit((0, -1, 0), col), t)
+        if NIGHT and i % 3 == 1: q = P(0, 0, 11.5); FL.setdefault(t, []).append(q); F.bar(P(0, 0, 0), q, .25 * M, (.2, .2, .2), t)
+    for k in _EP:
+        p, u, n = _ef(k); t = tl(p)
+        if not me(t): continue
+        g = max(float(hgt.h1(*p)), RYL) - 1; y = ey(k) - 3.35 * M
+        if y - g > 1: F.bar((p[0], g, p[1]), (p[0], y, p[1]), (5.6 if k in (482, 698) else 4.4) * M, (.37, .36, .335), t)
+    for k in (482., 698.):
+        p, u, n = _ef(k); t = tl(p); top = ey(k) + 38 * M
+        if me(t): F.bar((p[0], ey(k) - 1, p[1]), (p[0], top, p[1]), 2.4 * M, col, t)
+        for e in (k - 78., k + 78.):
+            q = _ef(e)[0]; a, b = np.array([p[0], top - 1.4 * M, p[1]]), np.array([q[0], ey(e) + .4 * M, q[1]])
+            for i in range(4):
+                c0, c1 = a + (b - a) * i / 4, a + (b - a) * (i + 1) / 4; t = tl(((c0 + c1) / 2)[[0, 2]])
+                if me(t): F.bar(tuple(c0), tuple(c1), .8 * M, (.36, .375, .38), t)
+def renfrew(F, sec):
+    """and the Renfrew Bridge: a low deck and four leaning white masts"""
+    import cbspan as SP; b = next((b for b in SP.BRIDGES if b['id'] == 1201366131), None)
+    if b is None: return
+    M = S; l = b['l']; L = l.length; WH = (.66, .67, .68); tl = lambda p: (int((p[0] - X0) // TS), int((p[1] - Z0) // TS)); me = lambda t: (t[0] // 4, t[1] // 4) == sec; p_ = lambda t: np.array(l.interpolate(t).coords[0][:2]); u = p_(L * .6) - p_(L * .4); u /= np.linalg.norm(u); n = np.array([-u[1], u[0]]); n = n if n[0] < 0 else -n; y_ = lambda t: float(SP.deckh(b, *p_(t))); P = lambda t, o, h: (p_(t)[0] + n[0] * o * M, y_(t) + h * M, p_(t)[1] + n[1] * o * M)
+    for i in range(12):
+        t0, t1 = L * i / 12, L * (i + 1) / 12; t = tl(p_((t0 + t1) / 2))
+        if not me(t): continue
+        for sg in (1, -1): F.poly([P(t0, 7.2 * sg, -2.3), P(t1, 7.2 * sg, -2.3), P(t1, 7.2 * sg, .3), P(t0, 7.2 * sg, .3)], lit((n[0] * sg, 0, n[1] * sg), WH), t)
+        F.poly([P(t0, -7, .1), P(t1, -7, .1), P(t1, 7, .1), P(t0, 7, .1)], lit((0, 1, 0), (.14, .13, .12) if not NIGHT else (.42, .42, .45)), t)
+    for sg in (-1, 1):
+        k = L / 2 + sg * 65 * M; t = tl(p_(k))
+        if not me(t): continue
+        c = P(k, 0, -2.3); F.bar((c[0], RYL - 1, c[2]), c, 9 * M, (.40, .39, .365), t)
+        for g in (1, -1):
+            top = P(k + sg * 5.5 * M, 7.9 * g, 28.5); F.bar(P(k, 7.6 * g, -1.6), top, 1.6 * M, WH, t)
+            for bk in (23.5, -57): F.bar(top, P(min(max(k + sg * bk * M, 0), L), 7.4 * g, 1.), .35 * M, WH, t)
 def trees_of(t):
     x0, z0 = X0 + t[0] * TS, Z0 + t[1] * TS; o = []
     for k in _TT.query(sbox(x0, z0, x0 + TS, z0 + TS)):
@@ -147,7 +168,7 @@ def sector(a, b):
                 for q in _bt.get((i, j), []): q.get('new') and q['kind'] != 'shed' and not q['tag'].get('name') == 'Titan Crane' and house(F, q, (i, j))
                 TR += [(*t, i, j) for t in trees_of((i, j))]
     if (int((360 - X0) // TS) // 4, int((2096 - Z0) // TS) // 4) == (a, b): titan(F, (int((360 - X0) // TS), int((2096 - Z0) // TS)))
-    erskine(F, (a, b)); [LL.append([round(v, 2) for v in l]) for t in FL if (t[0] // 4, t[1] // 4) == (a, b) for l in FL[t]]
+    erskine(F, (a, b)); renfrew(F, (a, b)); [LL.append([round(v, 2) for v in l]) for t in FL if (t[0] // 4, t[1] // 4) == (a, b) for l in FL[t]]
     if F.n: V.append(np.concatenate(F.V)); C.append(np.concatenate(F.C)); I.append(np.array(F.I) + n0); TI += F.T; n0 += F.n
     H = dict(a=a, b=b); lo = np.array([x0 - 40., -70., z0 - 40.]); H['lo'] = lo.tolist()
     if n0: V, C, I, TI = np.concatenate(V), np.concatenate(C), np.concatenate(I), np.array(TI); R = np.zeros(n0, dtype=[('p', '<u2', 4)]); R['p'][:, :3] = np.clip(np.round((V - lo) / 480 * 65535), 0, 65535); R['p'][:, 3] = (np.clip(TI[:, 0] + 64, 0, 255)) * 256 + np.clip(TI[:, 1], 0, 255); c8 = np.zeros((n0, 4), np.uint8); c8[:, :3] = np.clip(np.sqrt(np.clip(C, 0, None) / SC) * 255 + .5, 0, 255); H['h'] = [B.put(R), B.put(c8), n0, B.put(I.astype(np.uint32)), int(I.size)]

@@ -208,7 +208,7 @@ def railway(s):
                 y = 1e9
                 for q in OV:
                     k = q['l'].distance(Point(p)) - q['half']
-                    if k < 5: dd_, yy_ = zip(*deck_of(q)); y = min(y, float(np.interp(q['l'].project(Point(p)), dd_, yy_)) - (.28 if q['k'] == 'foot' else .9) * S - (.10 if h > 5 else .30) + max(0, k - .4) * .30)
+                    if k < 15: dd_, yy_ = zip(*deck_of(q)); y = min(y, float(np.interp(q['l'].project(Point(p)), dd_, yy_)) - (.28 if q['k'] == 'foot' else .9) * S - (.10 if h > 5 else .30) + max(0, k - .4) * .30)
                 return y
             for d in np.arange(9., l.length - 2, 32.):
                 p, u, nn = off(l, d); sd = 1
@@ -218,8 +218,8 @@ def railway(s):
                 if s.inside(*a) and not HP.contains(Point(a)) and not P['BL'].contains(Point(a)):
                     g0 = s.yoff(*a) - .2; top = y_(d, 6.6); W.cyl('trim', (a[0], g0, a[1]), (a[0], top, a[1]), .10 * S, .085 * S, (.33, .34, .35), 6, dens=2); e = p + nn * sd * -.12; W.cyl('trim', (a[0], y_(d, 5.9), a[1]), (e[0], y_(d, 6.15), e[1]), .035 * S, .03 * S, (.33, .34, .35), 5, dens=2); W.cyl('trim', (a[0], y_(d, 5.0), a[1]), (e[0], y_(d, 4.78), e[1]), .03 * S, .025 * S, (.33, .34, .35), 5, dens=2); W.solids.append([[float(a[0] + i), float(a[1] + j)] for i, j in ((-.1, -.1), (.1, -.1), (.1, .1), (-.1, .1))])
             for h, w in ((4.75, .012), (6.1, .014)):
-                for d in [d for a in np.arange(0, l.length, 8.) for d in ([a] if not ovh or ovh.distance(l.interpolate(min(a + 4, l.length))) > 7 else np.arange(a, min(a + 8, l.length), 1.))]:
-                    e = min(l.length, d + (8. if d % 8 < 1e-6 and (not ovh or ovh.distance(l.interpolate(min(d + 4, l.length))) > 7) else 1.)); p0, _, _ = off(l, d); p1, _, _ = off(l, e); sag = (lambda q: -.55 * math.sin(((q - 9.) % 32.) / 32. * math.pi)) if h > 5 else (lambda q: 0.)
+                for d in [d for a in np.arange(0, l.length, 8.) for d in ([a] if not ovh or ovh.distance(l.interpolate(min(a + 4, l.length))) > 15 else np.arange(a, min(a + 8, l.length), 1.))]:
+                    e = min(l.length, d + (8. if d % 8 < 1e-6 and (not ovh or ovh.distance(l.interpolate(min(d + 4, l.length))) > 15) else 1.)); p0, _, _ = off(l, d); p1, _, _ = off(l, e); sag = (lambda q: -.55 * math.sin(((q - 9.) % 32.) / 32. * math.pi)) if h > 5 else (lambda q: 0.)
                     if s.inside(*((p0 + p1) / 2)): W.cyl('trim', (p0[0], min(y_(d, h + sag(d)), lid_(p0, h)), p0[1]), (p1[0], min(y_(e, h + sag(e)), lid_(p1, h)), p1[1]), w, w, (.10, .09, .085), 3, dens=1, occ=False)
     # fence, where nothing crosses
     bd = RAILP.intersection(s.big.buffer(6)).buffer(1.7).boundary.intersection(s.big).difference(unary_union([HARD.buffer(.6), unary_union([PLATS[i][0].buffer(3.) for i in _PLT.query(s.big)] or [Polygon()]) if _PLT else Polygon(), P['BL'].buffer(.6), unary_union([b['l'].buffer(b['half'] + 1.2) for b in (SP.BRIDGES[i] for i in BRT.query(s.big))] or [Polygon()])] + [g.buffer(.5) for g, _, _ in s.water] + [t['line'].intersection(s.big.buffer(8)).buffer(2.3, cap_style=2) for t in near])) if not RAILP.is_empty else Polygon()

@@ -214,6 +214,35 @@ def roofpoly(c, pg, y, mat, col, dens=3.5):
 def edges(pg):
     """round the outline with the outside on the right"""
     from shapely.geometry.polygon import orient; g = orient(pg, 1.0); return [(p, q) for r_ in [g.exterior, *g.interiors] for p, q in zip(list(r_.coords), list(r_.coords)[1:]) if math.hypot(q[0] - p[0], q[1] - p[1]) > .05]
+SPLIT = []; GAP = []
+def _runs(R, i, z, top, E):
+    """the edges of one part of a building, cut wherever what stands against them changes: (from, to, which side is outside, height of the part next to it or None)"""
+    for p, q in E:
+        u = np.array([q[0] - p[0], q[1] - p[1]]); Ln = np.linalg.norm(u); u = u / Ln; n = np.array([-u[1], u[0]]); m = (np.array(p[:2]) + np.array(q[:2])) / 2; sg = 1. if not z.contains(Point(m + n * .45)) else -1.
+        def at(d):
+            o = np.array(p[:2]) + u * d
+            for dp in (.45, 1.1, 1.8):                                            # is there another part of the building up against this wall?
+                w = Point(o + n * dp * sg)
+                for j, (z2, h2, t2) in enumerate(R):
+                    if j != i and z2.contains(w):
+                        h_ = max(2.4, t2['e'] if t2 else h2)
+                        if dp > .5 and h_ >= top - .25: GAP.append((i, j)); return None      # close, but not touching: the slit between them needs its wall
+                        return h_
+            return None
+        k = max(1, int(Ln / .7)); v = [at(Ln * (j + .5) / k) for j in range(k)]; mid = at(Ln / 2); run = []
+        for j, h in enumerate(v):
+            if run and run[-1][2] == h: run[-1][1] = j + 1
+            else: run.append([j, j + 1, h])
+        while len(run) > 1 and min((r[1] - r[0]) * Ln / k for r in run) < 1.3:      # slivers go with their longer neighbour
+            j = min(range(len(run)), key=lambda j: run[j][1] - run[j][0]); o = j - 1 if j and (j + 1 == len(run) or run[j - 1][1] - run[j - 1][0] >= run[j + 1][1] - run[j + 1][0]) else j + 1; hs = [run[j][2], run[o][2]]; h = None if None in hs else min(hs); run[o] = [min(run[j][0], run[o][0]), max(run[j][1], run[o][1]), h]; run.pop(j)
+            t = []
+            for r in run:
+                if t and t[-1][2] == r[2]: t[-1][1] = r[1]
+                else: t.append(r)
+            run = t
+        if len(run) == 1: yield p, q, sg, mid if len(set(v)) == 1 else run[0][2]; continue
+        SPLIT.append((i, run, mid, top))
+        for a, e, h in run: yield tuple(np.array(p[:2]) + u * Ln * a / k), tuple(np.array(p[:2]) + u * Ln * e / k), sg, h
 def blockwork(c, style, regs=None):
     """walls, roofs and openings for a block of any shape. style(c, frame, lo, height, base, outer) puts the openings in"""
     pg, R, plant = regs or mass(c); b = c.b; y = min(q[2] for q in b['seg']); lo = 1.1; W = c.w; pt = lambda p: c.pt(*p); T_ = style; big = pg.area > 900; dn = 3 if big else 5
@@ -221,14 +250,8 @@ def blockwork(c, style, regs=None):
         H_ = max(2.4, h); 
         if tn: H_ = max(2.4, tn['e'])
         rf = T_['roof'](c, H_, tn is not None, z.area); par = 0 if tn else T_.get('par', .4); E = edges(z)
-        for p, q in E:
-            m = Point((p[0] + q[0]) / 2, (p[1] + q[1]) / 2); u = np.array([q[0] - p[0], q[1] - p[1]]); Ln = np.linalg.norm(u); u /= Ln; n = np.array([-u[1], u[0]]) ; o = Point(m.x - n[0] * -.45, m.y - n[1] * -.45); o2 = Point(m.x + n[0] * -.45, m.y + n[1] * -.45); out_ = o if not z.contains(o) else o2; hn = None
-            sg_ = -1. if out_ is o2 else 1.
-            for dp in (.45, 1.1, 1.8):                                        # is there a lower part of the building up against this wall?
-                q_ = Point(m.x + n[0] * dp * sg_, m.y + n[1] * dp * sg_)
-                for j, (z2, h2, t2) in enumerate(R):
-                    if j != i and z2.contains(q_): hn = max(2.4, t2['e'] if t2 else h2); break
-                if hn is not None: break
+        for p, q, sg_, hn in _runs(R, i, z, H_ + par, E):
+            Ln = math.hypot(q[0] - p[0], q[1] - p[1])
             if hn is not None and hn >= H_ + par - .25: continue
             a, e = pt(p), pt(q); base = 0 if hn is None else hn + lo - .3; F = Frame(W, a, e, y + KH - lo * S, H_ + par + lo, T_['mat'], T_['col'], .4, 7 if Ln < 14 and not big else dn); nn = np.array([F.N[0], F.N[2]]); mid = (a + e) / 2; po = Point(*(mid + nn * .3)); 
             if (z.contains(Point((np.array([po.x, po.y]) - b['cen']) @ c.U / S, (np.array([po.x, po.y]) - b['cen']) @ b['d'] / S))): F = Frame(W, e, a, y + KH - lo * S, H_ + par + lo, T_['mat'], T_['col'], .4, 7 if Ln < 14 and not big else dn)
