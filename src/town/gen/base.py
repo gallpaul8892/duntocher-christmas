@@ -42,40 +42,46 @@ def ribbon(s0, s1, t0, t1, n=1.5): q = np.linspace(s0, s1, max(3, int((s1 - s0) 
 ZONE = ribbon(SA, SB, -9.5, 13.5).buffer(0)                                # inside this the old street's own ground is used as it stands
 PLAY0 = Polygon([(-655, -335), (-655, -8), (-560, 2), (-430, 14), (-340, 32), (-275, 50), (-215, 54), (-160, 51.5), (-81, 37), (-42, 26), (1, 11), (47, -10), (91, -37), (143, -66.5), (190, -87), (212, -93), (260, -107), (330, -122), (400, -119), (470, -103), (540, -84), (560, -50), (585, -10), (588, 48), (690, 48), (700, 4), (720, -36), (900, -30), (1000, -30), (1090, -48), (1180, -66), (1300, -72), (1400, -98), (1480, -160), (1525, -260), (1540, -380), (1490, -480), (1360, -560), (1350, -720), (1180, -745), (900, -745), (790, -760), (640, -690), (520, -640), (430, -640), (300, -600), (200, -500), (60, -530), (-20, -560), (-200, -640), (-290, -560), (-420, -440)]).buffer(0)
 FULL = PLAY0.buffer(46).union(Point(228, -20).buffer(40))                                                    # built in full detail this far out
+# ------------------------------------------------ Clydebank: the rest of the current street map, joined on to the first town
+import cbmap; FULL0 = FULL; OLDID = {(t, i) for t, i, *_ in D}; from shapely.prepared import prep as _prep0; _f0 = _prep0(FULL0); D += cbmap.ways(OLDID, lambda x, z: _f0.contains(Point(x, z)))
+_boxes = lambda T, m=0: unary_union([sbox(X0 + i * TS - m, Z0 + j * TS - m, X0 + i * TS + TS + m, Z0 + j * TS + TS + m) for i, j in T]); TILE0, TILE1 = sorted(cbmap.OLDT), sorted(cbmap.NEWT); RIVER = cbmap.RIVER
+FULL = unary_union([FULL0, _boxes(TILE1), cbmap.REGION.buffer(1)]).buffer(.5).buffer(-.5); _f1 = _prep0(FULL0.buffer(2)); newside = lambda x, z: not _f1.contains(Point(x, z))      # what stands on the Clydebank side of the join
 # ------------------------------------------------ roads
 HWD = {'primary': (4.35, 1), 'primary_link': (3.2, 0), 'secondary': (3.8, 1), 'tertiary': (3.7, 1), 'tertiary_link': (3, 0), 'residential': (2.9, 1), 'unclassified': (2.9, 0), 'service': (1.75, 0), 'pedestrian': (1.6, 0), 'construction': (2.6, 0)}
 def _roads():
     out = []
     for t, i, tg, g in D:
         h = tg.get('highway')
-        if t != 'w' or h not in HWD: continue
+        if t != 'w' or h not in HWD and h not in ('trunk', 'trunk_link', 'living_street'): continue
         p = W2(rings(g)[0])
-        if min(q[0] for q in p) > 1640 or max(q[1] for q in p) < -900: continue
-        hw, sw = HWD[h]; n = tg.get('name', '')
+        if min(q[0] for q in p) > 2060 or max(q[1] for q in p) < -900 or max(q[0] for q in p) < -2800 or min(q[1] for q in p) > 3000: continue
+        nw = (t, i) not in OLDID or all(newside(*q) for q in p[::max(1, len(p) // 4)]); hw, sw = HWD.get(h, (2.9, 0)); n = tg.get('name', '')
         if n == 'Great Western Road': hw, sw = 3.9, 0
+        if nw: hw, sw = cbmap.width(tg)
         if n in ('Cochno Road',) and np.mean([q[1] for q in p]) < -560: sw = 0
-        if n in ('Glasgow Road', 'Faifley Road'): hw = 4.0
-        if n in ('Duntocher Road',): sw = 0
-        if h == 'residential' and LineString(p).length < 22: hw = 2.5
+        if n in ('Glasgow Road', 'Faifley Road') and not nw: hw = 4.0
+        if n in ('Duntocher Road',) and not nw: sw = 0
+        if h == 'residential' and LineString(p).length < 22 and not nw: hw = 2.5
         loop = tg.get('junction') in ('roundabout', 'circular')
         if i == 60184445: p = [q for q in p if q[0] < -214] + [(-206.6, -1.8), (-202.7, 3.0), (-199.6, 6.9), (-196.4, 8.7), (-192.5, 9.35), (-188.4, 9.3), (-184.6, 9.5), (-181.1, 10.4), (-178.1, 11.9)]      # the mapped line cuts across the shop's forecourt
         if i == 431724075: sw = 0                                                # a car park, not a street
         q = p if len(p) < 3 or loop else chaikin(p, 2)
-        out.append(dict(id=i, name=n, hw=h, line=LineString(q), w=hw * S, side=sw, loop=loop, oneway=tg.get('oneway') == 'yes'))
+        out.append(dict(id=i, name=n, hw=h, line=LineString(q), w=hw * S, side=sw, loop=loop, oneway=tg.get('oneway') == 'yes', new=nw, br=nw and tg.get('bridge', 'no') != 'no', tun=nw and tg.get('tunnel', 'no') not in ('no', 'culvert'), tag=tg))
     return out
 ROADS = cached('roads', _roads)
 # where people may walk: the drawn outline, plus the whole width of any street that runs along or just over it, pavements included
 PLAY = max(parts_, key=lambda g: g.area) if hasattr((_u := unary_union([PLAY0] + [r['line'].intersection(PLAY0.buffer(17)).buffer(r['w'] + 1.95 * S * r['side'] + 1.6) for r in ROADS if r['name'] and r['name'] != 'Great Western Road' and r['line'].distance(PLAY0) < 8 and r['line'].intersection(PLAY0.buffer(17)).length > .55 * r['line'].length]).buffer(1.2).buffer(-1.2)), 'geoms') and (parts_ := list(_u.geoms)) else _u
 PLAY = Polygon(PLAY.union(Point(230, -20).buffer(33)).union(sbox(203, -98, 247, -30)).exterior).simplify(.25)      # and up to Trinity's door
 def _polys():
-    core = unary_union([r['line'].buffer(r['w'], cap_style=1 if r['hw'] == 'service' else 1, quad_segs=6) for r in ROADS]); ROAD = core.buffer(2.6, quad_segs=6).buffer(-2.6, quad_segs=6)
-    sv = unary_union([r['line'].buffer(r['w'], quad_segs=6) for r in ROADS if r['side']]).buffer(2.6, quad_segs=6).buffer(-2.6, quad_segs=6)
-    walk = unary_union([r['line'].buffer(r['w'] + 1.95 * S, quad_segs=6, cap_style=1) for r in ROADS if r['side']])
+    GR = [r for r in ROADS if not r['br'] and not r['tun']]; core = unary_union([r['line'].buffer(r['w'], quad_segs=6) for r in GR]); ROAD = core.buffer(2.6, quad_segs=6).buffer(-2.6, quad_segs=6)
+    sv = unary_union([r['line'].buffer(r['w'], quad_segs=6) for r in GR if r['side']]).buffer(2.6, quad_segs=6).buffer(-2.6, quad_segs=6)
+    walk = unary_union([r['line'].buffer(r['w'] + 1.95 * S, quad_segs=6, cap_style=1) for r in GR if r['side']])
     bl = unary_union([Polygon(W2(max(rings(g), key=len))).buffer(.25 * S) for t, i, tg, g in D if 'building' in tg])
     paths = []
     for t, i, tg, g in D:
         if t == 'w' and tg.get('highway') in ('footway', 'path', 'cycleway', 'steps', 'track'):
             l = LineString(W2(rings(g)[0])); h = tg['highway']
+            if (t, i) not in OLDID and (tg.get('bridge', 'no') != 'no' or tg.get('tunnel', 'no') != 'no' or tg.get('footway') == 'crossing' or tg.get('indoor') == 'yes'): continue
             if h in ('footway', 'cycleway') and l.length and l.intersection(walk.buffer(1.0)).length > .7 * l.length: continue
             paths.append((h, l, tg.get('surface', '')))
     P1 = unary_union([l.buffer(.85 * S, cap_style=2, quad_segs=4) for h, l, s in paths if h in ('footway', 'cycleway')]); P2 = unary_union([l.buffer(.75 * S, cap_style=2, quad_segs=4) for h, l, s in paths if h in ('path', 'track')])
