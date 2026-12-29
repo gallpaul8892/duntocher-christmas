@@ -150,7 +150,7 @@ def ngon(c, cx, ct, R, n, h, mat, col, y, lo, rot=0., dens=6):
 def s_pfc(c):
     W = c.w; WH = (.70, .69, .66); lo = 1.1; y = c.level(0, 0); q, p = ngon(c, -14.3, -4.2, 10.2, 10, 5.0, 'harl', WH, y, lo); e = lo + 5.0; m = c.pt(-14.3, -4.2); top = np.array([m[0], y + KH + 7.6 * S, m[1]])
     for i, f in enumerate(q):
-        f.zone(0, 0, f.W, lo + .3, 'plain', (.22, .21, .2)); glaze(c, f, f.W / 2 - .5, lo + .9, 1.0, 3.2, 1, 'istain', .40, (.09, .08, .08), .2, lc=(1, .86, .66)) if i % 2 == 0 else None; f.box('trim', -.16, f.W + .16, e - .15, e + .55, 0, .28, (.045, .042, .042), .3, 'fut', dens=6); f.finish(); a, b = f.P(-.16, e + .55, .28), f.P(f.W + .16, e + .55, .28); k = .24; a1, b1 = top + (a - top) * [k, 0, k], top + (b - top) * [k, 0, k]; a1[1] = b1[1] = f.P(0, e + 1.75, 0)[1]; W.poly('felt', [a, b, b1, a1], (.10, .10, .105), dirt=.3, dens=5); W.poly('glass', [a1, b1, top + Y * .5], (.16, .14, .11) if NIGHT else (0, 0, 0), uv=[(SG['icafe'][0], SG['icafe'][3] - .002)] * 3, dens=5)
+        f.zone(0, 0, f.W, lo + .3, 'plain', (.22, .21, .2)); glaze(c, f, f.W / 2 - .5, lo + .9, 1.0, 3.2, 1, 'istain', .40, (.09, .08, .08), .2, lc=(1, .86, .66)) if i % 2 == 0 else None; f.box('trim', -.16, f.W + .16, e - .15, e + .55, 0, .28, (.045, .042, .042), .3, 'fut', dens=6); f.finish(); a, b = f.P(-.16, e + .55, .28), f.P(f.W + .16, e + .55, .28); k = .24; a1, b1 = top + (a - top) * [k, 0, k], top + (b - top) * [k, 0, k]; a1[1] = b1[1] = f.P(0, e + 1.75, 0)[1]; W.poly('metal', [a, b, b1, a1], (.40, .41, .41), dirt=.3, dens=5); W.poly('glass', [a1, b1, top + Y * .5], (.16, .14, .11) if NIGHT else (0, 0, 0), uv=[(SG['icafe'][0], SG['icafe'][3] - .002)] * 3, dens=5)
     # the hall, under a barrel roof, and the links
     f, y, lo = c.box4(6, 18.9, -12.2, 9.7, 3.4, 'harl', WH); plinth(f, lo); F, Rr, B, Lf = f; [ribbon_(c, z, lo + 1.0, 1.7, max(2, int(z.W / 4)), frame=UP, p=.5) for z in (Rr, B, Lf)]; ribbon_(c, F, lo + 1.0, 1.7, 3); fin(f); n = 10; L = F.W; H_ = 2.3; D_ = Rr.W; pr = [(-.4 + (L + .8) * i / n, lo + 3.35 + H_ * math.sin(math.pi * i / n) ** .8) for i in range(n + 1)]
     for (u0, v0), (u1, v1) in zip(pr, pr[1:]): W.poly('metal', [F.P(u0, v0, .4), F.P(u1, v1, .4), F.P(u1, v1, -D_ - .4), F.P(u0, v0, -D_ - .4)], (.27, .28, .29), dirt=.3, dens=5)
@@ -324,6 +324,8 @@ def s_school(c): x, z = c.b['cen']; (s_carleith if x < -300 else SPEC['stmaryps'
 SPEC = dict(hghall=s_hghall, dublet=s_dublet, stmary=s_stmary, stmaryhall=s_stmaryhall, school=s_school, nursery=s_nursery, pfc=s_pfc, stjc=s_stjc, shopsS=s_shopsS, shopsN=s_shopsN, vets=s_vets, peugeot=s_peugeot, hotel=s_hotel, goldenhill=s_goldenhill, spring=s_spring, esso=s_esso, exchange=s_exchange, industrial=s_industrial, glenhead=s_glenhead, coop=s_coop, lifestyle=s_lifestyle, news=s_news, roof=s_roof, club=s_club, trinity=s_trinity, hall=s_hall, church=s_trinity)
 exec(open(HERE + '/chapel_b.py').read())
 exec(open(HERE + '/glasgow_b.py').read())
+exec(open(HERE + '/dalgleish_b.py').read())
+exec(open(HERE + '/town_b.py').read())
 _dw = dwelling
 def dwelling(w, b):
     k = b['kind']

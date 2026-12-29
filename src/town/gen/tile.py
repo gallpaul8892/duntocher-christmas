@@ -20,7 +20,7 @@ def stripfn():
     ypave = lambda x, z: hgt.h1(x, z) + KH * drop(x, z) + .008 * max(0, min(3, abs(st(x, z)[1]) - 3.1))
     def ytav(x, z): s, t = st(x, z); return ypave(x, z) + (.13 * sm(3.55, 3.6, t) if sx(80.5) < s < sx(97) else 0)
     _strip.update(yroad=yroad, ypave=ypave, ytav=ytav, sm=sm); return _strip
-REDGE = ROADP.boundary
+REDGE = ROADP.boundary; AIR = sbox(-686, -711, 1566, 42)
 class Tile:
     def __init__(s, I, J):
         s.I, s.J = I, J; s.x0, s.z0 = X0 + I * TS, Z0 + J * TS; s.box = sbox(s.x0, s.z0, s.x0 + TS, s.z0 + TS); s.big = s.box.buffer(8); s.w = TW(I * 100 + J + 7); s.r = random.Random(I * 991 + J * 37 + 5); s.trees, s.bush, s.tuft = [], [], []; s.houses = []; s.plots = []; s.surf = []; s.gaps = []; s.clear = []; s.carrec = []; s.zone = s.box.intersects(ZONE); s.redge = REDGE.intersection(s.big); s.roadb = ROADP.intersection(s.big); s.pavb = PAVEP.intersection(s.big); s.rp, s.pp = prep(s.roadb), prep(s.pavb); s.cars = []; s.runs = []
@@ -72,7 +72,7 @@ class Tile:
         for b in bld.BLD:
             c = b['cen']
             if not FULL.contains(Point(*c)): continue
-            own = s.inside(*c)
+            own = s.inside(max(c[0], X0 + .5), c[1])                       # the back row of Fynloch Place straddles the edge of the first tile
             if own: s.houses.append((b, dwelling(s.w, b)))
         todo = [(b, h) for b, h in s.houses if b['kind'] in HOUSEK + FLAT]
         # gardens that reach in from next door still have to surface this tile's ground
@@ -81,6 +81,7 @@ class Tile:
             w = TW(0); todo.append((b, dwelling(w, b)))
         s.drv = []
         for b, h in todo: s.garden(b, h, s.inside(*b['cen']))
+        s.trees = [t for t in s.trees if t[0] == 8 or not AIR.contains(Point(t[1], t[2]))]      # garden trees stand where the photographs from the air show them (nature)
     def garden(s, b, h, own):
         pl = plot_of(b); r = random.Random(b['id'] * 3 + 1); rn = random.Random(b['id'] * 5 + 2); k = b['kind']
         if pl['poly'] is None: return
@@ -143,7 +144,7 @@ class Tile:
                         n = r.randrange(1, 4); e = q[0]
                         for i in range(n): x = e[0] + (1.05 + i * .46) * (1 if e[0] < (a + c) / 2 else -1); p = P_(x, e[1] + (.42 if e[2] > 0 else -.42)); g.contains(Point(p)) and a - .3 < x < c + .3 and s.free(p, .2, [], drives, pl) and s.put_bin(p, pl['U'] * (1 if e[2] > 0 else -1), r)
             back = cov(strip_(pl, s0 - .2, s1 + .2, t0 - r.uniform(1.2, 2.6), t0)); hard.append(('slab', back, V((.20, .194, .182), r)))
-            fs = {'c30': ['hedge', 'hedge', 'rail', 'lowwall', 'hedge'], 'terr60': ['hedge', 'hedge', 'rail', 'pal', 'hedge', 'lowwall'], 'semi70': ['lowwall', 'lowwall', 'none', 'hedge', 'lowwall'], 'brick90': ['none', 'none', 'none', 'hedge', 'lowwall'], 'bung60': ['lowwall', 'hedge', 'lowwall', 'none'], 'villa': ['lowwall', 'stone', 'hedge', 'wallhedge'], 'old': ['stone', 'rail', 'lowwall', 'none']}[k]
+            fs = {'c30': ['hedge', 'hedge', 'rail', 'lowwall', 'hedge'], 'terr60': ['hedge', 'hedge', 'rail', 'pal', 'hedge', 'lowwall'], 'semi70': ['lowwall', 'lowwall', 'none', 'hedge', 'lowwall'], 'brick90': ['none', 'none', 'none', 'hedge', 'lowwall'], 'bung60': ['lowwall', 'hedge', 'lowwall', 'none'], 'villa': ['lowwall', 'stone', 'hedge', 'wallhedge'], 'old': ['stone', 'rail', 'lowwall', 'none'], 'agrow': ['brickrail'] if b['cen'][1] > 34 else ['none'], 'lowrow': ['none'], 'mrow': ['lowwall', 'none', 'hedge', 'none'], 'dterr': ['hedge', 'hedge', 'rail']}[k]
             s.edge(b, pl, g, r.choice(fs), r.choice(['tim', 'tim', 'tim', 'hedge', 'wirehedge' if k == 'c30' else 'tim']), paths, r, own, drives=drives)
             if len(sp) > 1 and own:                                                # between neighbours in the same block
                 for (a, c), (a2, c2) in zip(sp, sp[1:]):
@@ -209,6 +210,7 @@ class Tile:
             if sty in ('hedge', 'wirehedge', 'wallhedge'): s.hedge(p, (h or rr.uniform(.85, 1.35)) * (1.25 if sty == 'wallhedge' else 1), rr, lit=h is None and rr.random() < .20)
             if sty in ('lowwall', 'wallhedge'): c = pick(b, [(.33, .175, .115), (.40, .25, .16), (.50, .47, .42)]); mt = 'brick' if c[0] < .45 else 'dash'; s.wall(p, rr.choice([.45, .6, .75]) if sty == 'lowwall' else .5, .20, mt, V(c, rr)); ends and [s.pier(e, (p[-1] - p[0]) / (np.linalg.norm(p[-1] - p[0]) + 1e-6), .95, mt, V(c, rr)) for e in (p[0], p[-1])]
             if sty == 'stone': s.wall(p, rr.uniform(.7, 1.1), .42, 'rubble2', V((.17, .14, .10), rr), (.20, .17, .13))
+            if sty == 'brickrail': s.wall(p, .62, .26, 'brick', (.33, .125, .065), (.27, .10, .055)); s.panels('rail', p, .90, 2., n_(p), lift=.66 * S)
             if sty == 'rail': s.panels('rail', p, .95, 2., n_(p))
             if sty == 'pal': s.panels('pal', p, .85, 1.8, rr.choice([(.72, .72, .70), (.20, .11, .06), (.12, .09, .07)]))
             if sty == 'tim': s.panels('tim', p, h or 1.6, 1.8, rr.choice([(.22, .13, .075), (.15, .10, .065), (.27, .19, .12), (.12, .10, .085)]))

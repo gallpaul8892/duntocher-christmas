@@ -5,7 +5,7 @@ import json as _json
 def doors():
     out = []
     for i, b in enumerate(bld.BLD):
-        if not FULL.contains(Point(*b['cen'])) or b['kind'] == 'shed' or not PLAY.buffer(14).contains(Point(*b['cen'])): continue
+        if not FULL.contains(Point(*b['cen'])) or b['kind'] in ('shed', 'lockup', 'barn', 'pavil', 'flathall', 'longhall') or not PLAY.buffer(14).contains(Point(*b['cen'])): continue
         try: h = dwelling(TW(0), b)
         except Exception as e: print('door', i, b['kind'], e); continue
         for p, n, step in h.doors:
@@ -89,7 +89,7 @@ if __name__ == '__main__':
     D_ = pickle.load(open(TMP + 'doors.pkl', 'rb')); 'map' in sys.argv and mapimg(); KN = [k for k, _, _ in ROOMS]; out = []; seen = set()
     for x, z, a, k, st_ in D_:
         i = next((j for j, (n, kk, near) in enumerate(ROOMS) if k == kk and (near is None or any(math.dist((x, z), q) < 1.2 for q in near))), None)
-        if i is None and (k in ('strip',) or (k.startswith('sp_') and k not in ('sp_ten11', 'sp_ten9', 'sp_hpT', 'sp_hpL', 'sp_hpP'))): continue                         # shops and schools are shut
+        if i is None and (k in ('strip',) or (k.startswith('sp_') and k not in ('sp_ten11', 'sp_ten9', 'sp_hpT', 'sp_hpL', 'sp_hpP', 'sp_agcorner'))): continue                         # shops and schools are shut
         if not PLAY.buffer(.5).contains(Point(x, z)): continue
         q = round(x * 5), round(z * 5), (i + 1) if i is not None else 0
         if q in seen: continue

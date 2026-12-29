@@ -15,6 +15,10 @@ def osm():
     if s.startswith('"'): s = json.loads(s[:s.rindex('"') + 1])
     return json.JSONDecoder().raw_decode(s[s.index('['):])[0]
 D = osm()
+# the corner of Dalgleish Avenue, measured off the map and photographs of 2021 and 2024: two footpaths the map leaves out
+_fw = lambda i, p: ('w', i, {'highway': 'footway', 'surface': 'asphalt'}, [[55.9262 - (z + 190.4) / Mz, (x + 54.32) / Mx - 4.418] for x, z in p])
+D += [_fw(9000001, [(-182.7, 6.6), (-182.95, 4.8), (-184.5, -4.0), (-187.3, -13.5), (-190.4, -23.4), (-192.0, -32.6), (-194.4, -36.5), (-203.4, -35.3)]), _fw(9000002, [(-190.4, -23.4), (-193.4, -22.4), (-208.9, -17.5), (-216.4, -15.1)])]
+import gmap; D += gmap.ways()
 rings = lambda g: [g] if not isinstance(g[0][0], list) else g
 W2 = lambda r: [(wx(q[1]), wz(q[0])) for q in r]
 def cached(name, f, dep=''):
@@ -54,6 +58,8 @@ def _roads():
         if n in ('Duntocher Road',): sw = 0
         if h == 'residential' and LineString(p).length < 22: hw = 2.5
         loop = tg.get('junction') in ('roundabout', 'circular')
+        if i == 60184445: p = [q for q in p if q[0] < -214] + [(-206.6, -1.8), (-202.7, 3.0), (-199.6, 6.9), (-196.4, 8.7), (-192.5, 9.35), (-188.4, 9.3), (-184.6, 9.5), (-181.1, 10.4), (-178.1, 11.9)]      # the mapped line cuts across the shop's forecourt
+        if i == 431724075: sw = 0                                                # a car park, not a street
         q = p if len(p) < 3 or loop else chaikin(p, 2)
         out.append(dict(id=i, name=n, hw=h, line=LineString(q), w=hw * S, side=sw, loop=loop, oneway=tg.get('oneway') == 'yes'))
     return out
@@ -89,12 +95,16 @@ PLAY = Polygon(PLAY.union(unary_union([SHELF['hp'].buffer(5.4), Polygon([(421, -
 def shelf_y(x, z):
     """level of the ground up there: a ramp from the junction, then flat, running out behind the flats"""
     x, z = np.asarray(x, float), np.asarray(z, float); t = np.clip((x - 417) / 30., 0, 1); t = t * t * (3 - 2 * t); d = np.maximum(0, (z + 88.6 + (x - 470) * -.2) / 1.02 - 14.5); return 7.0 + .97 * t - .07 * d
+_sq = np.array(Polygon(W2(max(rings(next(g for t, i, tg, g in D if i == 1375781762)), key=len))).minimum_rotated_rectangle.exterior.coords)[:4]; SHC = _sq.mean(0); SHU = max((_sq[1] - _sq[0], _sq[2] - _sq[1]), key=np.linalg.norm); SHL = np.linalg.norm(SHU) / S; SHU = SHU / np.linalg.norm(SHU) * (1 if SHU[0] > 0 else -1); SHD = np.array([-SHU[1], SHU[0]]); SHW = min(np.linalg.norm(_sq[1] - _sq[0]), np.linalg.norm(_sq[2] - _sq[1])) / S
+def shq(u, w): return SHC + SHU * (u - SHL / 2) * S + SHD * (w + SHW / 2) * S      # by the corner shop: u metres along its front from the west end, w metres out from it
+SHY = 2.42; TERR = Polygon([shq(*p) for p in ((-2.8, 1.8), (6.4, 1.8), (8.6, 4.2), (14.35, 4.2), (14.35, -2.5), (12.6, -2.5), (12.6, .2), (-1.6, .2), (-2.8, .8))]).buffer(0)
+CARP = Polygon([(-220.4, 19.2), (-217, 18.6), (-205.3, 17.1), (-195, 16.3), (-183.2, 14.9), (-181.7, 25.3), (-189.6, 26.6), (-205, 28.9), (-212, 29.9), (-220.4, 31.0)])      # block paving between the flats and the terraces on Antonine Gate
 def _merge():
     """the old street keeps its own kerb lines; everything else comes from the map"""
     s = pickle.load(open(TMP + 'strip_ground.pkl', 'rb')); Z = ZONE; hole = P['BL']
-    road = unary_union([P['ROAD'].difference(Z), s['ROAD'].intersection(Z)]).buffer(.02).buffer(-.02)
+    road = unary_union([P['ROAD'].difference(Z), s['ROAD'].intersection(Z)] + [Polygon(q).difference(P['BL']) for q in gmap.JOIN]).buffer(.02).buffer(-.02)
     pave = unary_union([P['WALK'].difference(Z), s['PAVE'].intersection(Z)]).buffer(.25).buffer(-.25).difference(road)
-    h = SHELF; far_ = h['hp'].buffer(4.0).intersection(sbox(463, -100, 510, -70)); a8 = h['line'].buffer(4.46); path_ = P['PATH'].buffer(.05); road = road.difference(h['pave']).difference(h['narrow']).difference(h['slot']).difference(h['wall'].buffer(.27)); road = road.difference(far_.difference(h['ter']).difference(a8))
+    road = road.difference(CARP).difference(sbox(-184, 15, -178.32, 25.4)); pave = unary_union([pave.difference(CARP), P['WALK'].intersection(sbox(-181.7, 15, -178.32, 25.4))]).difference(road); h = SHELF; far_ = h['hp'].buffer(4.0).intersection(sbox(463, -100, 510, -70)); a8 = h['line'].buffer(4.46); path_ = P['PATH'].buffer(.05); road = road.difference(h['pave']).difference(h['narrow']).difference(h['slot']).difference(h['wall'].buffer(.27)); road = road.difference(far_.difference(h['ter']).difference(a8))
     pave = unary_union([pave.difference(far_.difference(a8)), h['pave'], h['narrow'].difference(P['BL'])]).difference(h['wall'].buffer(.27)).difference(road)
     pave = pave.difference(hole.difference(Z)).buffer(-.12).buffer(.12); path = P['PATH'].difference(road).difference(pave).difference(hole); trail = P['TRAIL'].difference(road).difference(pave).difference(path).difference(hole); return dict(ROAD=road, PAVE=pave, PATH=path, TRAIL=trail)
 def ground_polys(): return cached('ground', _merge)
@@ -114,3 +124,4 @@ def _nature():
             if tg.get('landuse') in ('grass', 'recreation_ground', 'meadow') or tg.get('leisure') in ('park',): green.append(pg)
     return dict(burns=burns, wood=unary_union(woods), green=unary_union(green), pitch=pitch, play=play)
 NAT = cached('nature', _nature)
+_AIR = sbox(-686, -711, 1566, 42); NAT['wood'] = unary_union([NAT['wood'].difference(_AIR)] + [Polygon(q[0], q[1:]).buffer(0) for q in json.load(open(HERE + '/gmap_w.json'))])      # where the photographs from the air show trees standing close

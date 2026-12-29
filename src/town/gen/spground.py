@@ -181,7 +181,7 @@ def special_ground(s):
             for g in range(4): a = g * math.pi / 2; c, z = math.cos(a), math.sin(a); R_ = lambda x, h, w: (p[0] + (x * c - w * z) * S, y + h * S, p[1] + (x * z + w * c) * S); W.poly('dash', [R_(-.36, 1.4, .36), R_(.36, 1.4, .36), R_(.22, 5.2, .22), R_(-.22, 5.2, .22)], G, dirt=.4, dens=7); W.poly('dash', [R_(-.22, 5.2, .22), R_(.22, 5.2, .22), R_(0, 5.7, 0)], G, dens=6)
             solid(s, f, 0, 2.4, -1.2, 1.2); [W.put('wreath', f.P(1.2 + x, .55, 1.0), f.U[[0, 2]], S * 1.1, S * 1.1) for x in (-.5, .5)]
     for i, (pg, sp) in enumerate(NAT['pitch']): sp == 'soccer' and pg.intersects(s.box) and goals(s, pg)
-    chapel(s); glasgow(s)
+    chapel(s); glasgow(s); dalgleish(s); town(s)
     for i, pg in enumerate(NAT['play']): pg.intersects(s.big) and FULL.contains(pg.centroid) and playpark(s, pg, i)
     for nm, p in (('Faifley Road', (886, -446)), ('Faifley Road', (1325, -424)), ('Faifley Road', (745, -414)), ('Craigielea Road', (-20, -285))): zebra(s, nm, p)
     zebra(s, 'Glasgow Road', (661, -57), True); zebra(s, 'Dumbarton Road', (300, -124), True)
@@ -254,3 +254,5 @@ def special_ground(s):
 
 exec(open(HERE + '/chapel_g.py').read())
 exec(open(HERE + '/glasgow_g.py').read())
+exec(open(HERE + '/dalgleish_g.py').read())
+exec(open(HERE + '/town_g.py').read())

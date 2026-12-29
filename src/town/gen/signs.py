@@ -172,8 +172,8 @@ for s in STREETS:
     def f(c, w, h, s=s): bg(c, w, h, '#eeeeea'); c.set_source_rgb(.06, .06, .06); c.set_line_width(2); c.rectangle(2, 2, w - 4, h - 4); c.stroke(); text(c, s.upper(), w / 2, h / 2 + .5, 19, '#101010', 'Fira Sans SemiBold', w - 16, bold=True)
     art.items.append(('st:' + s, 196, 32, f))
 # ---- Glasgow Road. These go in after everything else so that no sign already in use moves on the sheet
-NEW = {'ghname', 'ghlounge', 'ghwest', 'ghgable', 'ghfunc', 'ghboard', 'vicplace', 'ghhang', 'ghround', 'ghoval', 'gtyres', 'gmot', 'gparts', 'gtake', 'hallplate', 'hillplate'}
-NK = dict(gtake=.4, gmot=.45, gparts=.45, hallplate=.5, vicplace=.5, hillplate=.45, ghname=.68, ghlounge=.53, ghwest=.42, ghgable=.5, gtyres=.45, ghfunc=.6, ghboard=.55, ghhang=.55, ghround=.55); OLD = ('tescosq', 'hotel', 'exchange', 'goldenhill', 'goldpic')      # no longer drawn anywhere: their places are used again
+NEW = {'ghname', 'ghlounge', 'ghwest', 'ghgable', 'ghfunc', 'ghboard', 'vicplace', 'ghhang', 'ghround', 'ghoval', 'gtyres', 'gmot', 'gparts', 'gtake', 'hallplate', 'hillplate', 'dallife', 'dalpost', 'dalstev', 'dalsky', 'dalcamp'}
+NK = dict(dallife=.62, dalstev=.377, dalsky=.295, dalcamp=.279, dalpost=.42, gtake=.4, gmot=.45, gparts=.45, hallplate=.5, vicplace=.5, hillplate=.45, ghname=.68, ghlounge=.53, ghwest=.42, ghgable=.5, gtyres=.45, ghfunc=.6, ghboard=.55, ghhang=.55, ghround=.55); OLD = ('tescosq', 'hotel', 'exchange', 'goldenhill', 'goldpic')      # no longer drawn anywhere: their places are used again
 def silver(c, w, h, s, size, y=.5, a='#5d6573', b='#4c5461', lw=.94):
     bg(c, w, h, a, b); text(c, s, w / 2 + 2, h * y + 2.5, size, '#20242b', 'Uncial Antiqua', w * lw); text(c, s, w / 2, h * y, size, '#dcdcd6', 'Uncial Antiqua', w * lw)
 @item('ghname', 620, 76)
@@ -204,9 +204,14 @@ simple('gparts', 340, 60, '#1f3f86', '#18336e', 'MOTOR SPARES', '#ffffff', 'Arch
 simple('gtake', 320, 60, '#17181a', '#101113', 'BURNSIDE TAKEAWAY', '#f0ede4', 'Oswald SemiBold', 32)
 simple('hillplate', 220, 34, '#e9e8e2', '#dcdbd4', 'HILLSIDE PARK', '#16181b', 'Fira Sans SemiBold', 22)
 simple('hallplate', 200, 60, '#1d2320', '#141916', 'HARDGATE HALL', '#d9c48a', 'Lora', 24, bold=True, ed='#d9c48a')
+simple('dallife', 560, 56, '#e8eae9', '#d6d9d8', 'Lifestyle Express', '#43306e', 'Poppins', 34, bold=True)
+simple('dalpost', 120, 190, '#b3141c', '#8f0f16', 'PLAY', '#ffffff', 'Archivo Black', 34, 'HERE', '#ffe9a8', 'Archivo Black')
+simple('dalstev', 560, 56, '#1d2c5c', '#152148', "Stevie's Supersave", '#f4f5f7', 'Poppins', 34, bold=True)
+simple('dalsky', 480, 56, '#e9ebee', '#d5d9de', 'SKYPOINT', '#12426b', 'Poppins', 34, bold=True)
+simple('dalcamp', 560, 54, '#2a2d30', '#212426', 'FAIFLEY CAMPUS', '#eceeef', 'Poppins', 30)
 def make():
     old = cv2.imread(H + '/../../real/tmp/sheet.png'); assert old.shape[:2] == (H0, SZ); img = np.full((HH, SZ, 3), 128, np.uint8); img[:H0] = old; P = 6; occ = np.zeros((HH // 4, SZ // 4), np.int32); occ[:H0 // 4] = (np.abs(old.astype(int) - 128).max(2) > 1).reshape(H0 // 4, 4, SZ // 4, 4).any((1, 3)); SG = {}; rng = np.random.default_rng(4); big = cv2.resize(rng.random((128, 128)).astype(np.float32), (SZ, SZ), interpolation=cv2.INTER_CUBIC)
-    for n, w0, h0, fn in sorted(art.items, key=lambda i: (i[0] in NEW, -i[2], -i[1])):
+    for n, w0, h0, fn in sorted(art.items, key=lambda i: ((i[0] in NEW) + i[0].startswith('dal'), -i[2], -i[1])):
         if n in NEW and OLD:
             for o in OLD: q = SG.pop(o); occ[int((1 - q[3]) * HH - P + 2) // 4:int(np.ceil(((1 - q[1]) * HH + P - 1) / 4)), int(q[0] * SZ - P + 2) // 4:int(np.ceil((q[2] * SZ + P - 1) / 4))] = 0
             globals()['OLD'] = ()

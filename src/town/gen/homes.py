@@ -73,6 +73,7 @@ def chimney(c, F, u, m, y0, h, l=1.15, w=.62, mat='harl', col=CR1, pots=2, cap_=
     for i in range(pots): t = (i + .5) / pots - .5; p = P(u + (t * l * .86 if along else 0), y0 + h + .12, m + (0 if along else t * l * .86)); c.w.put('pot' if c.r.random() < .72 else 'cowl', p, F.U[[0, 2]], S, S)
 def roof(c, F, dep, e, rise, over=.32, end=.12, mat='tile', col=TBR, hip=(0, 0), top=None, fasc=True, vcol=UP, breaks=()):
     """pitched roof over frame F, ridge along it. hip = how far the ridge stops short at each end (0 = gable)"""
+    if mat in ('tile', 'slate') and c.b.get('rc') and isinstance(col, tuple) and not c.b['kind'].startswith('sp_'): col = tuple(c.b['rc'])      # its own colour, as seen from the air
     W, P = c.w, F.P; a, b = -end if not hip[0] else -over, F.W + (end if not hip[1] else over); m = -dep / 2; sl = rise / (dep / 2); lo = e - over * sl; k0, k1 = hip; k = dict(dirt=.5, dens=6); r0 = a if not k0 else k0; r1 = b if not k1 else F.W - k1; hy = e + rise
     if breaks:
         dn = .35; q = (over + dn) / (over - m); ye = e + dn * sl; xa, xb = a + (r0 - a) * q, b + (r1 - b) * q; W.poly(mat, [P(xa, ye, -dn), P(xb, ye, -dn), P(r1, hy, m), P(r0, hy, m)], col, **k); g = [None] + sorted(breaks) + [None]
@@ -143,7 +144,7 @@ def dwelling(w, b):
     c = House(w, b); r = c.r; k = b['kind']; fn = globals().get('k_' + k) or globals().get('k_villa'); main = True
     for i, R in enumerate(c.R):
         a0, a1, t0, t1 = R
-        if i and (a1 - a0) * (t1 - t0) < 14: lean(c, *R); continue
+        if i and (a1 - a0) * (t1 - t0) < 14 and k != 'point4': lean(c, *R); continue
         for q in c.cuts(*R): fn(c, *q, main and i == 0)
     w.solids.append([[float(x), float(z)] for x, z in list(b['poly'].simplify(.05).exterior.coords)[:-1]]); return c
 def lean(c, a0, a1, t0, t1):

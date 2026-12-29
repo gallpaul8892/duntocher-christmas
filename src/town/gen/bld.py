@@ -34,10 +34,14 @@ def kind_of(n, L, Wd, a, x, z, tg):
     if n in ('Swallow Road', 'Craigbanzo Street', 'Craighaw Street', 'Field Road', 'Burnbrae Street', 'Craigton Street', 'Douglas Muir Road', 'Orbiston Place'): return ('old4' if (int(x) // 90 + int(z) // 90) % 2 else 'bryson') if flat else 'terr60'
     if x > 540 and z < -120: return ('bryson' if flat else 'terr60') if a > 40 else 'terr60'
     return 'villa' if z > -150 else 'semi70'
+# what the photographs show round the foot of Dalgleish Avenue, where the street's name alone gave the wrong house
+OVR = {1375781762: 'sp_dalshop', 1235140938: 'sp_agcorner', 1235140939: 'agflat', 1235140936: 'agrow', 1235140937: 'agrow', 1235140940: 'agrow', 1235140941: 'agrow', 1235140942: 'agrow', 1235140943: 'bung60', 1235140944: 'bung60', 1375781757: 'lowrow', 1375781758: 'lowrow', 1375781759: 'lowrow', 1375781760: 'lowrow', 1375781761: 'lowrow',
+    1375781755: 'mrow', 1375781756: 'mrow', 1235141006: 'dterr', 1235141007: 'dterr', 1235141008: 'dterr', 1383834381: 'mrow', 1383834382: 'mrow', 1383834383: 'mrow', 1383834384: 'mrow', 1383834389: 'mrow', 1383834370: 'mrow', 1383834371: 'mrow', 1383834387: 'bung60', 1383834388: 'shed'}
+FACE = {1375781757: (.3, .95), 1375781758: (.3, .95), 1375781759: (.3, .95), 1375781760: (.3, .95), 1235140939: (.04, 1.)}
 def _build():
     out = []; zone = ZONE.buffer(-1); strip = pickle.load(open(TMP + 'strip_d.pkl', 'rb')); sb = unary_union([Polygon(b[0]).buffer(0) for b in strip['boxes'] if b[1] == 9 and len(b[0]) > 2])
     for t, i, tg, g in D:
-        if 'building' not in tg: continue
+        if 'building' not in tg or i in gmap.GONE: continue
         p = Polygon(W2(max(rings(g), key=len))).buffer(0)
         if p.is_empty or p.area < 3: continue
         if p.geom_type != 'Polygon': p = max(p.geoms, key=lambda q: q.area)
@@ -69,7 +73,13 @@ def _build():
         if tg.get('name') == "St Joseph's Church Hall": k = 'sp_hall'
         if tg.get('name') == 'Duntocher Trinity Parish Church': k = 'sp_trinity'
         if tg.get('building') in ('school', 'church', 'sports_centre', 'industrial', 'roof') and not k.startswith('sp_'): k = 'sp_' + tg['building']
-        out.append(dict(id=i, poly=p, cen=cen, u=u, L=L, W=Wd, d=d, ext=ext, wide=wide, street=n, kind=k, tag=tg, fill=p.area / m.area))
+        if i in gmap.KIND: k = gmap.KIND[i]
+        if tg.get('gk'): k = tg['gk']
+        if i in OVR: k = OVR[i]
+        if i in FACE: d = v if v @ np.array(FACE[i]) > 0 else -v; ext, wide = Wd / 2, L
+        if tg.get('face'): w_ = np.array(tg['face']); d = max((v, -v, u, -u), key=lambda q: q @ w_); ext, wide = (Wd / 2, L) if abs(d @ v) > .5 else (L / 2, Wd)
+        elif i >= 9100000 and k == 'shed' and L / S < 9 and abs(d @ v) > .5 and L > 1.2 * Wd: r = min((near, any_), key=lambda r: r['line'].distance(c)); q_ = r['line'].interpolate(r['line'].project(c)); d = u if u @ np.array([q_.x - c.x, q_.y - c.y]) > 0 else -u; ext, wide = L / 2, Wd      # a garage opens at its end
+        out.append(dict(id=i, poly=p, cen=cen, u=u, L=L, W=Wd, d=d, ext=ext, wide=wide, street=n, kind=k, tag=tg, fill=p.area / m.area, rc=gmap.ROOF.get(i), st=gmap.STOREYS.get(i)))
     return out
 BLD = cached('bld', _build)
 if __name__ == '__main__':

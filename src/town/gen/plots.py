@@ -5,13 +5,16 @@ G = ground_polys(); ROADP, PAVEP, PATHP, TRAILP = (G[k] for k in ('ROAD', 'PAVE'
 from shapely.prepared import prep
 HP, RP = prep(HARD), prep(ROADP); BURNP = unary_union([LineString(q).buffer(b * .75 + 2.4) for q, w, b, n in hgt.BURNS]) if hgt.BURNS else Polygon()
 WOOD = NAT['wood'].buffer(0); PITCH = unary_union([p for p, s in NAT['pitch']] + NAT['play']).buffer(0)
-FLAT = ('flats3', 'bryson', 'turq', 'old4', 'craigpark', 'turn', 'white90')
-HOUSEK = ('c30', 'terr60', 'semi70', 'brick90', 'bung60', 'villa', 'old')
+FLAT = ('flats3', 'bryson', 'turq', 'old4', 'craigpark', 'turn', 'white90', 'agflat')
+HOUSEK = ('c30', 'terr60', 'semi70', 'brick90', 'bung60', 'villa', 'old', 'agrow', 'lowrow', 'mrow', 'dterr')
 _near = lambda g, r: [bld.BLD[i] for i in BT.query(g.buffer(r))]
 SCHP = Polygon([(-76.9, -132.5), (-72.0, -119.5), (-84.7, -114.8), (-86.1, -117.6), (-96.9, -117.8), (-88.7, -97.0), (-86.4, -83.0), (-92.0, -82.9), (-98.2, -67.3), (-98.5, -51.4), (-89.0, -43.4), (-84.8, -44.2), (-63.2, -49.3), (-56.3, -28.6), (-20.2, -44.8), (-48.8, -130.9)])
 CHUP = Polygon([(-41, -131), (-6, -124.5), (21, -118), (24, -108), (31, -86), (15, -78), (-3, -70), (-6, -68.5), (-14, -48), (-25, -78)])
-PRIV = unary_union([SCHP, CHUP]).buffer(.15)                                   # the school's and the church's own ground
-NOKERB = Polygon([(-41.5, -79), (-34, -77), (-30, -76.5), (-21.6, -53.4), (-22.0, -46.6), (-45, -43), (-56, -44), (-48, -56)])
+AGG = Polygon([(-219.8, 19.4), (-205.3, 17.6), (-195, 16.6), (-183, 15.2), (-181.5, 25.4), (-179.6, 27), (-179.4, 14.8), (-184, 13.6), (-190, 13.2), (-197, 12.3), (-201.6, 8.8), (-203.9, 5.6), (-207.5, 1.2), (-210, -.6), (-216, 3), (-221, 9.8)])      # round the flats at Antonine Gate
+SHG = Polygon([shq(*p) for p in ((-9.5, 3.2), (15.2, 6.2), (15.3, -14), (12.6, -12.6), (-7.5, -12.6), (-10.5, -6))])      # and the corner shop
+COURTS = unary_union([Polygon(q).buffer(.25) for q in gmap.BAYS] + [Polygon(q) for _, _, q in gmap.YARD if _ != 'chips'] + [Polygon(gmap.MUGA).buffer(.6), Polygon(gmap.TOTS).buffer(.4)])      # parking bays and yards: nobody's garden
+PRIV = unary_union([SCHP, CHUP, AGG, SHG, CARP, COURTS]).buffer(.15)                                   # the school's and the church's own ground
+NOKERB = sbox(-221.2, 18.4, -219.6, 31.4).union(Polygon([(-41.5, -79), (-34, -77), (-30, -76.5), (-21.6, -53.4), (-22.0, -46.6), (-45, -43), (-56, -44), (-48, -56)]))
 def half(p, n, far=60):
     """everything on the near side of the line through p with outward normal n"""
     t = np.array([-n[1], n[0]]); a, b = p + t * far, p - t * far; return Polygon([a, b, b - n * far, a - n * far])

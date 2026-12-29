@@ -1,6 +1,6 @@
 # ================================================= tenement blocks, one close at a time
 def flats(c, a0, a1, t0, t1, m, *, n, col, stair, mat='dash', smat='dash', proj=.0, roofmat='tile', roofc=TRD, pitch=.50, sw=2.9, close=16., frame=UP, low=None, topc=None, balc=None, oriel=None, chcol=(.62, .60, .56), chmat='harl', cano='tile', doorc=(.20, .03, .03), wl=2.0, wb=1.4, gablet=None, fh=2.72, ch=True, base=(.24, .23, .215)):
-    W = c.w; r = c.r; L, D_ = a1 - a0, t1 - t0; H_ = n * fh + .35; f, y, lo = c.box4(a0, a1, t0, t1, H_, mat, col, dens=(8, 5, 5, 5)); F, Rr, B, Lf = f; k = split(L, close); w = L / k; c.wall = col; e = lo + H_; c.splits += [(a0 + i * w, a0 + (i + 1) * w) for i in range(k)]
+    W = c.w; r = c.r; L, D_ = a1 - a0, t1 - t0; n = c.b.get('st') or n; H_ = n * fh + .35; f, y, lo = c.box4(a0, a1, t0, t1, H_, mat, col, dens=(8, 5, 5, 5)); F, Rr, B, Lf = f; k = split(L, close); w = L / k; c.wall = col; e = lo + H_; c.splits += [(a0 + i * w, a0 + (i + 1) * w) for i in range(k)]
     for q in f:
         if low: q.zone(0, 0, q.W, lo + low[2], low[0], low[1])
         if topc: q.zone(0, lo + (n - 1) * fh + .3, q.W, e, mat, topc)

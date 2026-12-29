@@ -10,7 +10,8 @@ def fill(im, poly, v, sh=4):
         f = lambda r: np.round((np.array(r.coords)[:, :2] - [HX, HZ]) * (1 << sh)).astype(np.int32); cv2.fillPoly(im, [f(g.exterior)] + [f(r) for r in g.interiors], v, cv2.LINE_8, sh)
 def _survey():
     g = dem.grid(); xs, zs = -720 + 30 * np.arange(78), -880 + 30 * np.arange(36); f = RectBivariateSpline(zs, xs, g, kx=3, ky=3, s=len(xs) * len(zs) * .5)
-    E = f(HZ + np.arange(HH), HX + np.arange(HW)); return gaussian_filter((E - 57.5) * S, 10).astype(np.float32)
+    E = f(HZ + np.arange(HH), HX + np.arange(HW)); E = gaussian_filter((E - 57.5) * S, 10).astype(np.float32); gz, gx = np.mgrid[0:HH, 0:HW]
+    return E - (.95 * np.exp(-((gx + HX + 179) ** 2 + (gz + HZ - 14) ** 2) / 13. ** 2)).astype(np.float32)      # the survey is too coarse for the dip where Dalgleish Avenue meets Auchentoshan Avenue: taken off the photographs
 def _build():
     E = _survey(); sam = lambda F, p: map_coordinates(F, [np.asarray(p)[:, 1] - HZ, np.asarray(p)[:, 0] - HX], order=1, mode='nearest'); G = ground_polys()
     fix, val = np.zeros((HH, HW), np.uint8), np.zeros((HH, HW), np.float32)
@@ -18,15 +19,20 @@ def _build():
     # houses: level pads, stepped along long blocks on a slope
     for b in bld.BLD:
         L, Wd, u, c = b['L'], b['W'], b['u'], b['cen']; ends = sam(E, [c - u * L / 2, c + u * L / 2]); drop = abs(ends[1] - ends[0]); k = b['kind']; n = 1
-        if not k.startswith('sp_') and b['fill'] > .8 and L / S > 13: per = {'flats3': 17., 'bryson': 16., 'turq': 15., 'old4': 16., 'craigpark': 17., 'turn': 15., 'white90': 15.}.get(k, 7.); n = max(1, min(int(round(L / S / per)), int(round(drop / (.42 if per > 10 else .3)))))
+        if not k.startswith('sp_') and k not in ('longhall', 'lockup', 'barn', 'pavil', 'flathall', 'point4', 'shed') and b['fill'] > .8 and L / S > 13: per = {'flats3': 17., 'bryson': 16., 'turq': 15., 'old4': 16., 'craigpark': 17., 'turn': 15., 'white90': 15., 'agflat': 24.}.get(k, 7.); n = max(1, min(int(round(L / S / per)), int(round(drop / (.42 if per > 10 else .3)))))
         b['seg'] = []; v = np.array([-u[1], u[0]]); cut = [-L / 2 + L * i / n for i in range(n + 1)]
         if k == 'sp_stmaryps': g = np.sign(u @ np.array([b['d'][1], -b['d'][0]])); cut = [-L / 2] + sorted(g * q * S for q in (-13.5, 8.9)) + [L / 2]; n = 3        # three wings, each on its own step of the hill
+        if k == 'sp_dalshop': SPY = SHY
+        elif k == 'sp_agcorner': SPY = 2.50
+        else: SPY = None
         for i in range(n):
-            a, e = cut[i], cut[i + 1]; q = [c + u * t + v * w for t in np.linspace(a, e, 5) for w in (-Wd / 2, 0, Wd / 2)]; y = float(sam(E, q).mean()) + (.62 if k == 'sp_hghall' else 0); f = c + b['d'] * (b['ext'] + 4) ; b['seg'].append((a, e, y))
+            a, e = cut[i], cut[i + 1]; q = [c + u * t + v * w for t in np.linspace(a, e, 5) for w in (-Wd / 2, 0, Wd / 2)]; y = float(sam(E, q).mean()) + (.62 if k == 'sp_hghall' else 0) if SPY is None else SPY; f = c + b['d'] * (b['ext'] + 4) ; b['seg'].append((a, e, y))
             m = np.zeros((HH, HW), np.uint8); q = [tuple(c + u * t + v * w) for t, w in ((a, -Wd / 2 - .5), (e, -Wd / 2 - .5), (e, Wd / 2 + .5), (a, Wd / 2 + .5))]; pg = Polygon(q).intersection(b['poly'].buffer(.6)); x0, z0, x1, z1 = map(int, pg.bounds); sl = (slice(max(0, z0 - HZ - 2), z1 - HZ + 3), slice(max(0, x0 - HX - 2), x1 - HX + 3)); fill(m, pg, 1); s = m[sl] > 0; fix[sl][s] = 1; val[sl][s] = y - .02; pads.append((b, i, sl, s))
+            if k == 'sp_agcorner': jj, ii = np.nonzero(s); tt = np.clip(((np.stack([ii + sl[1].start + HX, jj + sl[0].start + HZ], 1) - c) @ -b['d'] / S - 1) / 7.5, 0, 1); val[sl][s] -= (.62 * tt * tt * (3 - 2 * tt)).astype(np.float32)      # the ground falls away to the car park and shows the brick base
     for pg, sp in NAT['pitch']:                                                   # a football pitch is level, with banks up and down to it
         if pg.contains(Point(39, -150)): m = np.zeros((HH, HW), np.uint8); fill(m, pg.buffer(1.6), 1); s = (m > 0) & (fix == 0); fix[s] = 1; val[s] = 4.6
     muga = Polygon([(-92.4, -76.4), (-75.7, -82.2), (-67.8, -57.3), (-83.6, -53.4)]); m = np.zeros((HH, HW), np.uint8); fill(m, muga.buffer(1.), 1); s = (m > 0) & (fix == 0); fix[s] = 1; val[s] = .75      # and the school's
+    for pg, y in ((TERR, SHY), (CARP.buffer(-.3), None)): m = np.zeros((HH, HW), np.uint8); fill(m, pg, 1); s = (m > 0) & (fix == 0); fix[s] = 1; val[s] = E[s] if y is None else y - .02      # the shop's forecourt; the car park at Antonine Gate
     # roads: level across, the survey's fall along
     pts = []; 
     for r in ROADS + [dict(line=l, w=.6) for h, l, s in P['paths']]:

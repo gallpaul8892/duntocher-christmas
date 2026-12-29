@@ -5,6 +5,7 @@ def parts(g, t='LineString'):
 def off(l, d, a=.5):
     p, q, e = l.interpolate(max(0, d - a)), l.interpolate(min(l.length, d + a)), l.interpolate(d); u = np.array([q.x - p.x, q.y - p.y]); u /= np.linalg.norm(u) + 1e-9; return np.array([e.x, e.y]), u, np.array([-u[1], u[0]])
 _RT = STRtree([r['line'] for r in ROADS])
+TREES_ = [t for t in gmap.TREES if FULL.buffer(60).contains(Point(t[0], t[1]))]
 def _junctions():
     """where a street ends against another that carries on past it"""
     out = {}; rank = {'primary': 4, 'secondary': 3.5, 'tertiary': 3, 'residential': 2, 'unclassified': 2}
@@ -45,7 +46,7 @@ def streets(s):
         if r['side'] or r['hw'] in ('primary', 'tertiary', 'unclassified') and r['name']:
             step = 21. if r['hw'] in ('residential',) else 19.; d = 7. + rr.random() * 6; d_ = d; sd = rr.choice([1, -1])
             while d < L - 3:
-                p, u, n = off(l, d); sd = -sd; q = p + n * sd * (w + .27); o = s.inside(*q) and not Z.contains(Point(q)) and FULL.contains(Point(q))
+                p, u, n = off(l, d); sd = -sd; q = p + n * sd * (w + .27); o = s.inside(*q) and not Z.contains(Point(q)) and FULL.contains(Point(q)) and not (r['id'] == 60184445 and -214 < q[0] < -178)
                 if o and any(np.hypot(*(np.array(z) - q)) < 1.4 for z in s.drv): d += 2.2; sd = -sd; continue
                 if o and CL.hit(Point(q).buffer(.12)) is not None and d - d_ < 9: d += 1.1; sd = -sd; continue
                 d_ = d
@@ -139,7 +140,9 @@ def kerbs(s):
         c0 = np.array(l.interpolate(L / 2).coords[0]); c1 = np.array(l.interpolate(min(L, L / 2 + .02)).coords[0]); u = c1 - c0; nn = np.array([-u[1], u[0]]) / (np.linalg.norm(u) + 1e-9); sg = -1 if s.rp.contains(Point(c0 + nn * .12)) else 1
         up = []; k_ = _RT.nearest(Point(c0)); big_ = ROADS[k_]['hw'] in ('primary', 'tertiary', 'secondary')
         for i, p in enumerate(pts):
-            a, b = pts[max(0, i - 1)], pts[min(n, i + 1)]; u = (b - a) / (np.linalg.norm(b - a) + 1e-9); v = np.array([-u[1], u[0]]) * sg; h = KH + .004; ot = 0. if not NIGHT or big_ else .13 + .16 * vnoise(p[0] * .23 + p[1] * .29, 5) + .08 * vnoise(p[0] * 1.1 - p[1] * .9, 8)     # snow swept up against the kerb hides most of it
+            a, b = pts[max(0, i - 1)], pts[min(n, i + 1)]; u = (b - a) / (np.linalg.norm(b - a) + 1e-9); v = np.array([-u[1], u[0]]) * sg; h = KH + .004; ot = 0. if not NIGHT or big_ else .13 + .16 * vnoise(p[0] * .23 + p[1] * .29, 5) + .08 * vnoise(p[0] * 1.1 - p[1] * .9, 8)
+            if NIGHT and not big_: ot *= min(1, max(.12, (math.hypot(p[0] + 190, p[1] - 6) - 26) / 18))      # kept clear round the corner shop
+            # snow swept up against the kerb hides most of it
             if drv is not None:
                 q = drv.query(p)[0]; ot = max(ot, (.16 if not NIGHT else .34) * (1 - min(1, max(0, (q - 1.5) / (.75 if not NIGHT else 2.4))))); h -= 0 if NIGHT else .030 * (1 - min(1, max(0, (q - 1.5) / .75)))
             up.append((p, v, h, ot))
@@ -161,7 +164,7 @@ def nature(s):
         for j in range(int(TS / g) + 1):
             x, z = s.x0 + (i + r.random()) * g, s.z0 + (j + r.random()) * g; p = Point(x, z)
             if not s.inside(x, z): continue
-            if wp.contains(p) and not no.contains(p) and not bp.contains(p) and not plots.contains(p): keep.append((x, z)); k = r.choice([0, 0, 1, 1, 2, 3, 0, 2]) if r.random() > .15 else 5; s.trees.append((k, x, z, r.uniform(8, 14.5) * (1 if k != 5 else 1.05)))
+            if wp.contains(p) and not no.contains(p) and not bp.contains(p) and not plots.contains(p): keep.append((x, z)); k = r.choice([0, 0, 1, 1, 2, 3, 0, 2]) if r.random() > .15 else 5; AIR.contains(p) or s.trees.append((k, x, z, r.uniform(8, 14.5) * (1 if k != 5 else 1.05)))
     eg = wood.boundary if not wood.is_empty else None
     if eg is not None:
         for l in parts(eg.difference(s.box.boundary.buffer(.05)) if 1 else eg):
@@ -181,15 +184,23 @@ def nature(s):
                 if s.inside(*e) and not no.contains(Point(e)) and not plots.contains(Point(e)):
                     z = r.random()
                     if z < .34: s.bush.append((r.randrange(2), *e, r.uniform(.45, 1.15)))
-                    elif z < .42: s.trees.append((r.choice([2, 3, 6]), *e, r.uniform(5, 10)))
+                    elif z < .42: AIR.contains(Point(e)) or s.trees.append((r.choice([2, 3, 6]), *e, r.uniform(5, 10)))
                 e = p + n * sg * b * r.uniform(.25, .95)
                 if s.inside(*e) and r.random() < .8 and not s.rp.contains(Point(e)) and not s.pp.contains(Point(e)): k = r.uniform(.10, .30) * (1.8 if r.random() < .12 else 1); W.put('rock', (e[0], hgt.h1(*e) + .02, e[1]), (math.cos(d), math.sin(d)), k, k, V((.14, .13, .115), r, .2), r.random(), n=0.)
+    # every tree the photographs from the air show: where it stands and how wide its crown is
+    done = cKDTree(np.array([(t[1], t[2]) for t in s.trees if t[0] != 8] or [(1e6, 1e6)])); hd = prep(unary_union([q for m_, q, c, o in s.surf if m_ in ('tar', 'mono', 'slab', 'chips', 'bed')] + [hard]) if s.surf else hard); b1 = prep(bl.buffer(.75)); pit = prep(PITCH.intersection(s.big)); old_ = ZONE.buffer(9); pv = PRIV.intersection(s.big)
+    for x, z, w in TREES_:
+        p = Point(x, z)
+        if not s.inside(x, z) or hd.contains(p) or b1.contains(p) or pit.contains(p) or bp.contains(p) or old_.contains(p) or pv.contains(p) or any(c_.contains(p) for c_ in s.clear) or done.query((x, z))[0] < 3: continue
+        rr = random.Random(int(x * 10) * 7919 + int(z * 10)); h = min(15.5, max(3.4, w / S / .34)) * rr.uniform(.86, 1.12); wd_ = wp.contains(p)
+        if wd_: h = max(h, rr.uniform(7.5, 13))
+        k = rr.choice([3, 3, 7, 6, 2]) if h < 5.6 else 5 if w < 3.2 and rr.random() < (.13 if wd_ else .06) else rr.choice([0, 0, 1, 1, 2, 2, 3, 6]) if h < 9.5 or wd_ else rr.choice([0, 0, 0, 1, 1, 6, 2]); s.trees.append((k, x, z, h))
     # standard trees on greens and verges
     green = NAT['green'].intersection(s.big); gp = prep(green)
     for i in range(int(TS / 9) + 1):
         for j in range(int(TS / 9) + 1):
             x, z = s.x0 + (i + r.random()) * 9, s.z0 + (j + r.random()) * 9; p = Point(x, z)
-            if s.inside(x, z) and r.random() < (.30 if gp.contains(p) else .07) and FULL.contains(p) and not wp.contains(p) and not no.contains(p) and not plots.contains(p) and not bp.contains(p) and not hard.buffer(.6).contains(p): s.trees.append((r.choice([0, 1, 2, 2, 3, 6, 5]), x, z, r.uniform(5.5, 11)))
+            if s.inside(x, z) and r.random() < (.30 if gp.contains(p) else .07) and not AIR.contains(p) and FULL.contains(p) and not wp.contains(p) and not no.contains(p) and not plots.contains(p) and not bp.contains(p) and not hard.buffer(.6).contains(p): s.trees.append((r.choice([0, 1, 2, 2, 3, 6, 5]), x, z, r.uniform(5.5, 11)))
     for i in _RT.query(s.big):
         rd = ROADS[i]
         if rd['name'] not in ('Faifley Road', 'Langfaulds Crescent', 'Beeches Avenue', 'Watchmeal Crescent', 'Glasgow Road', 'Craigpark Street', 'Abbeylands Road'): continue
@@ -198,7 +209,7 @@ def nature(s):
             p, u, n = off(l, d); d += 9.5 + rr.random() * 5
             for sg in (1, -1):
                 q = p + n * sg * (rd['w'] + 1.95 * S + rr.uniform(1.4, 2.4))
-                if rr.random() < .5 and s.inside(*q) and not no.contains(Point(q)) and not plots.contains(Point(q)) and not wp.contains(Point(q)) and not ZONE.buffer(3).contains(Point(q)): s.trees.append((rr.choice([0, 1, 2]), *q, rr.uniform(6, 9.5)))
+                if rr.random() < .5 and s.inside(*q) and not AIR.contains(Point(q)) and not no.contains(Point(q)) and not plots.contains(Point(q)) and not wp.contains(Point(q)) and not ZONE.buffer(3).contains(Point(q)): s.trees.append((rr.choice([0, 1, 2]), *q, rr.uniform(6, 9.5)))
 def surface(s):
     """the ground itself: one triangulation of the tile, sorted into road, pavement, garden, grass"""
     W = s.w; B = s.box; B2 = B.buffer(.06, join_style=2); cl = lambda g: g.intersection(B2); C = [('road', cl(s.roadb), GCOL['road']), ('pave', cl(s.pavb), GCOL['pave']), ('pave', cl(PATHP), GCOL['pave'])]; it = sorted([(o, i, m, q, c) for i, (m, q, c, o) in enumerate(s.surf)], key=lambda z: z[:2]); C += [(m, cl(q), c) for o, i, m, q, c in it]
@@ -277,7 +288,7 @@ def generate(I, J, save=True):
     if s.zone: k = len(W.occ); old = W.occ; W.occ = []; old_street(s); so = W.occ; W.occ = old + so; 
     if NIGHT: caps(s, k if s.zone else len(W.occ))
     if save:
-        d = dict(I=I, J=J, m={k: v.__dict__ for k, v in W.m.items()}, patches=W.patches, occ=W.occ, inst=W.inst, bulbs=W.bulbs, pts=W.pts, emit=W.emit, solids=W.solids, decks=W.decks, lamps=W.lamps, far=W.far, trees=[(k, x, s.gy(x, z), z, h * S) for k, x, z, h in s.trees], bush=[(k, x, s.gy(x, z), z, h) for k, x, z, h in s.bush], tuft=s.tuft, gtri=s.gtri, trod=W.trod, tracks=W.tracks); pickle.dump(d, open(TMP + f"g_{I}_{J}_{'n' if NIGHT else 'd'}.pkl", 'wb'), 4)
+        d = dict(I=I, J=J, m={k: v.__dict__ for k, v in W.m.items()}, patches=W.patches, occ=W.occ, inst=W.inst, bulbs=W.bulbs, pts=W.pts, emit=W.emit, solids=W.solids, decks=W.decks, lamps=W.lamps, far=W.far, trees=[(k, x, s.gy(x, z), z, h * S) for k, x, z, h in s.trees], bush=[(k, x, s.gy(x, z) + (q[0] if q else 0), z, h) for k, x, z, h, *q in s.bush], tuft=s.tuft, gtri=s.gtri, trod=W.trod, tracks=W.tracks); pickle.dump(d, open(TMP + f"g_{I}_{J}_{'n' if NIGHT else 'd'}.pkl", 'wb'), 4)
     print(f'tile {I} {J}: {time.time() - t:.1f}s houses {len(s.houses)} tris {sum(sum(len(i) for i in m.I) for m in W.m.values())} inst {len(W.inst)} trees {len(s.trees)} bush {len(s.bush)} bulbs {len(W.bulbs)} lamps {len(W.lamps)} texels {sum((p.w + 2) * (p.h + 2) for p in W.patches) // 1000}k', flush=True); return s
 exec(open(HERE + '/spground.py').read())
 def vnoise(x, k=0):
