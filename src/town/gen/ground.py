@@ -131,8 +131,18 @@ def kerbs(s):
     """concrete kerbs, .9 m stones drawn by the shader; lowered at drives"""
     W = s.w; m = W.mesh('kerb2'); E = s.redge.intersection(s.box.buffer(.02))
     if s.zone: E = E.difference(ZONE.buffer(.05))
-    E = E.difference(P['BL']).difference(NOKERB); pk_ = [PARKS[i].buffer(.35) for i in _PT.query(s.big)] if 'PARKS' in globals() else []; E = E.difference(unary_union(pk_)) if pk_ else E; drv = cKDTree(np.array(s.drv)) if s.drv else None
+    E = E.difference(P['BL']).difference(NOKERB); pk_ = [PARKS[i].buffer(.35) for i in _PT.query(s.big)] if 'PARKS' in globals() else []; E = E.difference(unary_union(pk_)) if pk_ else E; E = E.difference(unary_union([g for g, _ in PLAZA])) if 'PLAZA' in globals() and s.big.intersects(PLAZA[0][0].union(PLAZA[1][0])) else E; drv = cKDTree(np.array(s.drv)) if s.drv else None
     from shapely.ops import linemerge
+    fl_ = unary_union(pk_ + ([g for g, _ in PLAZA] if 'PLAZA' in globals() and s.big.intersects(PLAZA[0][0].union(PLAZA[1][0])) else [])) if 'PARKS' in globals() else None
+    if fl_ is not None and not fl_.is_empty:                                   # where there is no kerb the small step still has a face
+        F_ = s.redge.intersection(s.box.buffer(.02)).difference(P['BL']).difference(NOKERB); F_ = F_.difference(ZONE.buffer(.05)) if s.zone else F_
+        for l in parts(F_.intersection(fl_)):
+            c = np.array(l.segmentize(1.5).coords)[:, :2]
+            for a, b in zip(c, c[1:]):
+                d = np.linalg.norm(b - a)
+                if d < .03 or not s.inside(*((a + b) / 2)): continue
+                ya, yb = float(hgt.h1(*a)), float(hgt.h1(*b)); q = np.array([(a[0], ya - .07, a[1]), (b[0], yb - .07, b[1]), (b[0], yb + KH + .003, b[1]), (a[0], ya + KH + .003, a[1])]); T_ = np.array([[0, 0], [d, 0], [d, .15], [0, .15]])
+                for z in (q, q[::-1]): W.mesh('tar').add(z, Y, T_, GCOL['tar'], .5, 'g', [[0, 1, 2], [0, 2, 3]])
     for l in parts(linemerge(E) if E.geom_type == 'MultiLineString' else E):
         L = l.length
         if L < .2: continue
@@ -216,7 +226,7 @@ def nature(s):
                 if rr.random() < .5 and s.inside(*q) and not AIR.contains(Point(q)) and not no.contains(Point(q)) and not plots.contains(Point(q)) and not wp.contains(Point(q)) and not ZONE.buffer(3).contains(Point(q)): s.trees.append((rr.choice([0, 1, 2]), *q, rr.uniform(6, 9.5)))
 def surface(s):
     """the ground itself: one triangulation of the tile, sorted into road, pavement, garden, grass"""
-    W = s.w; B = s.box; B2 = B.buffer(.06, join_style=2); cl = lambda g: g.intersection(B2); C = [('road', cl(s.roadb), GCOL['road']), ('pave', cl(s.pavb), GCOL['pave']), ('pave', cl(PATHP), GCOL['pave'])]; it = sorted([(o, i, m, q, c) for i, (m, q, c, o) in enumerate(s.surf)], key=lambda z: z[:2]); C += [(m, cl(q), c) for o, i, m, q, c in it]
+    W = s.w; B = s.box; B2 = B.buffer(.06, join_style=2); cl = lambda g: g.intersection(B2); pz_, pm_, pa_ = paving(s, cl); C = pz_ + [('road', cl(s.roadb), GCOL['road'])] + pm_ + [('pave', cl(s.pavb), GCOL['pave']), ('pave', cl(PATHP), GCOL['pave'])] + pa_; it = sorted([(o, i, m, q, c) for i, (m, q, c, o) in enumerate(s.surf)], key=lambda z: z[:2]); C += [(m, cl(q), c) for o, i, m, q, c in it]
     C = [('skip', cl(g), (0, 0, 0)) for g, _, _ in s.water] + C + ([('chips', cl(RAILP), (.155, .135, .115))] if not RAILP.is_empty and RAILP.intersects(B2) else []); C += [('pitch', cl(PITCH), GCOL['pitch']), ('mud', cl(TRAILP), (.13, .11, .085))]; bed = unary_union([LineString(q).buffer(b * .75 + .55, cap_style=2) for q, w, b, n in hgt.BURNS if LineString(q).intersects(B)] or [Polygon()]); C += [('mud', cl(bed), (.075, .062, .048)), ('mud', cl(WOOD), GCOL['mud']), ('grass', B2, GCOL['grass'])]; C = [(m, g, c) for m, g, c in C if not g.is_empty]
     ex = [cl(LineString(q)) for q, w, b, n in hgt.BURNS if LineString(q).intersects(B)] + [cl(LineString(q).buffer(b * .75 + 3.0).boundary) for q, w, b, n in hgt.BURNS if LineString(q).intersects(B)]
     pads = cl(unary_union([b['poly'].buffer(.55, join_style=2) for b in _near(B, 2)] or [Polygon()])).simplify(.1); ex += [pads.boundary] if not pads.is_empty else []
@@ -288,7 +298,7 @@ def old_street(s):
     W.far += [(z[0], np.asarray(z[1]), tuple(z[2])) for z in W.occ if len(z[0]) < 7 and np.linalg.norm(np.cross(z[0][1] - z[0][0], z[0][2] - z[0][0])) > 1.3]; s.old_n = len(W.occ); near = ZONE.buffer(9)
     s.trees += [(k, x, z, h / S) for k, x, y, z, h, v in q['trees'] if s.inside(x, z) and near.contains(Point(x, z)) and not P['BL'].contains(Point(x, z))]; s.bush += [(k, x, z, r_) for k, x, y, z, r_, a in q['bush'] if s.inside(x, z) and near.contains(Point(x, z))]
 def generate(I, J, save=True):
-    t = time.time(); localize(I, J); s = Tile(I, J); W = s.w; s.old_n = 0; s.stops, s.sig, s.water = [], [], []; s.build(); special_ground(s); cbnew = s.box.intersects(NEWR); cbnew and cbstuff(s); streets(s); cbnew and (furniture(s), pathlamps(s)); kerbs(s); nature(s); settle(s); surface(s); tufts(s); n0 = 0
+    t = time.time(); localize(I, J); s = Tile(I, J); W = s.w; s.old_n = 0; s.stops, s.sig, s.water = [], [], []; s.build(); special_ground(s); cbnew = s.box.intersects(NEWR) or ERB.intersects(s.box); cbnew and cbstuff(s); streets(s); cbnew and (furniture(s), pathlamps(s)); kerbs(s); nature(s); settle(s); surface(s); tufts(s); n0 = 0
     if s.zone: k = len(W.occ); old = W.occ; W.occ = []; old_street(s); so = W.occ; W.occ = old + so; 
     if NIGHT: caps(s, k if s.zone else len(W.occ))
     if save:

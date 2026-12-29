@@ -58,3 +58,16 @@
 - Glasgow Road (x 560-660): 3-storey buff brick flats with thin dark brick bands, white windows, blue-green Juliet balconies, pitched timber porches; low black railings on a brick wall; wide buff slab pavement. New flats at Queens Quay: 5 storeys, buff brick with white panels and dark windows in a grid.
 - Radnor Street / Kilbowie Road (z 1040): single-storey shop row (Day-Today green, William Hill blue) in front of brown roughcast 2-storey tenement; beyond, grey roughcast flats and cottages, three brown-and-white tower blocks on the hill.
 - Business park: low brown-roofed brick offices behind lawns, conifers and shrubs, wide wet roads with double yellow lines.
+
+## Dalmuir and Mountblow (looked at Dec 2026)
+- Dumbarton Road by Mountblow Road: 4-storey red-pink sandstone tenement with canted bays; the Mountblow pub on the corner (black upper, white panels, gold letters), then a barber (shutter), a Day-Today, a baker. Burns, Pattison and Dunn Streets: long 4-storey pink sandstone terraces, canted bays every close, low iron railings on a stone kerb, hedges, narrow strip gardens, slates.
+- Behind the shops: brown brick and grey ribbed 1970s block (Overtoun/Crescent Court shops), a 13-storey tower in beige with orange-brown panels.
+- Nairn/Trafalgar/Canal Terrace: 3-storey buff brick flats, brown window frames, dark tiled roofs, black railings on a brick wall, beech hedges.
+- Golden Jubilee hospital and hotel: long 4-5 storeys of dark red-brown brick with thin pale bands, square white windows in a grid, green copper-coloured shallow roofs with deep eaves; car parks with planted strips, bollards.
+- Laurel/Myrtle/Lilac/Pine/Cedar Avenues: white roughcast flatted villas with projecting hipped wings at each end, slate-grey roofs, clipped privet hedges.
+
+## Drumry, Linnvale, Whitecrook, Old Kilpatrick (looked at Dec 2026)
+- Drumry Road: cream roughcast bungalows with big picture windows and brown tile roofs up banked gardens, white gate piers, brick-paved drives; small blocks in orange brick with a cream render band; wide road with dashes.
+- Linnvale (Livingstone Street): 2-storey cream and brown roughcast terraces, small timber door canopies, mesh fences, big street trees on a grass strip with red-and-white bollards.
+- Whitecrook (Barns Street): 2-storey 4-in-a-block, brown or grey roughcast, white window margins, brown tile roofs, tall brown chimneys; low hedges.
+- Old Kilpatrick: canal towpath under trees with reeds and wild flowers; the Erskine Bridge passes high over the village, grey box deck, pale railings.

@@ -1,6 +1,6 @@
 """Finished tiles, squeezed: the same picture in about two thirds of the bytes. python3 pack.py [n|d] [i,j ...]  Safe to run twice."""
 import sys, os, gzip, json, glob, numpy as np, cv2, pickle
-HERE = os.path.dirname(os.path.abspath(__file__)); sys.path += [HERE, os.path.dirname(HERE), HERE + '/../../real/src']; OUT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))) + '/out/'; TMP = OUT + '../tmp/'
+HERE = os.path.dirname(os.path.abspath(__file__)); sys.path += [HERE, os.path.dirname(HERE), HERE + '/../../real/src']; OUT = os.environ.get('OUTD') or os.path.dirname(os.path.dirname(os.path.abspath(__file__))) + '/out/'; TMP = os.path.dirname(os.path.dirname(os.path.abspath(__file__))) + '/tmp/'
 def dz(a):
     a = np.ascontiguousarray(a); a = a.reshape(len(a), -1); w = a.dtype.itemsize; u = a.view({1: np.uint8, 2: np.uint16, 4: np.uint32}[w]).astype(np.int64); d = np.diff(u, axis=0, prepend=0) & ((1 << 8 * w) - 1); d = d.astype({1: np.uint8, 2: np.uint16, 4: np.uint32}[w]); return b''.join(((d[:, k] >> (8 * b)) & 255).astype(np.uint8).tobytes() for k in range(d.shape[1]) for b in range(w))
 def un(b, o, n, c, t):

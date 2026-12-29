@@ -161,7 +161,7 @@ def l_college(c):
         if not done[0] and F.W > 24 and facing2(F, (.2, -1)) > .7: done[0] = 1; u = F.W / 2; F.box('trim', u - 5, u + 5, lo + 3.1, lo + 3.5, 0, 3.2, (.70, .71, .72), .2, 'flrtu', dens=5); [c.w.cyl('trim', F.P(u + x, 0, 2.9), F.P(u + x, lo + 3.1, 2.9), .12 * S, .12 * S, (.6, .61, .62), 10, dens=5) for x in (-4.6, 4.6)]; name_sign(c, F, 'West College Scotland - Clydebank Campus', u, lo + 3.62, 9., .72, 2.2); NIGHT and c.w.pts.append((F.P(u, lo + 2.8, 1.8), (1, .88, .66), 1.4))
     blockwork(c, dict(mat='clad', col=WHT_, face=face, par=.5, cope=(.55, .56, .57), roof=lambda c, h, t, a: ('metal', (.40, .41, .42))), (pg, R, plant))
 def _palebrick(c, fl, band_, sign, fr=(.035, .037, .042), entry=None):
-    done = [0]; BR = (.56, .50, .405)
+    done = [0]; BR = (.47, .405, .315)
     def face(c, F, lo, top, outer, main):
         if F.W < 1.8: return
         n = max(1, round((top - lo) / fl)); fh = (top - lo) / n; ok = lambda u: c.open(F, u, lo + 1); r = c.r
@@ -236,7 +236,7 @@ def _stoneblock(c, col, fl=4.2, shops=True):
 LANDM[497392193] = l_coop17
 def sty_box(c):
     """a retail shed: brick plinth, pale cladding, a glazed way in under each name"""
-    r = c.r; b = c.b; col = pick(b, [(.64, .65, .66), (.60, .59, .55), (.50, .52, .54), (.62, .60, .53)]); br = pick(b, [(.36, .20, .14), (.47, .36, .24), (.30, .165, .11)]); fa = r.choice([(.10, .105, .115), (.42, .43, .44), (.05, .09, .18), (.30, .31, .32)]); used = set()
+    r = c.r; b = c.b; col = pick(b, [(.64, .65, .66), (.60, .59, .55), (.50, .52, .54), (.62, .60, .53)]); br = pick(b, [(.36, .20, .14), (.47, .36, .24), (.30, .165, .11)]); own = [sname(b)]; fa = r.choice([(.10, .105, .115), (.42, .43, .44), (.05, .09, .18), (.30, .31, .32)]); used = set()
     def face(c, F, lo, top, outer, main):
         F.zone(0, 0, F.W, lo + 1.15, 'brick', br); F.box('trim', 0, F.W, top - .2, top + .35, 0, .12, fa, .3, 'flrtu', dens=4)
         if not outer or F.W < 5: return
@@ -244,11 +244,51 @@ def sty_box(c):
         for i in range(n):
             u = (i + .5) * w; p = F.P(u, 0, -7.)[[0, 2]]; nm = poi_at(*p, max(20., w * S * .75), used=used) if F.W > 9 else None
             if nm is not None and fr_ < .5 and facing2(F, np.array(next(q[2:4] for q in _S2.POI if q[0] == nm)) - c.b['cen']) < .35 and fr_ < -.2: nm = None
+            if nm is None and own[0] and fr_ > .75 and F.W > 9: nm = own[0]; own[0] = None
+            if nm and nm == own[0]: own[0] = None
             if (nm or fr_ > .75 and F.W > 14) and c.open(F, u, lo + 1, 2.):
                 nm and used.add(nm); g = min(w * .62, 15. if nm else 7.); hh = min(3.3, H_ - 1.6); glaze(c, F, u - g / 2, lo + .1, g, hh, max(4, round(g / 1.5)), 'imkt', .7, (.12, .125, .13), door=max(1, round(g / 3)), lc=COOL, span=4); F.box('trim', u - g / 2 - .5, u + g / 2 + .5, lo + hh + .12, lo + hh + .5, 0, 2.0, fa, .3, 'flrtu', dens=5); [c.w.cyl('trim', F.P(u + x, 0, 1.8), F.P(u + x, lo + hh + .12, 1.8), .07 * S, .07 * S, (.55, .56, .57), 8, dens=5) for x in np.linspace(-g / 2, g / 2, 4)]
                 if nm: sh = min(1.7, H_ - hh - .9); sh > .5 and (F.box('trim', u - g / 2 - .3, u + g / 2 + .3, lo + hh + .55, lo + hh + .75 + sh, 0, .10, (.055, .058, .064), .3, 'flrtu', dens=4), name_sign(c, F, nm, u, lo + hh + .65, g, sh, .12)); NIGHT and c.w.pts.append((F.P(u, lo + hh, 2.6), (1, .93, .8), 1.6))
             elif fr_ < -.4 and F.W > 14 and c.open(F, u, lo + 1, 2.): shutterb(c, F, u - 1.8, lo + .05, 3.6, min(3.8, H_ - 1), (.42, .43, .44)) if i % 2 == 0 else door(c, F, u - .5, lo + .08, 1., 2.1, (.20, .21, .22), 5, True)
     return dict(mat='vclad', col=V(col, r, .03), face=face, par=.35, cope=fa, roof=lambda c, h, t, a: ('metal', tuple(max(.16, min(.5, x)) for x in (c.b.get('rc') or (.40, .41, .42)))))
+@landm(118929618)
+def l_asda(c):
+    """the superstore: a long glass front under a white canopy on slim posts"""
+    WH = (.66, .67, .67); GR = (.12, .32, .08); done = [0]
+    def face(c, F, lo, top, outer, main):
+        F.zone(0, 0, F.W, lo + 1.0, 'brick', (.42, .30, .19)); F.box('trim', 0, F.W, top - .3, top + .35, 0, .14, (.55, .56, .57), .3, 'flrtu', dens=4)
+        if not outer or F.W < 6: return
+        if facing2(F, (-.16, .99)) > .7 and F.W > 24 and c.open(F, F.W / 2, lo + 1, 2.):
+            k = max(1, round(F.W / 15)); w = F.W / k; [glaze(c, F, i * w + .6, lo + .15, w - 1.2, 3.6, max(6, round(w / 1.7)), 'imkt', .62, (.55, .56, .57), door=(3 if i == k // 2 else None), lc=COOL, span=4) for i in range(k)]; F.box('trim', .2, F.W - .2, lo + 4.1, lo + 4.55, 0, 4.2, WH, .2, 'flrtu', dens=4); [c.w.cyl('trim', F.P(x, 0, 3.9), F.P(x, lo + 4.1, 3.9), .10 * S, .10 * S, WH, 10, dens=5) for x in np.arange(1., F.W, 7.5)]; F.zone(0, lo + 4.55, F.W, F.H, 'trim', WH)
+            if not done[0]: done[0] = 1; name_sign(c, F, 'Asda', F.W / 2, lo + 5.2, 9., 2.3, .12); F.box('trim', F.W / 2 - 6, F.W / 2 + 6, lo + 5.0, lo + 7.7, 0, .10, GR, .2, 'flrtu', dens=4)
+            NIGHT and [c.w.pts.append((F.P(x, lo + 3.8, 2.6), (1, .95, .85), 1.5)) for x in np.arange(5, F.W, 11.)]
+        else: k = max(1, int(F.W / 22)); [(shutterb(c, F, F.W * (i + .5) / k - 1.8, lo + .05, 3.6, 3.6, (.42, .43, .44)) if i % 2 else door(c, F, F.W * (i + .5) / k, lo + .08, 1., 2.1, (.20, .21, .22), 5, True)) for i in range(k) if c.open(F, F.W * (i + .5) / k, lo + 1, 2.)]
+    blockwork(c, dict(mat='vclad', col=(.60, .61, .62), face=face, par=.35, cope=(.45, .46, .47), roof=lambda c, h, t, a: ('metal', (.46, .47, .48))))
+@landm(647044878)
+def l_bandstand(c):
+    """the bandstand by the canal"""
+    W = c.w; q = np.array(c.b['cen']); y = float(hgt.h1(*q)) + KH; e = lambda k, R_, h: (q[0] + R_ * S * math.cos(k * math.pi / 4 + .39), y + h * S, q[1] + R_ * S * math.sin(k * math.pi / 4 + .39)); G = (.03, .035, .04); up = lambda z: z if np.cross(np.subtract(z[1], z[0]), np.subtract(z[2], z[0]))[1] > 0 else z[::-1]
+    for k in range(8):
+        a = [e(k, 3.4, -.4), e(k + 1, 3.4, -.4), e(k + 1, 3.4, .5), e(k, 3.4, .5)]; nv = np.cross(np.subtract(a[1], a[0]), np.subtract(a[2], a[0])); o_ = np.array(e(k + .5, 1, 0)) - [q[0], y, q[1]]; W.poly('plain', a if nv @ o_ > 0 else a[::-1], (.34, .33, .31), dirt=.6, dens=5); W.cyl('trim', e(k, 3.05, .5), e(k, 3.05, 3.4), .09 * S, .08 * S, G, 8, dens=5); k != 1 and W.cyl('trim', e(k, 3.05, 1.45), e(k + 1, 3.05, 1.45), .04 * S, .04 * S, G, 5, dens=4); W.cyl('trim', e(k, 3.05, 3.3), e(k + 1, 3.05, 3.3), .10 * S, .10 * S, G, 6, dens=4)
+        W.poly('slate', up([e(k, 3.8, 3.35), e(k + 1, 3.8, 3.35), (q[0], y + 5.6 * S, q[1])]), (.075, .08, .088), dirt=.3, dens=4); W.poly('trim', up([e(k, 3.8, 3.33), e(k + 1, 3.8, 3.33), (q[0], y + 3.33 * S, q[1])])[::-1], (.40, .40, .39), dirt=.2, dens=4)
+    W.poly('pave2', up([e(k, 3.4, .5) for k in range(8)]), (.24, .23, .22), dirt=.5, dens=4); W.cyl('trim', (q[0], y + 5.5 * S, q[1]), (q[0], y + 7.0 * S, q[1]), .16 * S, .03 * S, G, 8, dens=4); NIGHT and W.pts.append((np.array([q[0], y + 3.0 * S, q[1]]), (1, .80, .52), 1.7))
+@landm(1699204)
+def l_jubilee(c):
+    """the Golden Jubilee: dark red brick with pale courses, a grid of square windows, green eaves"""
+    BR, PL, GN = (.215, .095, .070), (.47, .41, .33), (.13, .27, .215); done = set()
+    def face(c, F, lo, top, outer, main):
+        if F.W < 2: return
+        n = max(1, round((top - lo) / 3.7)); fh = (top - lo) / n
+        for j in range(n): F.zone(0, lo + j * fh + .35, F.W, lo + j * fh + .62, 'plain', PL); F.zone(0, lo + j * fh + 2.65, F.W, lo + j * fh + 2.8, 'plain', PL)
+        F.box('trim', -.5, F.W + .5, top - .45, top + .1, 0, .75, GN, .4, 'flrtu', dens=4); k = max(0, int((F.W - 1.2) / 3.3)); sp = F.W / max(1, k)
+        for key, v, x, z, nm in (('h', (-.4, -.9), -430, 1330, 'Golden Jubilee National Hospital'), ('t', (-.9, .2), -505, 1410, 'Golden Jubilee Conference Hotel')):
+            p = F.P(F.W / 2, 0, 0)[[0, 2]]
+            if outer and key not in done and F.W > 14 and facing2(F, v) > .55 and math.dist(p, (x, z)) < 46 and c.open(F, F.W / 2, lo + 1, 2.): done.add(key); u = F.W / 2; F.box('trim', u - 6, u + 6, lo + 3.3, lo + 3.8, 0, 4.5, (.66, .665, .66), .3, 'flrtu', dens=4); [c.w.cyl('trim', F.P(u + a, 0, 4.1), F.P(u + a, lo + 3.3, 4.1), .16 * S, .16 * S, (.6, .6, .6), 10, dens=5) for a in (-5.4, 0, 5.4)]; glaze(c, F, u - 4.4, lo + .1, 8.8, 2.9, 7, 'inight', .75, (.10, .105, .11), door=3, lc=WRM); name_sign(c, F, nm, u, lo + 3.95, 9.5, .85, .35); NIGHT and [c.w.pts.append((F.P(u + a, lo + 3., 2.4), (1, .86, .62), 1.4)) for a in (-3, 3)]
+        for i in range(k):
+            u = (i + .5) * sp
+            if not c.open(F, u, lo + 1): continue
+            for j in range(n): window(c, F, u - .8, lo + j * fh + .95, 1.6, 1.5, 'win2', c.r.choice(['kit', 'bed', 'kit', 'live']), (.62, .63, .63))
+    blockwork(c, dict(mat='brick', col=BR, face=face, par=.2, cope=GN, vc=GN, roof=lambda c, h, t, a: ('metal', (.34, .385, .30)) if t else ('felt', (.30, .31, .27))))
 def _pubs():
     out = {}
     from shapely.strtree import STRtree; B = [b for b in bld.BLD if b.get('new')]; T = STRtree([b['poly'] for b in B])
@@ -275,16 +315,18 @@ def sty_pub(c, nm):
     return dict(mat=wall[0], col=V(wall[1], r, .03), face=face, par=.3, roof=lambda c, h, t, a: ('slate', SLT) if t else ('felt', (.10, .10, .105)))
 def sty_wshop(c):
     """the low white shops at the foot of Kilbowie Road"""
-    r = c.r; used = set(); WL = (.62, .61, .58)
+    r = c.r; used = set(); WL = (c.b.get('tn') or {}).get('col') or (.62, .61, .58)
+    T_ = c.b.get('tn') or {}
     def face(c, F, lo, top, outer, main):
+        if T_.get('low'): F.zone(0, 0, F.W, F.H if F.W < 9 else lo + 3.7, 'brick', T_['low'])
         if not outer or F.W < 2.5: return
         if c.open(F, F.W / 2, lo + 1, 2.5) and F.W > 5:
             q = max(1, round(F.W / 6.5)); w = F.W / q
             for i in range(q):
                 u = i * w; p = F.P(u + w / 2, 0, -3)[[0, 2]]; nm = poi_at(*p, 8., used=used) or genname(c, r, used); nm and used.add(nm); col = GENC.get(nm, r.choice(SHOPC)); n_ = max(3, round(w / 1.4)); (shutterb(c, F, u + .3, lo + .1, w - .6, 2.5, (.40, .41, .42)) if r.random() < .15 and not nm else glaze(c, F, u + .3, lo + .15, w - .6, 2.5, n_, r.choice(['imkt', 'icafe', 'ibarber', 'ioff']), .5, (.10, .105, .11), door=r.choice([0, n_ - 1]), rail=.5, lc=r.choice([COOL, WRM]), span=3)); F.box('trim', u + .1, u + w - .1, lo + 2.75, lo + 3.55, 0, .18, col, .3, 'flrtu', dens=6); nm and name_sign(c, F, nm, u + w / 2, lo + 2.83, min(w - .6, 6), .64, .2)
-            if top - lo > 5.2: [window(c, F, F.W * (i + .5) / (q * 2) - .7, lo + 4.2, 1.4, 1.35, 'win2', 'kit', UP) for i in range(q * 2)]
+            fl = max(0, int((top - lo - 3.7) / 2.6)); [window(c, F, F.W * (i + .5) / (q * 2) - .7, lo + 4.2 + j * (top - lo - 3.7) / max(1, fl), 1.4, 1.35, 'win2', c.r.choice(['kit', 'live', 'bed']), UP) for i in range(q * 2) for j in range(fl)]
         else: rows(c, F, lo, top, 3., 1.2, 1.2, 3.4, 'win2', 'kit', UP, .95)
-    return dict(mat='harl', col=V(WL, r, .03), face=face, par=.7, cope=(.30, .30, .29), roof=lambda c, h, t, a: ('slate', SLT) if t else ('felt', (.10, .10, .105)))
+    return dict(mat=T_.get('mat', 'harl'), col=V(WL, r, .03), face=face, par=.7, cope=(.30, .30, .29), roof=lambda c, h, t, a: ('slate', SLT) if t else ('felt', (.10, .10, .105)))
 def sty_gflats(c, wall=(.50, .385, .235)):
     """the buff brick flats along Glasgow Road: thin dark courses, white windows, little blue balconies, timber porches"""
     r = c.r; DK = (.075, .05, .042); BLU = (.05, .16, .24)
@@ -324,7 +366,7 @@ def l_oldlib(c): _stoneblock(c, REDS, 4.6, shops=False)
 def _biz(b): return b['kind'] == 'cretail' and 170 < b['cen'][0] < 535 and 1200 < b['cen'][1] < 1600 and not sname(b)
 def usestyle(c):
     b = c.b; u = b['cb'].get('use'); A = b['poly'].area / S / S
-    if b['id'] in PUBS: return sty_pub(c, PUBS[b['id']])
+    if b['id'] in PUBS and not b.get('tn'): return sty_pub(c, PUBS[b['id']])
     if _biz(b): return sty_office(c) if A < 5200 else sty_work(c)
     if u == 'shop' and A > 1000: return sty_box(c)
     return STY.get(u, sty_civic)(c)
@@ -333,7 +375,7 @@ k_cblock = k_cwork = k_cretail = whole(_block)
 def landwell(w, b):
     """None unless it's a place built specially"""
     fn = LANDM.get(b['id'])
-    if fn is None and b['id'] in PUBS and b.get('new') and b['kind'] in ('cmod', 'cpark', 'cpost', 'cvilla', 'cbung', 'cbrown'): fn = _block
+    if fn is None and b['id'] in PUBS and not b.get('tn') and b.get('new') and b['kind'] in ('cmod', 'cpark', 'cpost', 'cvilla', 'cbung', 'cbrown'): fn = _block
     if fn is None: return None
     c = House(w, b); c.nosolid = 0; fn(c)
     if not c.nosolid: w.solids.append([[float(x), float(z)] for x, z in list(b['poly'].simplify(.05).exterior.coords)[:-1]])

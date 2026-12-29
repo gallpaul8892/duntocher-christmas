@@ -21,6 +21,14 @@ def stripfn():
     def ytav(x, z): s, t = st(x, z); return ypave(x, z) + (.13 * sm(3.55, 3.6, t) if sx(80.5) < s < sx(97) else 0)
     _strip.update(yroad=yroad, ypave=ypave, ytav=ytav, sm=sm); return _strip
 REDGE = ROADP.boundary; AIR = prep(unary_union([sbox(-686, -711, 1566, 42), sbox(-3000, 42, 2000, 3100), sbox(-3000, -900, 2000, 3100).difference(FULL0)]))
+def _bigb():
+    o = {}
+    for b in bld.BLD:
+        if not b.get('new'): continue
+        x, z = b['cen']; x0, z0 = X0 + math.floor((x - X0) / TS) * TS, Z0 + math.floor((z - Z0) / TS) * TS; a = b['poly'].bounds
+        if a[0] < x0 - 28 or a[1] < z0 - 28 or a[2] > x0 + 124 or a[3] > z0 + 124: o[b['id']] = b['poly'].buffer(6)
+    return o
+BIGB = _bigb()
 class Tile:
     def __init__(s, I, J):
         s.I, s.J = I, J; s.x0, s.z0 = X0 + I * TS, Z0 + J * TS; s.box = sbox(s.x0, s.z0, s.x0 + TS, s.z0 + TS); s.big = s.box.buffer(8); s.w = TW(I * 100 + J + 7); s.r = random.Random(I * 991 + J * 37 + 5); s.trees, s.bush, s.tuft = [], [], []; s.houses = []; s.plots = []; s.surf = []; s.gaps = []; s.clear = []; s.carrec = []; s.zone = s.box.intersects(ZONE); s.redge = REDGE.intersection(s.big); s.roadb = ROADP.intersection(s.big); s.pavb = PAVEP.intersection(s.big); s.rp, s.pp = prep(s.roadb), prep(s.pavb); s.cars = []; s.runs = []
@@ -72,6 +80,9 @@ class Tile:
         for b in bld.BLD:
             c = b['cen']
             if not FULL.contains(Point(*c)): continue
+            if b['id'] in BIGB:                                                      # too long for one tile: each tile it crosses makes its own share
+                if s.box.intersects(BIGB[b['id']]): h = s.w.share(s.box.bounds, lambda: dwelling(s.w, b)); s.inside(*c) and s.houses.append((b, h))
+                continue
             own = s.inside(max(c[0], X0 + .5) if not b.get('new') else c[0], c[1])                       # the back row of Fynloch Place straddles the edge of the first tile
             if own: s.houses.append((b, dwelling(s.w, b)))
         todo = [(b, h) for b, h in s.houses if b['kind'] in HOUSEK + FLAT]
@@ -294,7 +305,7 @@ def settle(s):
         seen.append(g)
     W.inst = [i for i in W.inst if id(i) not in gone]; W.solids = [q for q in W.solids if id(q) not in dead]; ST = STRtree(seen) if seen else None
     ok = lambda x, z, r: not hs.contains(Point(x, z)) and C.hit(Point(x, z).buffer(r)) is None and not car_(Point(x, z).buffer(r + .1)) and (ST is None or not len(ST.query(Point(x, z).buffer(r), predicate='intersects')))
-    n = len(s.trees); s.trees = [t for t in s.trees if t[0] == 8 or ok(t[1], t[2], .20)]; s.bush = [b for b in s.bush if not car_(Point(b[1], b[2]).buffer(.25)) and not (ST and len(ST.query(Point(b[1], b[2]), predicate='intersects')))]; s.moved = (len(gone), n - len(s.trees))
+    n = len(s.trees); rl_ = unary_union([t['line'].intersection(s.big) for t in RAIL if not t['tun'] and t['line'].intersects(s.big)] or [Polygon()]); s.trees = [t for t in s.trees if (t[0] == 8 or ok(t[1], t[2], .20)) and (rl_.is_empty or rl_.distance(Point(t[1], t[2])) > 2.6)]; s.bush = [b for b in s.bush if (rl_.is_empty or rl_.distance(Point(b[1], b[2])) > 1.7) and not car_(Point(b[1], b[2]).buffer(.25)) and not (ST and len(ST.query(Point(b[1], b[2]), predicate='intersects')))]; s.moved = (len(gone), n - len(s.trees))
 _ks = {}
 def kit_size(k):
     if not _ks: import carshape as CS; _ks.update({q: (c['L'], c['W']) for q, c in CS.CARS.items()})
@@ -302,3 +313,4 @@ def kit_size(k):
 exec(open(HERE + '/ground.py').read())
 exec(open(HERE + '/cbground.py').read())
 exec(open(HERE + '/cbbridge.py').read())
+exec(open(HERE + '/cberskine.py').read())

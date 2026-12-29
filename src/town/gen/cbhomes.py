@@ -96,6 +96,14 @@ def k_ctene(c, a0, a1, t0, t1, m):
     for z in (Rr, B, Lf): z.zone(0, 0, z.W, lo + H_, *bk_)
     if sh_: tshops(c, F, lo, fh, w, k, DR)
     for i in range(k):
+        if tn_ and w <= 11.5:                                                 # half a close: one bay, and the door or another pair of windows
+            u = i * w; g = lo + .35; odd = (b['id'] + i) % 2; xb, xd = (u + w * .30, u + w * .76) if odd else (u + w * .70, u + w * .24)
+            if bays: tbay(c, F, xb - 1.45, 2.9, .85, lo, g, n, fh, H_, ST, DR, FR, 1) if not sh_ else [swin(c, F, xb - 1.3 + z, g + j * fh + .8, 1.05, min(1.95, fh * .62), DR, .14, .02, 'wins', 'live', FR, sill=.05) for j in range(1, n) for z in (0, 1.55)]
+            else: [swin(c, F, xb - 1.3 + z, g + j * fh + .8, 1.05, min(1.95, fh * .62), DR, .14, .02, 'wins', 'live', FR, sill=.05) for j in range(1 if sh_ else 0, n) for z in (0, 1.55)]
+            if odd and not sh_: dc = r.choice([(.30, .03, .03), (.05, .09, .06), (.04, .05, .12), (.16, .06, .03)]); slabdoor(c, F, xd - .7, g - .2, 1.4, 2.35, dc, 2, .3); F.box('plain', xd - 1.1, xd + 1.1, g + 2.35, g + 2.75, 0, .2, DR, .4, 'flrtu', dens=8); [swin(c, F, xd - .5, g + j * fh + .95, 1.0, min(1.9, fh * .6), DR, .14, .02, 'wins', 'stair', FR, sill=.05) for j in range(1, n)]
+            else: [swin(c, F, xd - .5, g + j * fh + .8, 1.0, min(1.95, fh * .62), DR, .14, .02, 'wins', 'bed', FR, sill=.05) for j in range(1 if sh_ else 0, n)]
+            for j in range(n): [window(c, B, L - (u + w * x) - .55, g + j * fh + .9, 1.1, min(1.7, fh * .55), 'wins', us, FR) for x, us in ((.25, 'kit'), (.72, 'bath'))]
+            continue
         u = i * w; m_ = u + w / 2; g = lo + .35; dc = r.choice([(.30, .03, .03), (.05, .09, .06), (.04, .05, .12), (.16, .06, .03)]); slabdoor(c, F, m_ - .75, g - .2, 1.5, 2.35, dc, 2, .3); F.box('plain', m_ - 1.15, m_ + 1.15, g + 2.35, g + 2.75, 0, .22, DR, .4, 'flrtu', dens=8); [F.box('plain', m_ + s * .98 - .17, m_ + s * .98 + .17, g - .3, g + 2.35, 0, .12, DR, .4, 'flr', dens=6) for s in (-1, 1)]
         [swin(c, F, m_ - .5, g + j * fh + .95, 1.0, min(1.9, fh * .6), DR, .14, .02, 'wins', 'stair', FR, sill=.05) for j in range(1, n)]
         for s in (-1, 1):

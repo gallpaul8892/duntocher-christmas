@@ -2,9 +2,60 @@
 from base import *; import hgt, bld, random
 from geo import World, Frame, Mesh, nrm, Y, lin
 NIGHT = os.environ.get('MODE') == 'night'; KH = .082
+class Share:
+    """a mesh that only takes in what lies inside one tile"""
+    def __init__(s, m, box): s.m, s.box = m, box
+    def add(s, P, n, uv, col, dirt, patch, idx):
+        P = np.asarray(P, float); x0, z0, x1, z1 = s.box; lo, hi = P.min(0), P.max(0)
+        if lo[0] >= x0 and hi[0] <= x1 and lo[2] >= z0 and hi[2] <= z1: s.m.add(P, n, uv, col, dirt, patch, idx); return
+        if lo[0] >= x1 or hi[0] < x0 or lo[2] >= z1 or hi[2] < z0: return
+        N = np.tile(n, (len(P), 1)) if np.ndim(n) == 1 else np.asarray(n, float); A = np.hstack([P, N, np.asarray(uv, float)])
+        for t in np.asarray(idx):
+            Q = A[t]
+            for i, lim, sg in ((0, x0, 1), (0, x1, -1), (2, z0, 1), (2, z1, -1)):
+                o = []; d = (Q[:, i] - lim) * sg
+                for j in range(len(Q)):
+                    e = (j + 1) % len(Q)
+                    if d[j] >= 0: o.append(Q[j])
+                    if (d[j] >= 0) != (d[e] >= 0): o.append(Q[j] + (Q[e] - Q[j]) * d[j] / (d[j] - d[e]))
+                Q = np.array(o)
+                if len(Q) < 3: break
+            if len(Q) >= 3: s.m.add(Q[:, :3], Q[:, 3:6], Q[:, 6:8], col, dirt, patch, [[0, i, i + 1] for i in range(1, len(Q) - 1)])
+    def __getattr__(s, k): return getattr(s.m, k)
 class TW(World):
     def __init__(s, seed): World.__init__(s); s.rng = random.Random(seed); s.decks = []; s.inst, s.bulbs, s.pts, s.emit, s.solids, s.lamps, s.prints, s.trod, s.tracks, s.far = ([] for _ in range(10))
+    clip = None
+    def mesh(s, k): m = World.mesh(s, k); return m if s.clip is None else Share(m, s.clip)
+    def share(s, box, f):
+        """run f, keeping only what falls inside the box: x0, z0, x1, z1"""
+        s.clip = box; L = {k: len(getattr(s, k)) for k in ('inst', 'bulbs', 'pts', 'emit', 'solids', 'lamps', 'prints', 'trod', 'tracks', 'far', 'patches', 'occ', 'decks')}; n0 = {k: len(m.pt) for k, m in s.m.items()}; h = f(); s.clip = None; x0, z0, x1, z1 = box
+        has = lambda x, z: x0 <= x < x1 and z0 <= z < z1; mid = lambda P: has(*np.asarray(P, float).reshape(-1, 3).mean(0)[[0, 2]])
+        s.inst[L['inst']:] = [q for q in s.inst[L['inst']:] if has(q[1], q[3])]
+        for k in ('bulbs', 'pts', 'lamps'): v = getattr(s, k); v[L[k]:] = [q for q in v[L[k]:] if (lambda p: has(p[0], p[2]))(q[0] if np.ndim(q[0]) else q)]
+        s.emit[L['emit']:] = [q for q in s.emit[L['emit']:] if mid(q[0])]; bx = sbox(*box); s.solids[L['solids']:] = [q for q in s.solids[L['solids']:] if (Polygon(q).buffer(0) if len(q) > 3 else LineString(q)).intersects(bx)]
+        s.occ[L['occ']:] = [q for q in s.occ[L['occ']:] if mid(q[0])]
+        used = {id(p) for k, m in s.m.items() for p, _ in m.pt[n0.get(k, 0):] if not isinstance(p, str)}; s.patches[L['patches']:] = [p for p in s.patches[L['patches']:] if id(p) in used]; return h
     def poly(s, mat, pts, col, patch=None, *a, **k):
+        if s.clip is not None:
+            P = np.asarray(pts, float); x0, z0, x1, z1 = s.clip
+            if P[:, 0].min() >= x1 or P[:, 0].max() < x0 or P[:, 2].min() >= z1 or P[:, 2].max() < z0: return
+            if P[:, 0].min() < x0 or P[:, 0].max() > x1 or P[:, 2].min() < z0 or P[:, 2].max() > z1:
+                uv = a[1] if len(a) > 1 else k.get('uv'); Q = P if uv is None else np.hstack([P, np.asarray(uv, float)])
+                for i, lim, sg in ((0, x0, 1), (0, x1, -1), (2, z0, 1), (2, z1, -1)):
+                    o = []; d = (Q[:, i] - lim) * sg
+                    for j in range(len(Q)):
+                        e = (j + 1) % len(Q)
+                        if d[j] >= 0: o.append(Q[j])
+                        if (d[j] >= 0) != (d[e] >= 0): o.append(Q[j] + (Q[e] - Q[j]) * d[j] / (d[j] - d[e]))
+                    if len(o) < 3: return
+                    Q = np.array(o)
+                keep = [j for j in range(len(Q)) if np.linalg.norm(Q[j, :3] - Q[j - 1, :3]) > 1e-4]; Q = Q[keep]
+                if len(Q) < 3: return
+                if np.linalg.norm(np.cross(Q[1, :3] - Q[0, :3], Q[2, :3] - Q[0, :3])) < 1e-7: Q = np.roll(Q, 1, 0)
+                pts = Q[:, :3]
+                if uv is not None:
+                    if len(a) > 1: a = (a[0], Q[:, 3:]) + tuple(a[2:])
+                    else: k['uv'] = Q[:, 3:]
         World.poly(s, mat, pts, col, patch, *a, **k)
         if patch is None:
             P_ = np.asarray(pts, float); n = np.cross(P_[1] - P_[0], P_[2] - P_[0]); A = np.linalg.norm(n)
@@ -26,7 +77,15 @@ def _finish(s, *a):
     if lo and s.W > .25:                                                        # where the ground falls away below a wall, carry it down
         n = max(2, int(s.W / 1.2)); g = [hgt.h1(*s.P(s.W * i / n, 0, .06)[[0, 2]]) + KH for i in range(n + 1)]; d = (s.P(0, 0)[1] - min(g)) / S
         if d > -.04: z = next((q for q in s.zones if q[1] <= .01 and q[3] > .02), None); HANG.append((s.P(s.W / 2, 0)[[0, 2]].tolist(), round(d, 2))); s.q(z[4] if z else s.mat, 0, -d - .35, s.W, .01, 0, z[5] if z else s.col, .8, dens=4)
-    if isinstance(s.w, TW) and s.W * s.H > 6: s.w.far.append((np.array([s.P(0, 0), s.P(s.W, 0), s.P(s.W, s.H), s.P(0, s.H)]), s.N, tuple(s.col)))
+    if isinstance(s.w, TW) and s.W * s.H > 6:
+        u0, u1 = 0., s.W
+        if s.w.clip is not None:                                               # only the stretch of wall that this tile holds
+            a, b = s.P(0, 0), s.P(s.W, 0)
+            for i, lo_, hi_ in ((0, s.w.clip[0], s.w.clip[2]), (2, s.w.clip[1], s.w.clip[3])):
+                d = b[i] - a[i]
+                if abs(d) < 1e-6: u1 = u1 if lo_ <= a[i] < hi_ else -1; continue
+                t0, t1 = sorted(((lo_ - a[i]) / d * s.W, (hi_ - a[i]) / d * s.W)); u0, u1 = max(u0, t0), min(u1, t1)
+        if u1 - u0 > .3: s.w.far.append((np.array([s.P(u0, 0), s.P(u1, 0), s.P(u1, s.H), s.P(u0, s.H)]), s.N, tuple(s.col)))
 Frame.finish = _finish
 class Ctx:
     def __init__(s, w, b): s.w, s.b, s.r = w, b, random.Random(b['id']); s.wall = None; s.splits = []; s.rn = random.Random(b['id'] * 7 + 11); s.xm = NIGHT and s.rn.random() < .62      # rn: choices only the night makes, so both looks get the same house

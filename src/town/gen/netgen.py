@@ -85,7 +85,7 @@ for i, j in TILES:
             k = int(ET.query_nearest(Point(x, z))[0]); e = E[k]; d = e['l'].project(Point(x, z)); p = np.array(e['l'].interpolate(d).coords[0][:2]); b = np.array(e['l'].interpolate(min(e['l'].length, d + 1)).coords[0][:2]) - np.array(e['l'].interpolate(max(0, d - 1)).coords[0][:2]); lf = np.array([b[1], -b[0]]); stops.append([k, round(float(d), 1), 1 if (np.array([x, z]) - p) @ lf > 0 else -1, n])
 # the railway: four running lines, each a long list of points with a height, in the direction trains use it
 def rails():
-    from shapely.geometry import LineString as LS; from base import RAIL; import hgt, cbspan as SP; src = open(HERE + '/cbbridge.py').read(); i0 = src.index('def deck_of'); ns = dict(globals(), hgt=hgt, SP=SP); exec(src[i0:src.index('\ndef ', i0 + 5)], ns); deck_of = ns['deck_of']
+    from shapely.geometry import LineString as LS; from base import RAIL; import hgt, cbspan as SP; from cbdeck import deck_of, rail_y
     BD = {b['id']: b for b in SP.BRIDGES}; W_ = [r for r in RAIL if r['line'].length > .5]; key = lambda p: (round(p[0], 1), round(p[1], 1)); at = {}
     for i, r in enumerate(W_): c = r['line'].coords; at.setdefault(key(c[0]), []).append((i, 0)); at.setdefault(key(c[-1]), []).append((i, 1))
     ST = {'Singer': (500, 1290), 'Clydebank': (565, 1843), 'Dalmuir': (-440, 935), 'Drumry': (1384, 1520), 'Yoker': (1310, 2445), 'Kilpatrick': (-1595, -20)}
@@ -108,7 +108,7 @@ def rails():
             for j, f in ch:
                 l = W_[j]['line']; b = BD.get(W_[j]['id']) if W_[j]['br'] else None; dd, yy = zip(*deck_of(b)) if b else (None, None); n = max(1, int(l.length / 5)); D = [l.length * q / n for q in range(n + 1)]; D = D if f else D[::-1]
                 for d in D:
-                    q = l.interpolate(d); y = (float(np.interp(d, dd, yy)) + .02 if b else float(hgt.h1(q.x, q.y)) + .05) + .165 * S + .06
+                    q = l.interpolate(d); y = (float(np.interp(d + (b.get('grown') or [0.])[0], dd, yy)) + .02 if b else rail_y(q.x, q.y)) + .165 * S + .06
                     if W_[j]['tun']: y = None
                     if not X or math.hypot(q.x - X[-1][0], q.y - X[-1][1]) > .5: X.append([q.x, q.y, y])
             o = W_[pick[1 - a]]['line'] if len(pick) > 1 else None; L_ = LS([x[:2] for x in X]); d = L_.project(p)

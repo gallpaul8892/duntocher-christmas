@@ -36,6 +36,8 @@ def carpark(s, pk, i):
         st_ = 5.6 * S if sd == 'p' else 2.5 * S; n = int((L - 1) / st_)
         for k in range(n + 1):
             c = m + u * (k * st_ - n * st_ / 2) + v * off_
+            q = c
+            if newside(*q) and (any(ROADS[z]['line'].distance(Point(q)) < ROADS[z]['w'] * .6 + .8 for z in _RT.query(Point(q).buffer(4.5))) or any(PARKS[z].buffer(.3).contains(Point(q)) for z in _PT.query(Point(q).buffer(.3)))): continue      # the new town's car parks lay out their own bays
             if sd != 'p' and ok.contains(Point(c)): e = c + u * st_ / 2; a, b = e - v * 2.3 * S, e + v * 2.3 * S; paint(s, [a - u * .035, a + u * .035, b + u * .035, b - u * .035], WHT, .4)
             q = c
             if k < n + 1 and ok.contains(Point(q)) and not BLP.contains(Point(q)) and r.random() < .40 and s.big.contains(Point(q)) and not (614 < q[0] < 641 and -58 < q[1] < -43): s.car(q, (u if sd == 'p' else v * sd) * (1 if r.random() < .7 else -1), random.Random(i * 1000 + k * 7 + int(off_ * 3)))

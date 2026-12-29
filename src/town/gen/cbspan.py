@@ -52,6 +52,25 @@ def deckh(b, x, z):
     """height of a deck (world units) at a point"""
     l = b['l']; t = l.project(Point(x, z)) / max(l.length, 1e-6); a, m, e = b['h']; return Y_(a + (m - a) * t * 2 if t < .5 else m + (e - m) * (t * 2 - 1))
 def floorh(u, x, z): l = u['l']; t = l.project(Point(x, z)) / max(l.length, 1e-6); return Y_(u['h'][0] + (u['h'][1] - u['h'][0]) * t)
+_RE = {}
+for _r in ROADS:
+    if not _r['br'] and not _r['tun']:
+        for _e in (0, -1): _RE.setdefault((round(_r['line'].coords[_e][0], 1), round(_r['line'].coords[_e][1], 1)), []).append(_r)
+def longer(l, need=24.):
+    """a way under a bridge, carried on along the street it belongs to"""
+    c = [tuple(q[:2]) for q in l.coords]
+    for side in (0, 1):
+        got = 0.; c = c[::-1] if side == 0 else c[::-1]; seen = set()
+        while got < need + 14:
+            h = np.subtract(c[-1], c[-2]); h = h / (np.linalg.norm(h) + 1e-9); best = None
+            for r in _RE.get((round(c[-1][0], 1), round(c[-1][1], 1)), []):
+                q = [tuple(z[:2]) for z in r['line'].coords]
+                if r['id'] in seen: continue
+                q = q if math.dist(q[0], c[-1]) < .2 else q[::-1]; g = np.subtract(q[1], q[0]); g = g / (np.linalg.norm(g) + 1e-9); k = float(h @ g)
+                if k > .72 and (best is None or k > best[0]): best = (k, r, q)
+            if best is None: break
+            _, r, q = best; seen.add(r['id']); c += q[1:]; got += r['line'].length
+    return LineString(c)
 def corridors():
     """[(polygon, line, [(distance, metres)...])]: strips under the bridges that go down to the lower way's own level"""
     out = []
@@ -59,12 +78,18 @@ def corridors():
         dk = b['l'].buffer(b['half'] + .4, cap_style=2)
         for i, k, l, w, side in b['low']:
             if k in ('canal',): continue
-            wd = w + (1.95 * S if side else .4); g = l.buffer(wd, cap_style=2).intersection(dk); 
+            wd = w + (1.95 * S if side else .4 if k != 'rail' else .9); g = l.buffer(wd, cap_style=2).intersection(dk); 
             if g.is_empty: continue
             x = l.intersection(dk); x = x if x.geom_type == 'LineString' else max(x.geoms, key=lambda q: q.length) if hasattr(x, 'geoms') and len(x.geoms) and x.geoms[0].geom_type == 'LineString' else None
             if x is None or x.length < .3: continue
             d0, d1 = sorted((l.project(Point(x.coords[0])), l.project(Point(x.coords[-1])))); m_ = 3.2 if k != 'burn' else 2.; q0, q1 = l.interpolate(max(0, d0 - m_)), l.interpolate(min(l.length, d1 + m_)); a, e = gd((q0.x, q0.y))[0], gd((q1.x, q1.y))[0]
-            top = b['h'][1]; clr = {'rail': 4.6, 'road': 4.4, 'foot': 2.5, 'burn': 1.2}[k] if b['k'] != 'foot' or 1 else 2.5; a = a if np.isfinite(a) and a < top - clr * .55 else top - clr; e = e if np.isfinite(e) and e < top - clr * .55 else top - clr; out.append((g, l, d0 - m_, d1 + m_, float(a), float(e), k, b['id']))
+            top = b['h'][1]; clr = {'rail': 4.6, 'road': 4.4, 'foot': 2.5, 'burn': 1.2}[k]
+            if k == 'road' and b['k'] in ('rail', 'road') or k == 'rail' and b['k'] == 'road':      # a street or a line under a bridge runs level with itself on both sides: the banks beside it mustn't spill over it
+                E_ = longer(l) if k == 'road' else l; x = E_.intersection(dk); x = x if x.geom_type == 'LineString' else max((z for z in getattr(x, 'geoms', []) if z.geom_type == 'LineString'), key=lambda z: z.length, default=None)
+                if x is None or x.length < .3: continue
+                d0, d1 = sorted((E_.project(Point(x.coords[0])), E_.project(Point(x.coords[-1])))); s0, s1 = max(0., d0 - 19.), min(E_.length, d1 + 19.); lv = lambda c, sg: float(np.nanmedian([gd(E_.interpolate(np.clip(c + sg * j, 0, E_.length)).coords[0][:2])[0] for j in np.linspace(0, 6, 7)])); y0, y1 = lv(s0, 1 if s0 > 0 else 0), lv(s1, -1 if s1 < E_.length else 0); at = lambda d: y0 + (y1 - y0) * (d - s0) / max(1., s1 - s0); cap = top - clr; f0, f1 = min(at(d0), cap), min(at(d1), cap); wall = substring(b['l'], .7, b['l'].length - .7).buffer(b['half'] + .4, cap_style=2) if len(b['low']) == 1 and b['l'].length < 34 else g
+                out.append((wall.union(E_.buffer(wd, cap_style=2).intersection(dk)), E_, d0, d1, f0, f1, k, b['id'])); s0 < d0 - 1 and out.append((substring(E_, s0, d0).buffer(wd + .3, cap_style=2), E_, s0, d0, y0, f0, k, b['id'])); s1 > d1 + 1 and out.append((substring(E_, d1, s1).buffer(wd + .3, cap_style=2), E_, d1, s1, f1, y1, k, b['id'])); continue
+            a = a if np.isfinite(a) and a < top - clr * .55 else top - clr; e = e if np.isfinite(e) and e < top - clr * .55 else top - clr; out.append((g, l, d0 - m_, d1 + m_, float(a), float(e), k, b['id']))
     return out
 CORR = cached('corr', corridors)
 if __name__ == '__main__':
