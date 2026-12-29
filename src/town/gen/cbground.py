@@ -103,11 +103,17 @@ def hardground(s):
         c_ = np.array(q.exterior.coords)[:, :2]; hs = hgt.hh(c_)
         if np.ptp(hs) > .32 * math.sqrt(q.area) + .5: continue                         # a bank, not a yard
         if q.area > 9: s.surf.append(('tar', q, V(GCOL['tar'], random.Random(int(q.area * 7)), .12), 6))
+_WAY = [LineString(W2(p)) for t, i, g, p in cbmap.RAW if t == 'w' and len(p) > 1 and g.get('highway') in ('footway', 'path', 'cycleway', 'pedestrian', 'steps', 'bridleway') and g.get('tunnel') != 'yes' and g.get('access') not in ('private', 'no')]; _WT = STRtree(_WAY)
+def wayin(l):
+    """the openings a path needs where it goes through a fence, a wall or a hedge"""
+    if l.is_empty: return Polygon()
+    H = [q for i in _WT.query(l) for q in [_WAY[i].intersection(l)] if not q.is_empty]
+    return unary_union([(g if g.geom_type == 'Point' else g.centroid).buffer(1.15) for q in H for g in getattr(q, 'geoms', [q])] or [Polygon()])
 def barriers(s):
     """walls, fences, hedges and railings on the map that no garden has already put up"""
     pl = unary_union([p['poly'].buffer(.6) for b, p, q in s.plots if p['poly'] is not None]) if s.plots else Polygon(); r = random.Random(s.I * 77 + s.J); b0 = dict(id=5)
     for i in _BT.query(s.big):
-        kd, l, tg = BARS[i]; l = l.intersection(s.big).difference(unary_union([pl, s.roadb.buffer(.12), P['BL'].buffer(.15)])); ft = tg.get('fence_type', '')
+        kd, l, tg = BARS[i]; l = l.intersection(s.big).difference(unary_union([pl, s.roadb.buffer(.12), P['BL'].buffer(.15), wayin(l)])); ft = tg.get('fence_type', '')
         for g in parts(l):
             if g.length < 1.2: continue
             c = [np.array(q) for q in g.simplify(.1).coords]
@@ -223,6 +229,7 @@ def railway(s):
                     if s.inside(*((p0 + p1) / 2)): W.cyl('trim', (p0[0], min(y_(d, h + sag(d)), lid_(p0, h)), p0[1]), (p1[0], min(y_(e, h + sag(e)), lid_(p1, h)), p1[1]), w, w, (.10, .09, .085), 3, dens=1, occ=False)
     # fence, where nothing crosses
     bd = RAILP.intersection(s.big.buffer(6)).buffer(1.7).boundary.intersection(s.big).difference(unary_union([HARD.buffer(.6), unary_union([PLATS[i][0].buffer(3.) for i in _PLT.query(s.big)] or [Polygon()]) if _PLT else Polygon(), P['BL'].buffer(.6), unary_union([b['l'].buffer(b['half'] + 1.2) for b in (SP.BRIDGES[i] for i in BRT.query(s.big))] or [Polygon()])] + [g.buffer(.5) for g, _, _ in s.water] + [t['line'].intersection(s.big.buffer(8)).buffer(2.3, cap_style=2) for t in near])) if not RAILP.is_empty else Polygon()
+    bd = bd.difference(wayin(bd))
     for q in parts(bd):
         if q.length > 2.5: s.panels('palis', [np.array(z) for z in q.simplify(.3).coords], 1.8, 2.75, (.33, .335, .34))
 def platforms(s):

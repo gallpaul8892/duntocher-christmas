@@ -1,6 +1,6 @@
-# Duntocher: The Night Before Christmas
+# Bankies World
 
-A 3D cartoon open-world game set in a snowy Duntocher, Hardgate and Faifley, Clydebank, at dusk on Christmas Eve. It runs in the browser on phones and computers.
+A 3D open-world game of Clydebank, street by street. It started as Duntocher on the night before Christmas and is growing to cover the whole town. It runs in the browser on phones and computers.
 
 **Play it:** https://gallpaul8892.github.io/duntocher-christmas/
 
@@ -12,9 +12,9 @@ Every house is open too. Behind the front doors are five interiors: a cosy front
 
 ## Photo-real town
 
-Choose **Photo-real town** in Settings to see the real streets instead of the cartoon ones: all of Duntocher north of the main road, Hardgate down to the Peugeot garage, the whole of Faifley and, across the boulevard, Parkhall and Radnor Park. The rest of Clydebank is being added a district at a time. Pick **Snowy night**, a Christmas Eve lit by the street lamps, windows and fairy lights, or **Day**. Walk anywhere inside that area, or use fast travel and the map to jump between places. Switching it off puts you back where you were.
+The game opens in the photo-real town: Duntocher, Hardgate, Faifley, Parkhall, Radnor Park, Kilbowie, the town centre and Queens Quay, Dalmuir and Mountblow. The rest of Clydebank is being added a district at a time. It is daytime all year, and from 1 December to Boxing Day you can also pick **Snowy night** in Settings, a Christmas Eve lit by the street lamps, windows and fairy lights. **Photo-real town: Off** goes back to the original cartoon village, where it is always Christmas Eve. Walk anywhere inside that area, or use fast travel and the map to jump between places.
 
-It loads as you walk. The first streets are about 15 to 20 MB and more follows as you go, so Wi-Fi is best. Nothing is downloaded until you turn it on.
+It loads as you walk. The first streets are about 15 to 20 MB and more follows as you go, so Wi-Fi is best. 
 
 It is a realistic 3D model, not a set of photographs. Streets, building outlines, paths and woods come from OpenStreetMap, and the hills, roof heights and trees from the Scottish Government's laser survey (Open Government Licence). House types, shops, pubs and churches were laid out by eye from street photos. The stone, render, slate, tarmac, grass, leaves, snow and skies are scans or photographs of the real materials. The sunlight, moonlight, and the light of every lamp and window were worked out in advance. Gardens, cars, curtains and who has their lights up are made up, some shop signs are simplified, and backs and side walls that the photos don't show are filled in. Buildings south of the main road are scenery.
 
@@ -38,6 +38,7 @@ Tap the flag at the top of the screen (or **Report a problem** in Settings). It 
 | Talk, go in | Yellow button | E |
 | Fast travel | Signpost button | T |
 | Map | Map button | M |
+| Zoom the map | Pinch, double tap or the + and − buttons | Mouse wheel, or + and − |
 
 ## Changing the game
 

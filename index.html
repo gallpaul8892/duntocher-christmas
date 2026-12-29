@@ -2,8 +2,8 @@
 <html lang="en-GB">
 <head>
 <meta charset="utf-8">
-<title>Duntocher: The Night Before Christmas</title>
-<meta name="claude:search" content="A 3D cartoon open-world game set in a snowy Duntocher, Clydebank, at dusk on Christmas Eve. Walk the real street layout, go inside the Village Tavern, the Duntiglennan and St Mary's church, sledge down Duntiglennan Fields, throw snowballs, do a pub quiz and find twelve lost presents for the village tree while Santa and his reindeer fly over every minute. Plays with touch, or keyboard and mouse.">
+<title>Bankies World</title>
+<meta name="claude:search" content="Bankies World: a 3D open-world game of Clydebank, street by street. Walk, ride a scooter or drive the real streets of Duntocher, Hardgate, Faifley, Parkhall, Kilbowie, the town centre and Dalmuir, by day or, in December, on a snowy Christmas Eve. Visit the pubs, shops, churches and landmarks, find lost presents and sell them to buy a car. Plays with touch, or keyboard and mouse.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#1b1a4b">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;700;800&family=Grenze+Gotisch:wght@600;800&display=swap">
@@ -23,12 +23,12 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 </style>
 </head>
 <body>
-<canvas id="c" tabindex="0" aria-label="3D view of snowy Duntocher"></canvas>
+<canvas id="c" tabindex="0" aria-label="3D view of the town"></canvas>
 
 <style>
 #title{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:space-between;padding:calc(34px + var(--st)) calc(24px + var(--sr)) calc(26px + var(--sb)) calc(24px + var(--sl));background:radial-gradient(120% 60% at 0 0,#1b1a4bf2,#1b1a4b00 70%),linear-gradient(#1b1a4b00 55%,#1b1a4bf0);transition:opacity .7s;z-index:20}
 #title.solid{background:var(--night)}
-#title h1{font-size:clamp(68px,17vw,148px);color:var(--snow);text-shadow:0 3px 0 #3d3a8c,0 14px 44px #0009;margin-left:-3px}
+#title h1{font-size:clamp(54px,13.4vw,136px);color:var(--snow);text-shadow:0 3px 0 #3d3a8c,0 14px 44px #0009;margin-left:-3px}
 #title p.sub{font-size:clamp(20px,4.6vw,30px);margin:8px 0 0;color:var(--gold);font-weight:700;line-height:1.2;text-shadow:0 1px 10px #15134a,0 0 3px #15134a}
 #foot{display:flex;flex-direction:column;gap:14px;align-items:flex-start;max-width:560px}
 #bar{width:min(320px,80vw);height:10px;border-radius:9px;background:#ffffff2e;overflow:hidden}
@@ -41,9 +41,9 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .credit a{color:inherit}
 </style>
 <section id="title" class="solid">
-  <header><h1>Duntocher</h1><p class="sub">The night before Christmas</p></header>
+  <header><h1>Bankies World</h1><p class="sub" id="tag">Clydebank, street by street</p></header>
   <div id="foot">
-    <div id="loading"><div id="loadtxt">Laying the snow…</div><div id="bar" style="margin-top:8px"><i></i></div></div>
+    <div id="loading"><div id="loadtxt">Laying the streets…</div><div id="bar" style="margin-top:8px"><i></i></div></div>
     <div id="startrow" hidden><button class="big" id="start">Start walking</button><button class="quiet" id="fresh" hidden>Start again</button></div>
     <p class="hint" id="howto" hidden></p>
     <p class="credit">Streets based on <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap data, © OpenStreetMap contributors</a>, squeezed a bit for walking. Heights from Copernicus data and the Scottish Government’s laser survey (Open Government Licence), some via <a href="https://open-meteo.com" target="_blank" rel="noopener">Open-Meteo</a>.</p>
@@ -144,13 +144,16 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .sheet header{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px}
 .sheet h2{font-size:38px;color:var(--snow)}
 .close{background:var(--claret);border-radius:12px;padding:12px 18px}
-#mapwrap{flex:1;min-height:0;overflow:auto;border-radius:18px;background:#dfe6fb;touch-action:pan-x pan-y;position:relative}
+#mapbox{flex:1;min-height:0;position:relative;border-radius:18px;overflow:hidden;background:#dfe6fb}
+#mapwrap{position:absolute;inset:0;overflow:auto;scrollbar-width:none;touch-action:none;cursor:grab}#mapwrap::-webkit-scrollbar{display:none}#mapwrap.held{cursor:grabbing}
 #mapin{position:relative}
+#mapz{position:absolute;right:10px;bottom:10px;display:grid;gap:8px;z-index:5}#mapz button{width:50px;height:50px;border-radius:14px;background:var(--night);color:var(--cream);display:grid;place-items:center;box-shadow:0 2px 10px #0006}#mapz button:disabled{opacity:.45}#mapz svg{width:24px;height:24px}
 #mapin canvas,#mapin img{display:block;width:100%;height:100%}
 #pin{position:absolute;width:30px;height:40px;margin:-39px 0 0 -15px;pointer-events:none;z-index:2}#pin[hidden]{display:none}
 #mapin button{position:absolute;transform:translate(-50%,-50%);padding:8px 11px;border-radius:12px;background:var(--night);color:var(--cream);font-size:14px;line-height:1.1;white-space:nowrap}
 #mapin button.seen{background:var(--claret)}
-#mapin button.pick{background:var(--gold);color:#3a1204}
+#mapin button.dot:not(.pick){z-index:0;width:16px;height:16px;min-height:0;padding:0;border-radius:50%;font-size:0;border:3px solid #fff;box-shadow:0 1px 5px #0007}#mapin button.dot:not(.pick)::after{content:'';position:absolute;inset:-12px}
+#mapin button{z-index:1}#mapin button.pick{background:var(--gold);color:#3a1204;z-index:2}
 #me{z-index:3;position:absolute;width:22px;height:22px;margin:-11px;pointer-events:none}
 #mapfoot{display:flex;gap:10px;align-items:center;justify-content:space-between;margin-top:10px;min-height:52px;flex-wrap:wrap}
 #mapfoot p{margin:0;flex:1 1 200px;font-size:15px}
@@ -233,6 +236,7 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 body.real #fade{background:#070b14}
 .seg{display:flex;gap:6px;flex-wrap:wrap}
 .seg button{background:#12113a;border-radius:10px;padding:11px 14px;min-height:44px}
+.seg button:disabled{opacity:.42;cursor:default}
 .seg button[aria-pressed=true]{background:var(--gold);color:#3a1204}
 #trav .list{flex:1;min-height:0;overflow:auto;touch-action:pan-y;display:grid;gap:9px;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));grid-auto-rows:max-content;align-content:start;padding:3px}
 #trav .list h3{grid-column:1/-1;margin:8px 0 0;font-size:16px;font-weight:800;color:var(--gold)}
@@ -259,7 +263,7 @@ body.real #fade{background:#070b14}
 <div id="fade"></div>
 <section class="sheet" id="map" hidden>
   <header><h2>Tap to travel</h2><button class="close" id="mapx">Close</button></header>
-  <div id="mapwrap"><div id="mapin"></div></div>
+  <div id="mapbox"><div id="mapwrap"><div id="mapin"></div></div><div id="mapz"><button id="mzme" aria-label="Show where I am"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="12" cy="12" r="6.500"/><path d="M12 1.500v5M12 17.500v5M1.500 12h5M17.500 12h5" stroke-linecap="round"/></svg></button><button id="mzin" aria-label="Zoom in"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M12 4v16M4 12h16"/></svg></button><button id="mzout" aria-label="Zoom out"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M4 12h16"/></svg></button></div></div>
   <div id="mapfoot"><p></p><div hidden><button class="alt" id="guide">Point me there</button><button class="alt" id="goin" hidden>Go inside</button><button id="hop">Travel there</button></div></div>
 </section>
 <section class="sheet" id="trav" hidden>
@@ -300,14 +304,14 @@ body.real #fade{background:#070b14}
     <div class="row"><span>Graphics</span><div class="seg" id="sq"><button data-v="auto">Auto</button><button data-v="high">High</button><button data-v="low">Light</button></div></div>
     <div class="row"><span>Traffic</span><div class="seg" id="straf"><button data-v="1">Normal</button><button data-v="0.5">Light</button><button data-v="0">None</button></div></div>
     <div class="row"><span>Look speed</span><div class="seg" id="slook"><button data-v="0.7">Slow</button><button data-v="1">Normal</button><button data-v="1.5">Fast</button></div></div>
-    <div class="row"><span>Photo-real town</span><div class="seg" id="sreal"><button data-v="2">Snowy night</button><button data-v="1">Day</button><button data-v="0">Off</button></div><p id="realnote">All of Duntocher north of the main road, Hardgate, Faifley, Parkhall and Radnor Park, on a snowy Christmas Eve or by day. It loads as you walk: about 20 MB to start, then more as you go, so Wi-Fi is best. Streets and buildings © OpenStreetMap contributors. Hill heights from EU-DEM (Copernicus). Surfaces, leaves, sky and the furniture indoors come from Poly Haven and ambientCG, free for anyone to use.</p></div>
+    <div class="row"><span>Photo-real town</span><div class="seg" id="sreal"><button data-v="2">Snowy night</button><button data-v="1">Day</button><button data-v="0">Off</button></div><p id="xmnote" hidden>The snowy night comes out from 1 December to Boxing Day.</p><p id="realnote">Duntocher, Hardgate, Faifley and Clydebank down to the river, by day, or on a snowy Christmas Eve in December. The rest of Clydebank is on its way. It loads as you walk: about 20 MB to start, then more as you go, so Wi-Fi is best. Streets and buildings © OpenStreetMap contributors. Hill heights from EU-DEM (Copernicus). Surfaces, leaves, sky and the furniture indoors come from Poly Haven and ambientCG, free for anyone to use.</p></div>
     <div class="row"><span>Something wrong?</span><button class="rp" id="setbug">Report a problem</button></div>
     <div class="row"><span>Your coat</span><div class="seg" id="scoat"></div></div>
     <p id="keyhelp"></p>
   </div>
 </section>
 <script type="module">
-const BUILD='2026-12-29.2243';
+const BUILD='2026-12-29.2334';
 // ============================================================ set-up
 const $ = s => document.querySelector(s);
 const TEST = window.__TEST || null;               // used only by the local test harness
@@ -343,7 +347,11 @@ const store = {
 const S = Object.assign({ got: [], seen: [], done: false, music: 1, sfx: 1, q: 'auto', look: 1, traf: 1, coat: 0, run: 0, ride: 0, cash: 0, bag: -1, sold: 0, own: [], paint: {}, told: {}, tip: 0, homes: {}, dry: 0, pos: null, real: 3 }, store.get());
 // a link from a report opens the game at that very spot: #spot=x,z,facing,looking,tilt,distance,look
 const SPOTAT = (() => { const m = /[#&]spot=([-\d.,]+)/.exec(location.hash || ''); if (!m) return null; const v = m[1].split(',').map(Number); if (v.length < 7 || v.some(q => !Number.isFinite(q))) return null; S.at = { r: 1, x: v[0], z: v[1], y: v[2], c: v[3] }; if (v[6] === 1 || v[6] === 2) S.real = v[6] + 1; return { pitch: v[4], dist: v[5] }; })();
-if (S.v !== 5) { S.v = 5; S.real = 3; }                            // the photo-real snowy night is how the game opens now; Settings can change it
+if (S.v !== 5) { S.v = 5; S.real = 3; }                            // the photo-real town is how the game opens; Settings can change it
+// the snowy night only comes out in December, up to and including Boxing Day; the rest of the year it's daytime
+const XMAS = () => { const d = new Date(); return d.getMonth() === 11 && d.getDate() <= 26 || !!window.__TEST; };
+if (XMAS()) { if (S.xm && S.real === 2) S.real = 3; S.xm = 0; } else if (S.real === 3) { S.real = 2; S.xm = 1; }
+if (XMAS()) $('#tag').textContent = 'The night before Christmas';
 let saveT = 0;
 const save = () => { clearTimeout(saveT); saveT = setTimeout(() => store.set(S), 250); };
 
@@ -1636,7 +1644,7 @@ const telSign = label(200, 48, '#f6f7ff', '#1c1a30', ['Telephone'], { size: .72,
 
 const treeLod = [], woods = [];
 // ============================================================ trees and bushes (instanced, grouped by area)
-bar(.7, 'Shaking snow onto the trees…'); await tick();
+bar(.7, XMAS() ? 'Shaking snow onto the trees…' : 'Planting the trees…'); await tick();
 {
   const r = rng(404), ok = (x, z, q) => x > W.x + 4 && x < W.x + W.w - 4 && z > W.z + 4 && z < W.z + W.h - 4 && free(x, z, q) && roadGap(x, z) > q + 1.6 && !near(x, z).some(c => inBox(c, x, z, q)) && !FOOT.some(f => f.near(x, z, 3.2)) && !BURNS.some(B => B.near(x, z, 3.6)) && PADS.every(p => rect(p, x, z) > .5);
   const scatter = (n, x0, x1, z0, z1, k, s0, s1, q = 2, test) => { for (let i = 0; i < n; i++) { const x = lerp(x0, x1, r()), z = lerp(z0, z1, r()); if (test && !test(x, z)) continue; if (ok(x, z, q)) { trees.push({ k: Array.isArray(k) ? pick(k, r) : k, x, z, s: lerp(s0, s1, r()) }); taken.push([x, z, q]); } } };
@@ -1660,7 +1668,7 @@ bar(.7, 'Shaking snow onto the trees…'); await tick();
 }
 
 // ============================================================ merge, upload, and hang the sky
-bar(.8, 'Waiting for the snow to settle…'); await tick();
+bar(.8, XMAS() ? 'Waiting for the snow to settle…' : 'Painting the house fronts…'); await tick();
 const fineMeshes = [];                                            // [mesh, x, z, radius, swap?] drawn only when close
 const shells = [];                                                // [mesh, x, z, radius]
 for (const g of tiles.values()) { const m = new THREE.Mesh(g.build(), M.solid); { const b = m.geometry.boundingSphere; shells.push([m, b.center.x, b.center.z, b.radius]); } m.castShadow = m.receiveShadow = true; m.matrixAutoUpdate = false; outdoors.add(m); if (g.det) { const d = new THREE.Mesh(g.det.build(), M.solid), b = d.geometry.boundingSphere; d.receiveShadow = true; d.matrixAutoUpdate = false; outdoors.add(d); fineMeshes.push([d, b.center.x, b.center.z, b.radius]); } }
@@ -2552,12 +2560,15 @@ const REAL = { on: false, mode: 0, busy: false, base: 'real/' };        // mode:
     const L = REAL.land, a = clamp((x - L.fx) / L.st, 0, L.nx - 1.01), b = clamp((z - L.fz) / L.st, 0, L.nz - 1.01), i = a | 0, j = b | 0, f = a - i, k = b - j, o = j * L.nx + i; return lerp(lerp(L.at(o), L.at(o + 1), f), lerp(L.at(o + L.nx), L.at(o + L.nx + 1), f), k) + .08;
   };
   // bridges: you can be on one or under it. Which depends on how high your feet are
-  let DK = null; const deckMap = () => { DK = new Map(); for (const d of REAL.town?.decks || []) for (let i = 1; i < d.p.length; i++) { const [ax, ay, az] = d.p[i - 1], [bx, by, bz] = d.p[i], s = { ax, ay, az, ex: bx - ax, ey: by - ay, ez: bz - az, q: (bx - ax) ** 2 + (bz - az) ** 2 || 1e-6, w: d.w, a: i === 1, b: i === d.p.length - 1 }; for (let u = Math.floor((Math.min(ax, bx) - 5) / 12); u <= Math.floor((Math.max(ax, bx) + 5) / 12); u++) for (let v = Math.floor((Math.min(az, bz) - 5) / 12); v <= Math.floor((Math.max(az, bz) + 5) / 12); v++) { const k = u * 4096 + v; (DK.get(k) || DK.set(k, []).get(k)).push(s); } } return DK; };
-  const deckAt = (x, z, y) => { const L = (DK || deckMap()).get(Math.floor(x / 12) * 4096 + Math.floor(z / 12)); if (!L) return null; let b = null; for (const s of L) { const t = ((x - s.ax) * s.ex + (z - s.az) * s.ez) / s.q; if (t < 0 && s.a && t * t * s.q > .01 || t > 1 && s.b && (t - 1) ** 2 * s.q > .01) continue; const c = clamp(t), px = s.ax + s.ex * c, pz = s.az + s.ez * c, d = Math.hypot(x - px, z - pz); if (d > s.w + .12) continue; const h = s.ay + s.ey * c; if (h > y + .95) continue; if (!b || d < b.d - .02 && Math.abs(h - b.h) < .6 || h > b.h + .6) b = { h, d, px, pz, w: s.w, end: (s.a && t < .02) || (s.b && t > .98) }; } return b; };
+  let DK = null; const deckMap = () => { DK = new Map(); let nk = 0; for (const d of REAL.town?.decks || []) { nk++; for (let i = 1; i < d.p.length; i++) { const [ax, ay, az] = d.p[i - 1], [bx, by, bz] = d.p[i], s = { ax, ay, az, ex: bx - ax, ey: by - ay, ez: bz - az, q: (bx - ax) ** 2 + (bz - az) ** 2 || 1e-6, w: d.w, a: i === 1, b: i === d.p.length - 1, k: nk }; for (let u = Math.floor((Math.min(ax, bx) - 5) / 12); u <= Math.floor((Math.max(ax, bx) + 5) / 12); u++) for (let v = Math.floor((Math.min(az, bz) - 5) / 12); v <= Math.floor((Math.max(az, bz) + 5) / 12); v++) { const k = u * 4096 + v; (DK.get(k) || DK.set(k, []).get(k)).push(s); } } } return DK; };
+  const deckAt = (x, z, y) => { const L = (DK || deckMap()).get(Math.floor(x / 12) * 4096 + Math.floor(z / 12)); if (!L) return null; let b = null; for (const s of L) { const t = ((x - s.ax) * s.ex + (z - s.az) * s.ez) / s.q; if (t < 0 && s.a && t * t * s.q > .01 || t > 1 && s.b && (t - 1) ** 2 * s.q > .01) continue; const c = clamp(t), px = s.ax + s.ex * c, pz = s.az + s.ez * c, d = Math.hypot(x - px, z - pz); if (d > s.w + .12) continue; const h = s.ay + s.ey * c; if (h > y + (s.ey * s.ey > s.q * .3 ? 1.6 : .95)) continue; const near = Math.abs(h - b?.h) < (b?.k === s.k ? 1.75 : .6); if (!b || (near ? d < b.d - (b.k === s.k ? .002 : .02) : h > b.h)) b = { h, d, px, pz, w: s.w, k: s.k, end: (s.a && t < .02) || (s.b && t > .98) }; } return b; };
+  // the first few steps on to a bridge: no railing or fence gets to close them off
+  let GT = null; const gate = (x, z, y) => { if (y === undefined || !REAL.town?.decks?.length) return false; if (!GT || GT.of !== REAL.town) { GT = []; GT.of = REAL.town; for (const d of REAL.town.decks) for (const [i, j] of [[0, 1], [d.p.length - 1, d.p.length - 2]]) { const [x0, y0, z0] = d.p[i], [x1, , z1] = d.p[j], l = Math.hypot(x0 - x1, z0 - z1) || 1; GT.push([x0, z0, (x0 - x1) / l, (z0 - z1) / l, d.w, y0]); } } for (const [ax, az, ux, uz, w, h] of GT) { const X = x - ax, Z = z - az; if (X * X + Z * Z > 60) continue; const a = X * ux + Z * uz, b = Math.abs(X * uz - Z * ux); if (a > -1.2 && a < 4.2 && b < w - .1 && Math.abs(y - h) < 1.6) return true; } return false; };
   const gnd = (x, z, y) => { const g = ground(x, z); if (y === undefined || !REAL.town?.decks?.length) return g; const d = deckAt(x, z, y); return d && d.h > g ? d.h : g; };
   const lightAt = (x, z) => { const t = tileAt(x, z); if (!t?.pE || (night && !t.pD)) return night ? null : 1; const g = t.H.g, a = clamp(Math.floor((x - g[0]) * g[2] * 128), 0, 127), b = clamp(Math.floor((z - g[1]) * g[2] * 128), 0, 127), o = (b * 128 + a) * 4; if (!night) return t.pE[o] / 255; const e = [0, 1, 2].map(k => (t.pE[o + k] / 255) ** 2 * uni.uAM.value), d = [0, 1, 2].map(k => t.pD[o + k] / 127.5 - 1); return { e, d, w: Math.min(1, Math.hypot(...d)) }; };
-  function push(o, r) { carBlock(o, r); TR.block(o, r); if (o.y !== undefined && REAL.town?.decks?.length) { const d = deckAt(o.x, o.z, o.y); if (d) { const g = ground(o.x, o.z); if (d.h > g + .42) { const m = Math.max(.1, d.w - r * .8 - .06); if (d.d > m && !d.end) { o.x = d.px + (o.x - d.px) * m / d.d; o.z = d.pz + (o.z - d.pz) * m / d.d; } if (d.h > g + 1.) return; } } } const over = o === pl && !pl.ground && pl.y > ground(o.x, o.z) + .38, L = over ? boxes(o.x, o.z).filter(c => c.h > 2) : boxes(o.x, o.z);      // a jump clears a fence or a garden wall
- for (let k = 0; k < 2; k++) for (const c of L) { const dx = o.x - c.x, dz = o.z - c.z, a = dx * c.ux + dz * c.uz, b = -dx * c.uz + dz * c.ux, ox = c.hw + r - Math.abs(a), oz = c.hd + r - Math.abs(b); if (ox <= 0 || oz <= 0) continue; let na = a, nb = b; const ia = Math.abs(a) < c.hw, ib = Math.abs(b) < c.hd; if (!ia && !ib) { const ea = Math.abs(a) - c.hw, eb = Math.abs(b) - c.hd, d = Math.hypot(ea, eb); if (d >= r) continue; na = Math.sign(a) * (c.hw + ea * r / (d || 1e-4)); nb = Math.sign(b) * (c.hd + eb * r / (d || 1e-4)); } else if (ox < oz) na = (Math.sign(a) || 1) * (c.hw + r); else nb = (Math.sign(b) || 1) * (c.hd + r); o.x = c.x + na * c.ux - nb * c.uz; o.z = c.z + na * c.uz + nb * c.ux; } }
+  function push(o, r) { carBlock(o, r); TR.block(o, r); if (o.y !== undefined && REAL.town?.decks?.length) { const d = deckAt(o.x, o.z, o.y); if (d) { const g = ground(o.x, o.z); if (d.h > g + .42) { const m = Math.max(.1, d.w - r * .8 - .06); if (d.d > m && !d.end) { o.x = d.px + (o.x - d.px) * m / d.d; o.z = d.pz + (o.z - d.pz) * m / d.d; } } if (d.h > g + 1. || o.y > d.h - .5 && o.y < d.h + 1.) return; } }      // up on a bridge, nothing down below can stop you
+    const thin = gate(o.x, o.z, o.y); const over = o === pl && !pl.ground && pl.y > ground(o.x, o.z) + .38, L = over ? boxes(o.x, o.z).filter(c => c.h > 2) : boxes(o.x, o.z);      // a jump clears a fence or a garden wall
+ for (let k = 0; k < 2; k++) for (const c of L) { const dx = o.x - c.x, dz = o.z - c.z, a = dx * c.ux + dz * c.uz, b = -dx * c.uz + dz * c.ux, ox = c.hw + r - Math.abs(a), oz = c.hd + r - Math.abs(b); if (ox <= 0 || oz <= 0 || thin && Math.min(c.hw, c.hd) < .1) continue; let na = a, nb = b; const ia = Math.abs(a) < c.hw, ib = Math.abs(b) < c.hd; if (!ia && !ib) { const ea = Math.abs(a) - c.hw, eb = Math.abs(b) - c.hd, d = Math.hypot(ea, eb); if (d >= r) continue; na = Math.sign(a) * (c.hw + ea * r / (d || 1e-4)); nb = Math.sign(b) * (c.hd + eb * r / (d || 1e-4)); } else if (ox < oz) na = (Math.sign(a) || 1) * (c.hw + r); else nb = (Math.sign(b) || 1) * (c.hd + r); o.x = c.x + na * c.ux - nb * c.uz; o.z = c.z + na * c.uz + nb * c.ux; } }
   const inPlay = (x, z) => { const p = REAL.play; let c = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) if ((p[i][1] > z) !== (p[j][1] > z) && x < (p[j][0] - p[i][0]) * (z - p[i][1]) / (p[j][1] - p[i][1]) + p[i][0]) c = !c; return c; };
   const edgeOf = (x, z) => { const p = REAL.play; let b = [1e18, x, z]; for (let i = 0, j = p.length - 1; i < p.length; j = i++) { const ax = p[j][0], az = p[j][1], ex = p[i][0] - ax, ez = p[i][1] - az, t = clamp(((x - ax) * ex + (z - az) * ez) / (ex * ex + ez * ez)), qx = ax + ex * t, qz = az + ez * t, d = (qx - x) ** 2 + (qz - z) ** 2; if (d < b[0]) b = [d, qx, qz]; } return b; };
   const street = (x, z) => { let b = [11, null]; for (const [n, L] of REAL.roads) for (const l of L) for (let i = 1; i < l.length; i++) { const ax = l[i - 1][0], az = l[i - 1][1], ex = l[i][0] - ax, ez = l[i][1] - az; if (Math.min(ax, l[i][0]) - 12 > x || Math.max(ax, l[i][0]) + 12 < x) continue; const t = clamp(((x - ax) * ex + (z - az) * ez) / (ex * ex + ez * ez || 1)), d = Math.hypot(ax + ex * t - x, az + ez * t - z); if (d < b[0]) b = [d, n]; } return b[1]; };
@@ -3722,11 +3733,44 @@ $('#mapin').addEventListener('click', e => {                      // anywhere on
 });
 function pickPlace(p) { picked = p; mapPlaces().forEach(q => q.b?.classList.toggle('pick', q === p)); if (!p.pin) $('#pin').hidden = true; $('#mapfoot p').textContent = p.f; $('#mapfoot div').hidden = false; $('#goin').hidden = !roomOf(p); }
 const roomOf = p => { const id = { stmarys: 'church', glenhead: 'park', glenheadt: 'glenhead' }[p.id] || p.id; return !p.pin && (REAL.on ? LIFE.roomFor(id) : rooms[id]) && roomDoors[id] && !rooms[id]?.home ? id : null; };      // the room behind a place's door, if there is one
+const MZ = (() => {                                                // pinch, wheel, double tap or the buttons to zoom; drag to move
+  const wr = $('#mapwrap'), w = $('#mapin'), F = new Map(); let W1 = 0, of = null, slide = 0, moved = false, last = null, V = [0, 0], pin = null, tidyT = 0, lastTap = [0, 0, 0];
+  const lo = () => Math.min(wr.clientWidth, wr.clientHeight * MB.w / MB.h) * .98, hi = () => MB.w * 3.8, mar = () => [Math.max(0, (wr.clientWidth - W1) / 2), Math.max(0, (wr.clientHeight - W1 * MB.h / MB.w) / 2)];
+  function to(n, px = wr.clientWidth / 2, py = wr.clientHeight / 2) {          // keep whatever is under (px, py) where it is
+    n = clamp(n, lo(), hi()); const [a, b] = mar(), u = W1 ? (wr.scrollLeft + px - a) / W1 : .5, v = W1 ? (wr.scrollTop + py - b) / W1 : .5; W1 = n; const [c, d] = mar(); w.style.cssText = `width:${n}px;height:${n * MB.h / MB.w}px;margin:${d}px ${c}px`; wr.scrollLeft = u * n + c - px; wr.scrollTop = v * n + d - py;
+    $('#mzin').disabled = n >= hi() - 1; $('#mzout').disabled = n <= lo() + 1; clearTimeout(tidyT); tidyT = setTimeout(tidy, 90);
+  }
+  function tidy() {                                               // names that would land on top of one another turn into dots until you're closer
+    const B = [], L = mapPlaces().filter(p => p.b); w.classList.add('all'); for (const p of L) if (!p.bw) { p.b.classList.remove('dot'); } for (const p of L) p.bw = p.bw || [p.b.offsetWidth, p.b.offsetHeight, parseFloat(p.b.style.marginLeft) || 0, parseFloat(p.b.style.marginTop) || 0];
+    const [mx, my] = [pl.x, pl.z], R = L.map((p, i) => [p, p === picked ? -2 : BIG.has(p.id) ? -1 : i / 1e3 + Math.min(1, Math.hypot(p.x - mx, p.z - my) / 4e3)]).sort((a, b) => a[1] - b[1]);
+    for (const [p] of R) { const [bw, bh, ox, oy] = p.bw, x = (p.x - MB.x) / MB.w * W1 + ox, y = (p.z - MB.z) / MB.w * W1 + oy, hit = B.some(q => Math.abs(q[0] - x) < (q[2] + bw) / 2 + 3 && Math.abs(q[1] - y) < (q[3] + bh) / 2 + 3); p.b.classList.toggle('dot', hit); if (!hit) B.push([x, y, bw, bh]); }
+    if (REAL.on && W1 * devicePixelRatio > MB.w * 2.1) sharp();
+  }
+  function sharp() { const r = REAL.town.mapx; if (!r) return; const vx = wr.scrollLeft / W1, vy = wr.scrollTop / W1 * MB.w / MB.h, vw = wr.clientWidth / W1, vh = wr.clientHeight / W1 * MB.w / MB.h; for (const m of w.querySelectorAll('img')) { const x = parseFloat(m.style.left) / 100, y = parseFloat(m.style.top) / 100, a = parseFloat(m.style.width) / 100, b = parseFloat(m.style.height) / 100; if (!m.dataset.x && x < vx + vw && x + a > vx && y < vy + vh && y + b > vy) { m.dataset.x = 1; const f = new Image(), src = m.src.replace('map_', 'mapx_'); f.onload = () => { m.src = src; }; f.src = src; } } }
+  const drift = () => { slide = 0; if (F.size || Math.hypot(...V) < .02) return tidy(); const t = performance.now(), d = Math.min(40, t - last); last = t; wr.scrollLeft -= V[0] * d; wr.scrollTop -= V[1] * d; const k = Math.pow(.9965, d); V = [V[0] * k, V[1] * k]; slide = requestAnimationFrame(drift); };
+  const mid = () => { const [a, b] = [...F.values()], r = wr.getBoundingClientRect(); return [(a[0] + b[0]) / 2 - r.left, (a[1] + b[1]) / 2 - r.top, Math.hypot(a[0] - b[0], a[1] - b[1]) || 1]; };
+  wr.addEventListener('pointerdown', e => { if (e.button) return; if (!F.size) moved = false; F.set(e.pointerId, [e.clientX, e.clientY]); cancelAnimationFrame(slide); slide = 0; V = [0, 0]; of = [e.clientX, e.clientY]; last = performance.now(); if (F.size === 2) { pin = [...mid(), W1]; moved = true; } wr.classList.add('held'); });
+  addEventListener('pointermove', e => {
+    const f = F.get(e.pointerId); if (!f) return; const dx = e.clientX - f[0], dy = e.clientY - f[1]; f[0] = e.clientX; f[1] = e.clientY;
+    if (F.size >= 2) { const [x, y, d] = mid(); wr.scrollLeft -= x - pin[0]; wr.scrollTop -= y - pin[1]; pin[0] = x; pin[1] = y; to(pin[3] * d / pin[2], x, y); return; }
+    if (!moved && Math.hypot(e.clientX - of[0], e.clientY - of[1]) < 7) { f[0] -= dx; f[1] -= dy; return; } moved = true; wr.scrollLeft -= dx; wr.scrollTop -= dy; const t = performance.now(), g = Math.max(4, t - last); last = t; V = [V[0] * .4 + dx / g * .6, V[1] * .4 + dy / g * .6];
+  });
+  for (const n of ['pointerup', 'pointercancel']) addEventListener(n, e => { if (!F.delete(e.pointerId)) return; if (F.size === 1) { of = [...[...F.values()][0]]; V = [0, 0]; } if (F.size >= 2) pin = [...mid(), W1]; if (!F.size) { wr.classList.remove('held'); if (performance.now() - last > 70) V = [0, 0]; last = performance.now(); if (moved) slide = requestAnimationFrame(drift); } });
+  wr.addEventListener('click', e => { if (moved && e.detail) { e.stopPropagation(); e.preventDefault(); return; } const t = performance.now(), r = wr.getBoundingClientRect(); if (e.detail && !e.target.closest('button') && t - lastTap[0] < 320 && Math.hypot(e.clientX - lastTap[1], e.clientY - lastTap[2]) < 34) { e.stopPropagation(); lastTap[0] = 0; ease(1.9, e.clientX - r.left, e.clientY - r.top); } else lastTap = [t, e.clientX, e.clientY]; }, true);
+  wr.addEventListener('wheel', e => { e.preventDefault(); const r = wr.getBoundingClientRect(); to(W1 * Math.exp(-clamp(e.deltaY * (e.deltaMode ? 24 : 1), -240, 240) * (e.ctrlKey ? .01 : .0022)), e.clientX - r.left, e.clientY - r.top); }, { passive: false });
+  wr.addEventListener('dragstart', e => e.preventDefault()); wr.addEventListener('scroll', () => { clearTimeout(tidyT); tidyT = setTimeout(tidy, 120); }, { passive: true });
+  let run = 0; function ease(k, px, py) { cancelAnimationFrame(run); const a = W1, b = clamp(W1 * k, lo(), hi()), t0 = performance.now(); if (matchMedia('(prefers-reduced-motion: reduce)').matches) return to(b, px, py); const f = () => { const t = Math.min(1, (performance.now() - t0) / 220), q = 1 - (1 - t) ** 3; to(a * (b / a) ** q, px, py); if (t < 1) run = requestAnimationFrame(f); }; f(); }
+  const centre = (u, v) => { const [a, b] = mar(); wr.scrollLeft = u * W1 + a - wr.clientWidth / 2; wr.scrollTop = v * W1 * MB.h / MB.w + b - wr.clientHeight / 2; };
+  $('#mzin').onclick = () => ease(1.7); $('#mzout').onclick = () => ease(1 / 1.7); $('#mzme').onclick = () => { if (W1 < 2000) to(2700); const m = $('#me'); centre(parseFloat(m.style.left) / 100, parseFloat(m.style.top) / 100); tidy(); };
+  addEventListener('keydown', e => { if (sheet?.id !== 'map' || e.target.closest?.('textarea,input')) return; const k = { '+': 1.7, '=': 1.7, '-': 1 / 1.7, '_': 1 / 1.7 }[e.key]; if (k) { e.preventDefault(); ease(k); } }); addEventListener('resize', () => { if (sheet?.id === 'map') to(W1); });
+  return { open(u, v) { F.clear(); const k = W1 && this.of === mapReady ? W1 : Math.max(wr.clientWidth, 2700 * MB.w / 2900); if (this.of !== mapReady) mapPlaces().forEach(p => p.bw = 0); this.of = mapReady; to(k); centre(u, v); clearTimeout(tidyT); tidy(); }, to, tidy, get w() { return W1; } };
+})();
+const BIG = new Set(['round', 'tree', 'dunti', 'goldenhill', 'stmarys', 'townhall', 'titan', 'centre', 'singer', 'jubilee', 'hospital']);
 function openMap() {
   if (REAL.busy) return;
   if (show || busy) return; if (talk) closeTalk(); if (mapReady !== (REAL.on ? 'real' : 'village')) { paintMap(); picked = null; $('#mapfoot div').hidden = true; }
-  sheet = $('#map'); sheet.hidden = false; keys.clear(); document.exitPointerLock?.(); const PL = mapPlaces(); PL.forEach(p => p.b.classList.toggle('seen', S.seen.includes(p.id))); const wr = $('#mapwrap'), w = Math.max(wr.clientWidth, Math.min(wr.clientHeight * MB.w / MB.h, 3000), 2700); $('#mapin').style.cssText = `width:${w}px;height:${w * MB.h / MB.w}px`;
-  const p = pl.room ? roomDoors[pl.room.id] : pl, u = (p.x - MB.x) / MB.w, v = (p.z - MB.z) / MB.h; $('#me').style.cssText = `left:${u * 100}%;top:${v * 100}%;transform:rotate(${Math.PI - pl.yaw}rad)`; wr.scrollLeft = u * w - wr.clientWidth / 2; wr.scrollTop = v * w * MB.h / MB.w - wr.clientHeight / 2; if (!picked) $('#mapfoot p').textContent = `Tap anywhere to travel there, or a name to see more. You’ve visited ${PL.filter(p => S.seen.includes(p.id)).length} of ${PL.length}.`; $('#mapx').focus();
+  sheet = $('#map'); sheet.hidden = false; keys.clear(); document.exitPointerLock?.(); const PL = mapPlaces(); PL.forEach(p => p.b.classList.toggle('seen', S.seen.includes(p.id))); 
+  const p = pl.room ? roomDoors[pl.room.id] : pl, u = (p.x - MB.x) / MB.w, v = (p.z - MB.z) / MB.h; $('#me').style.cssText = `left:${u * 100}%;top:${v * 100}%;transform:rotate(${Math.PI - pl.yaw}rad)`; MZ.open(u, v); if (!picked) $('#mapfoot p').textContent = `Tap anywhere to travel there, or a name to see more. You’ve visited ${PL.filter(p => S.seen.includes(p.id)).length} of ${PL.length}.`; $('#mapx').focus();
 }
 function closeSheet() { if (sheet) sheet.hidden = true; sheet = null; canvas.focus({ preventScroll: true }); lastT = performance.now(); }
 const AREAS = ['Duntocher', 'Hardgate', 'Faifley', 'Parkhall', 'Radnor Park', 'Braidfield', 'Kilbowie', 'Clydebank', 'Queens Quay', 'Dalmuir', 'Mountblow', 'Drumry', 'Linnvale', 'Whitecrook', 'Yoker', 'Old Kilpatrick'], areaOf = p => p.real ? REAL.areaOf(p) : ['goldenhill', 'cross', 'hall', 'golf'].includes(p.id) ? 'Hardgate' : ['kirk', 'skate', 'stone', 'joseph', 'family'].includes(p.id) ? 'Faifley' : 'Duntocher';
@@ -3752,11 +3796,11 @@ function syncSet() { syncReal(); for (const id in segs) for (const b of $('#' + 
 for (const id in segs) $('#' + id).addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const k = segs[id]; S[k] = k === 'q' ? b.dataset.v : +b.dataset.v; save(); syncSet(); if (AU.ctx) { AU.mus.gain.value = S.music ? 1 : 0; AU.sfx.gain.value = S.sfx ? 1 : 0; } if (k === 'q') { Q.tier = S.q === 'low' ? 'low' : 'high'; Q.scale = 1; resize(); } if (k === 'coat') recolour(); });
 const realNote = $('#realnote'), REALTXT = realNote.textContent;
 async function setReal(m) {                                       // 0 off, 1 day, 2 snowy night
-  if (REAL.busy || busy || m === REAL.mode) return; if (show || eve) { toast('Try again in a moment.', 2.5); return; } const b = [...$('#sreal').children].find(q => +q.dataset.v === m), name = b.textContent; if (m) b.textContent = 'Loading'; let live = 1;
+  if (m === 2 && !XMAS()) return toast('The snowy night is back on 1 December.', 3); if (REAL.busy || busy || m === REAL.mode) return; if (show || eve) { toast('Try again in a moment.', 2.5); return; } const b = [...$('#sreal').children].find(q => +q.dataset.v === m), name = b.textContent; if (m) b.textContent = 'Loading'; let live = 1;
   try { await REAL.set(m, f => { if (live) realNote.textContent = `Getting the town ready: ${Math.round(f * 100)}%`; }); near1 = null; closeSheet(); realNote.textContent = REALTXT; } catch (e) { live = 0; console.warn(e); S.real = 0; save(); realNote.textContent = 'The photo-real town couldn’t load. Check your connection and try again.'; toast('The photo-real town couldn’t load.', 3.5); }
   b.textContent = name; syncReal();
 }
-const syncReal = () => { for (const b of $('#sreal').children) b.setAttribute('aria-pressed', String(+b.dataset.v === REAL.mode)); };
+const syncReal = () => { for (const b of $('#sreal').children) b.setAttribute('aria-pressed', String(+b.dataset.v === REAL.mode)); const n = $('#sreal [data-v="2"]'); n.disabled = !XMAS(); $('#xmnote').hidden = XMAS(); };
 $('#sreal').onclick = e => { const b = e.target.closest('button'); if (b) setReal(+b.dataset.v); };
 $('#keyhelp').textContent = touch ? 'The left stick walks and the right stick looks around. Hold the right one over to keep turning, or swipe the top of the screen. Run keeps you running until you tap it again. Vehicle lets you choose what to travel in: push the left stick up to go and down to brake or reverse, and steer with the right stick. The signpost at the top takes you straight to any place.' : 'W A S D to walk, hold Shift to run or press R to keep running, mouse to look, Space to jump, E to talk or go in, F to throw a snowball, T for fast travel, M for the map. C chooses a vehicle: W to go, S to brake or reverse, and it steers where you look. In a car, F is the horn and Space gets you out.';
 
@@ -3913,13 +3957,13 @@ pl.y = groundAt(pl.x, pl.z, 99); pushOut(pl, .4); mood('out');
 canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); $('#title').hidden = false; $('#title').classList.add('solid'); $('#loading').hidden = false; oops('The graphics stopped. Reload the page to carry on. Your presents are saved.'); });
 for (const q of Object.values(rooms)) q.grp.visible = false; step(.016); lod(camera.position.x, camera.position.z); renderer.shadowMap.needsUpdate = true; draw();
 if (S.real && !TEST) {                                           // the photo-real town is the way in, so fetch it before the title clears
-  const m = S.real === 2 ? 1 : 2; try { await Promise.race([REAL.set(m, f => bar(.98 + .02 * f, `Bringing the town in: ${Math.round(f * 100)}%`)), new Promise((ok, no) => setTimeout(() => no(new Error('slow')), 90000))]); } catch (e) { console.warn(e); S.real = 0; REAL.missed = 1; }
+  const m = S.real === 2 || !XMAS() ? 1 : 2; try { await Promise.race([REAL.set(m, f => bar(.98 + .02 * f, `Bringing the town in: ${Math.round(f * 100)}%`)), new Promise((ok, no) => setTimeout(() => no(new Error('slow')), 90000))]); } catch (e) { console.warn(e); S.real = 0; REAL.missed = 1; }
 }
 bar(1, 'Ready'); await tick(); ready = true;
 function start() {
   if (playing) return; if (!S.tip) { S.tip = 1; setTimeout(() => toast(touch ? 'Presents are worth £500 each at the shops here in Hardgate. Follow the arrow to the nearest.' : 'Presents are worth £500 each at the shops here in Hardgate. Follow the arrow to the nearest.', 5.5), TEST ? 0 : 9500); } audioOn(); playing = true; $('#title').style.opacity = 0; $('#title').style.pointerEvents = 'none'; setTimeout(() => $('#title').hidden = true, 700); $('#hud').classList.add('on'); canvas.focus({ preventScroll: true }); ft = 16; qT = -2;
   const back = S.at && !!S.at.r === !!REAL.on; if (REAL.on) REAL.begin(); if (!back) { placeNow = (REAL.on ? LIFE.places : PLACES).find(p => p.id === 'cross'); if (!S.seen.includes('cross')) S.seen.push('cross'); }
-  setTimeout(() => { if (talk || pl.room || busy) return; if (REAL.missed) return toast('The photo-real town couldn’t load, so here’s the storybook one. Try again in Settings.', 6); if (back) banner('Welcome back', S.done ? 'Every present is home. Merry Christmas!' : `${S.got.length} of ${TOTAL} presents found.`, 4); else if (!S.met) banner('Christmas Eve, Hardgate Cross', REAL.on ? 'Pip the elf is by the big tree. He looks worried.' : 'Pip the elf is by the village tree in Duntocher. He looks worried.', 6); else banner('Hardgate Cross', S.done ? 'Every present is home. Merry Christmas!' : `${S.got.length} of ${TOTAL} presents found.`, 4); }, TEST ? 0 : 900);
+  setTimeout(() => { if (talk || pl.room || busy) return; if (REAL.missed) return toast('The photo-real town couldn’t load, so here’s the storybook one. Try again in Settings.', 6); if (back) banner('Welcome back', S.done ? `Every present is home.${XMAS() ? ' Merry Christmas!' : ''}` : `${S.got.length} of ${TOTAL} presents found.`, 4); else if (!S.met) banner(XMAS() ? 'Christmas Eve, Hardgate Cross' : 'Hardgate Cross', REAL.on ? 'Pip the elf is by the big tree. He looks worried.' : 'Pip the elf is by the village tree in Duntocher. He looks worried.', 6); else banner('Hardgate Cross', S.done ? `Every present is home.${XMAS() ? ' Merry Christmas!' : ''}` : `${S.got.length} of ${TOTAL} presents found.`, 4); }, TEST ? 0 : 900);
 }
 $('#start').onclick = start; $('#fresh').onclick = () => { S.at = null; S.got = []; S.seen = []; S.done = false; S.met = 0; S.homes = {}; S.dry = 0; S.candles = 0; S.cash = 0; S.bag = 0; S.sold = 0; S.own = []; S.told = {}; S.ride = 0; lit(); clearDrops(); S.real ||= 0; store.set(S); GIFTS.forEach(p => p.m && (p.m.visible = true)); refreshUnder(); hud(); S.at = null; const go = () => { cam.pitch = .12; start(); }; if (REAL.on) { $('#fresh').disabled = true; $('#fresh').textContent = 'Back to Hardgate Cross…'; REAL.afresh().then(() => { $('#fresh').disabled = false; go(); }); } else { opening(); go(); } };
 $('#title').classList.remove('solid'); $('#loading').hidden = true; $('#startrow').hidden = false; $('#howto').hidden = false; $('#howto').textContent = touch ? 'Left stick to walk, right stick to look around. Find presents, sell them at the Hardgate shops, and buy yourself a scooter, then a car. Sound on is best.' : 'W A S D to walk, mouse to look, Shift to run, E to talk and go in. Find presents, sell them at the Hardgate shops, and buy yourself a scooter, then a car. Sound on is best.'; if (S.got.length || S.done || S.met) { $('#start').textContent = S.done ? 'Carry on' : `Carry on (${S.got.length} of ${TOTAL} found)`; $('#fresh').hidden = false; }

@@ -44,7 +44,7 @@ const telSign = label(200, 48, '#f6f7ff', '#1c1a30', ['Telephone'], { size: .72,
 
 const treeLod = [], woods = [];
 // ============================================================ trees and bushes (instanced, grouped by area)
-bar(.7, 'Shaking snow onto the trees…'); await tick();
+bar(.7, XMAS() ? 'Shaking snow onto the trees…' : 'Planting the trees…'); await tick();
 {
   const r = rng(404), ok = (x, z, q) => x > W.x + 4 && x < W.x + W.w - 4 && z > W.z + 4 && z < W.z + W.h - 4 && free(x, z, q) && roadGap(x, z) > q + 1.6 && !near(x, z).some(c => inBox(c, x, z, q)) && !FOOT.some(f => f.near(x, z, 3.2)) && !BURNS.some(B => B.near(x, z, 3.6)) && PADS.every(p => rect(p, x, z) > .5);
   const scatter = (n, x0, x1, z0, z1, k, s0, s1, q = 2, test) => { for (let i = 0; i < n; i++) { const x = lerp(x0, x1, r()), z = lerp(z0, z1, r()); if (test && !test(x, z)) continue; if (ok(x, z, q)) { trees.push({ k: Array.isArray(k) ? pick(k, r) : k, x, z, s: lerp(s0, s1, r()) }); taken.push([x, z, q]); } } };
@@ -68,7 +68,7 @@ bar(.7, 'Shaking snow onto the trees…'); await tick();
 }
 
 // ============================================================ merge, upload, and hang the sky
-bar(.8, 'Waiting for the snow to settle…'); await tick();
+bar(.8, XMAS() ? 'Waiting for the snow to settle…' : 'Painting the house fronts…'); await tick();
 const fineMeshes = [];                                            // [mesh, x, z, radius, swap?] drawn only when close
 const shells = [];                                                // [mesh, x, z, radius]
 for (const g of tiles.values()) { const m = new THREE.Mesh(g.build(), M.solid); { const b = m.geometry.boundingSphere; shells.push([m, b.center.x, b.center.z, b.radius]); } m.castShadow = m.receiveShadow = true; m.matrixAutoUpdate = false; outdoors.add(m); if (g.det) { const d = new THREE.Mesh(g.det.build(), M.solid), b = d.geometry.boundingSphere; d.receiveShadow = true; d.matrixAutoUpdate = false; outdoors.add(d); fineMeshes.push([d, b.center.x, b.center.z, b.radius]); } }
