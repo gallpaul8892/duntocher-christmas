@@ -5,7 +5,7 @@ def parts(g, t='LineString'):
 def off(l, d, a=.5):
     p, q, e = l.interpolate(max(0, d - a)), l.interpolate(min(l.length, d + a)), l.interpolate(d); u = np.array([q.x - p.x, q.y - p.y]); u /= np.linalg.norm(u) + 1e-9; return np.array([e.x, e.y]), u, np.array([-u[1], u[0]])
 _RT = STRtree([r['line'] for r in ROADS])
-TREES_ = [t for t in gmap.TREES if FULL.buffer(60).contains(Point(t[0], t[1]))]
+_f60 = prep(FULL0.buffer(60)); TREES_ = [(*t, None) for t in gmap.TREES if _f60.contains(Point(t[0], t[1])) and not (newside(t[0], t[1]) or t[1] > 42)] + [t for t in __import__('cbveg').TREES if newside(t[0], t[1]) or t[1] > 42]; TT_ = STRtree([Point(t[0], t[1]) for t in TREES_])
 def _junctions():
     """where a street ends against another that carries on past it"""
     out = {}; rank = {'primary': 4, 'secondary': 3.5, 'tertiary': 3, 'residential': 2, 'unclassified': 2}
@@ -24,7 +24,7 @@ def _junctions():
             if c and not on: q = max(c, key=lambda q: q['w']); J.append((d0, q['w'], q['hw'], q['loop']))
         out[i] = J
     return out
-JN = cached('junctions', _junctions); JPTS = np.array([list(r['line'].coords[0 if d == 0 else -1]) for i, r in enumerate(ROADS) for d, *_ in JN[i]])
+NEWR = FULL.difference(FULL0); JN = cached('junctions', _junctions); JPTS = np.array([list(r['line'].coords[0 if d == 0 else -1]) for i, r in enumerate(ROADS) for d, *_ in JN[i]])
 from scipy.spatial import cKDTree
 JT = cKDTree(JPTS)
 def paint(s, pts, col, wear=.4, y=.012, mat='paint'):
@@ -65,10 +65,10 @@ def streets(s):
             d = qw + .32
             if d > L - 1: continue
             a = d if d0 == 0 else L - d; p, u, n = off(l, a); inward = u if d0 == 0 else -u; left = np.array([inward[1], -inward[0]]) * -1      # drivers come towards the junction on their left
-            if Z.contains(Point(p)): continue
+            if Z.contains(Point(p)) or r['new'] and r['oneway'] and d0 == 0: continue
             left = np.array([-inward[1], inward[0]]) * (1 if np.cross(np.append(-inward, 0), np.append(np.array([-inward[1], inward[0]]), 0))[2] < 0 else -1)
             for row in (0, .24):
-                t = .1
+                t = .1 if not (r['new'] and r['oneway']) else -w + .25
                 while t < w - .3: c = p + left * t + inward * row; paint(s, [c, c + left * .42, c + left * .42 + inward * .14, c + inward * .14], WHT, .35); t += .64
             if big or r['hw'] == 'residential': stripe(s, l, min(a, a + (2.6 if d0 == 0 else -2.6)), max(a, a + (2.6 if d0 == 0 else -2.6)), 0, .075, WHT, wear=.4)
         if r['hw'] == 'residential' and r['side'] and L > 34 and rr.random() < .7:    # a painted 20
@@ -131,7 +131,7 @@ def kerbs(s):
     """concrete kerbs, .9 m stones drawn by the shader; lowered at drives"""
     W = s.w; m = W.mesh('kerb2'); E = s.redge.intersection(s.box.buffer(.02))
     if s.zone: E = E.difference(ZONE.buffer(.05))
-    E = E.difference(P['BL']).difference(NOKERB); drv = cKDTree(np.array(s.drv)) if s.drv else None
+    E = E.difference(P['BL']).difference(NOKERB); pk_ = [PARKS[i].buffer(.35) for i in _PT.query(s.big)] if 'PARKS' in globals() else []; E = E.difference(unary_union(pk_)) if pk_ else E; drv = cKDTree(np.array(s.drv)) if s.drv else None
     from shapely.ops import linemerge
     for l in parts(linemerge(E) if E.geom_type == 'MultiLineString' else E):
         L = l.length
@@ -189,11 +189,15 @@ def nature(s):
                 if s.inside(*e) and r.random() < .8 and not s.rp.contains(Point(e)) and not s.pp.contains(Point(e)): k = r.uniform(.10, .30) * (1.8 if r.random() < .12 else 1); W.put('rock', (e[0], hgt.h1(*e) + .02, e[1]), (math.cos(d), math.sin(d)), k, k, V((.14, .13, .115), r, .2), r.random(), n=0.)
     # every tree the photographs from the air show: where it stands and how wide its crown is
     done = cKDTree(np.array([(t[1], t[2]) for t in s.trees if t[0] != 8] or [(1e6, 1e6)])); hd = prep(unary_union([q for m_, q, c, o in s.surf if m_ in ('tar', 'mono', 'slab', 'chips', 'bed')] + [hard]) if s.surf else hard); b1 = prep(bl.buffer(.75)); pit = prep(PITCH.intersection(s.big)); old_ = ZONE.buffer(9); pv = PRIV.intersection(s.big)
-    for x, z, w in TREES_:
+    for x, z, w, h_ in (TREES_[i] for i in TT_.query(s.box)):
         p = Point(x, z)
         if not s.inside(x, z) or hd.contains(p) or b1.contains(p) or pit.contains(p) or bp.contains(p) or old_.contains(p) or pv.contains(p) or any(c_.contains(p) for c_ in s.clear) or done.query((x, z))[0] < 3: continue
         rr = random.Random(int(x * 10) * 7919 + int(z * 10)); h = min(15.5, max(3.4, w / S / .34)) * rr.uniform(.86, 1.12); wd_ = wp.contains(p)
         if wd_: h = max(h, rr.uniform(7.5, 13))
+        
+        if h_ is not None:
+            if h_ < 3.4: s.bush.append((rr.randrange(2), x, z, h_ * .42)); continue
+            h = min(21., h_ * .97)
         k = rr.choice([3, 3, 7, 6, 2]) if h < 5.6 else 5 if w < 3.2 and rr.random() < (.13 if wd_ else .06) else rr.choice([0, 0, 1, 1, 2, 2, 3, 6]) if h < 9.5 or wd_ else rr.choice([0, 0, 0, 1, 1, 6, 2]); s.trees.append((k, x, z, h))
     # standard trees on greens and verges
     green = NAT['green'].intersection(s.big); gp = prep(green)
@@ -213,7 +217,7 @@ def nature(s):
 def surface(s):
     """the ground itself: one triangulation of the tile, sorted into road, pavement, garden, grass"""
     W = s.w; B = s.box; B2 = B.buffer(.06, join_style=2); cl = lambda g: g.intersection(B2); C = [('road', cl(s.roadb), GCOL['road']), ('pave', cl(s.pavb), GCOL['pave']), ('pave', cl(PATHP), GCOL['pave'])]; it = sorted([(o, i, m, q, c) for i, (m, q, c, o) in enumerate(s.surf)], key=lambda z: z[:2]); C += [(m, cl(q), c) for o, i, m, q, c in it]
-    C += [('pitch', cl(PITCH), GCOL['pitch']), ('mud', cl(TRAILP), (.13, .11, .085))]; bed = unary_union([LineString(q).buffer(b * .75 + .55, cap_style=2) for q, w, b, n in hgt.BURNS if LineString(q).intersects(B)] or [Polygon()]); C += [('mud', cl(bed), (.075, .062, .048)), ('mud', cl(WOOD), GCOL['mud']), ('grass', B2, GCOL['grass'])]; C = [(m, g, c) for m, g, c in C if not g.is_empty]
+    C = [('skip', cl(g), (0, 0, 0)) for g, _, _ in s.water] + C + ([('chips', cl(RAILP), (.155, .135, .115))] if not RAILP.is_empty and RAILP.intersects(B2) else []); C += [('pitch', cl(PITCH), GCOL['pitch']), ('mud', cl(TRAILP), (.13, .11, .085))]; bed = unary_union([LineString(q).buffer(b * .75 + .55, cap_style=2) for q, w, b, n in hgt.BURNS if LineString(q).intersects(B)] or [Polygon()]); C += [('mud', cl(bed), (.075, .062, .048)), ('mud', cl(WOOD), GCOL['mud']), ('grass', B2, GCOL['grass'])]; C = [(m, g, c) for m, g, c in C if not g.is_empty]
     ex = [cl(LineString(q)) for q, w, b, n in hgt.BURNS if LineString(q).intersects(B)] + [cl(LineString(q).buffer(b * .75 + 3.0).boundary) for q, w, b, n in hgt.BURNS if LineString(q).intersects(B)]
     pads = cl(unary_union([b['poly'].buffer(.55, join_style=2) for b in _near(B, 2)] or [Polygon()])).simplify(.1); ex += [pads.boundary] if not pads.is_empty else []
     import shapely; ln = shapely.union_all([g.boundary if g.geom_type.endswith('Polygon') else shapely.union_all([z.boundary for z in g.geoms if z.geom_type.endswith('Polygon')]) if g.geom_type == 'GeometryCollection' else g for m, g, c in C] + [e for e in ex if not e.is_empty], grid_size=.03); ln = segmentize(ln, 2.6); ids = {}; V_, E_ = [], []
@@ -232,7 +236,7 @@ def surface(s):
     s.gtri = []; tri3 = {}
     for i, (m, g, c) in enumerate(C):
         t = tr[cls == i]
-        if not len(t): continue
+        if not len(t) or m == 'skip': continue
         q, inv = np.unique(t, return_inverse=True); I = inv.reshape(-1, 3); y = (yr if m == 'road' else yo)[q]; P3 = np.stack([vx[q, 0], y, vx[q, 1]], 1); f = np.cross(P3[I[:, 1]] - P3[I[:, 0]], P3[I[:, 2]] - P3[I[:, 0]]); fl = f[:, 1] < 0; I = np.where(fl[:, None], I[:, ::-1], I); W.mesh('pave2' if m == 'pave' else m).add(P3, N[q], np.stack([P3[:, 0], -P3[:, 2]], 1), c, .6 if m in ('road', 'pave') else .4, 'g', I); s.gtri.append((P3[I], N[q][I[:, 0]], c, m))
     # skirts so no daylight shows between tiles at different detail
     ed = np.nonzero((np.abs(vx[:, 0] - s.x0 + .06) < .02) | (np.abs(vx[:, 0] - s.x0 - TS - .06) < .02) | (np.abs(vx[:, 1] - s.z0 + .06) < .02) | (np.abs(vx[:, 1] - s.z0 - TS - .06) < .02))[0]
@@ -284,11 +288,11 @@ def old_street(s):
     W.far += [(z[0], np.asarray(z[1]), tuple(z[2])) for z in W.occ if len(z[0]) < 7 and np.linalg.norm(np.cross(z[0][1] - z[0][0], z[0][2] - z[0][0])) > 1.3]; s.old_n = len(W.occ); near = ZONE.buffer(9)
     s.trees += [(k, x, z, h / S) for k, x, y, z, h, v in q['trees'] if s.inside(x, z) and near.contains(Point(x, z)) and not P['BL'].contains(Point(x, z))]; s.bush += [(k, x, z, r_) for k, x, y, z, r_, a in q['bush'] if s.inside(x, z) and near.contains(Point(x, z))]
 def generate(I, J, save=True):
-    t = time.time(); s = Tile(I, J); W = s.w; s.old_n = 0; s.build(); special_ground(s); streets(s); kerbs(s); nature(s); settle(s); surface(s); tufts(s); n0 = 0
+    t = time.time(); localize(I, J); s = Tile(I, J); W = s.w; s.old_n = 0; s.stops, s.sig, s.water = [], [], []; s.build(); special_ground(s); cbnew = s.box.intersects(NEWR); cbnew and cbstuff(s); streets(s); cbnew and (furniture(s), pathlamps(s)); kerbs(s); nature(s); settle(s); surface(s); tufts(s); n0 = 0
     if s.zone: k = len(W.occ); old = W.occ; W.occ = []; old_street(s); so = W.occ; W.occ = old + so; 
     if NIGHT: caps(s, k if s.zone else len(W.occ))
     if save:
-        d = dict(I=I, J=J, m={k: v.__dict__ for k, v in W.m.items()}, patches=W.patches, occ=W.occ, inst=W.inst, bulbs=W.bulbs, pts=W.pts, emit=W.emit, solids=W.solids, decks=W.decks, lamps=W.lamps, far=W.far, trees=[(k, x, s.gy(x, z), z, h * S) for k, x, z, h in s.trees], bush=[(k, x, s.gy(x, z) + (q[0] if q else 0), z, h) for k, x, z, h, *q in s.bush], tuft=s.tuft, gtri=s.gtri, trod=W.trod, tracks=W.tracks); pickle.dump(d, open(TMP + f"g_{I}_{J}_{'n' if NIGHT else 'd'}.pkl", 'wb'), 4)
+        d = dict(I=I, J=J, m={k: v.__dict__ for k, v in W.m.items()}, patches=W.patches, occ=W.occ, inst=W.inst, bulbs=W.bulbs, pts=W.pts, emit=W.emit, solids=W.solids, decks=W.decks, lamps=W.lamps, far=W.far, trees=[(k, x, s.gy(x, z), z, h * S) for k, x, z, h in s.trees], bush=[(k, x, s.gy(x, z) + (q[0] if q else 0), z, h) for k, x, z, h, *q in s.bush], tuft=s.tuft, gtri=s.gtri, trod=W.trod, tracks=W.tracks, stops=[(float(p[0]), float(p[1]), g.get('name', '')) for p, g in s.stops if s.inside(*p)], sig=s.sig); pickle.dump(d, open(TMP + f"g_{I}_{J}_{'n' if NIGHT else 'd'}.pkl", 'wb'), 4)
     print(f'tile {I} {J}: {time.time() - t:.1f}s houses {len(s.houses)} tris {sum(sum(len(i) for i in m.I) for m in W.m.values())} inst {len(W.inst)} trees {len(s.trees)} bush {len(s.bush)} bulbs {len(W.bulbs)} lamps {len(W.lamps)} texels {sum((p.w + 2) * (p.h + 2) for p in W.patches) // 1000}k', flush=True); return s
 exec(open(HERE + '/spground.py').read())
 def vnoise(x, k=0):

@@ -24,6 +24,7 @@ def width(g):
     except ValueError: ln = None
     try: wd = float(g.get('width', '').replace('m', '').strip())
     except ValueError: wd = None
+    if ln is None and (n in ('Great Western Road', 'Langfaulds Roundabout') and one): ln = 2.
     base = {'trunk': 3.9, 'trunk_link': 2.6, 'primary': 4.35, 'primary_link': 2.6, 'secondary': 3.8, 'tertiary': 3.7, 'tertiary_link': 2.6, 'residential': 2.9, 'unclassified': 3.2, 'service': 1.9, 'pedestrian': 2.6, 'construction': 2.6, 'living_street': 2.6}.get(h)
     if base is None: return None
     if h == 'service': base = {'parking_aisle': 2.7, 'driveway': 1.45, 'alley': 1.7, 'drive-through': 1.7}.get(g.get('service'), 2.3 if not one else 1.8)

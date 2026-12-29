@@ -1,11 +1,11 @@
 """town.json: what the game needs to know about the finished town: every front door, the pavements people stroll along, and where walking is allowed."""
 from tile import *
 from shapely.ops import linemerge
-import json as _json
+import json as _json, stage; PLAY = stage.PLAYN; MAPK = 1.55; _pin = prep(PLAY.buffer(14))
 def doors():
     out = []
     for i, b in enumerate(bld.BLD):
-        if not FULL.contains(Point(*b['cen'])) or b['kind'] in ('shed', 'lockup', 'barn', 'pavil', 'flathall', 'longhall') or not PLAY.buffer(14).contains(Point(*b['cen'])): continue
+        if not FULL.contains(Point(*b['cen'])) or b['kind'] in ('shed', 'lockup', 'barn', 'pavil', 'flathall', 'longhall', 'cblock', 'cwork', 'cretail', 'ctower', 'cchurch', 'ctank', 'croof', 'clock') or not _pin.contains(Point(*b['cen'])): continue
         try: h = dwelling(TW(0), b)
         except Exception as e: print('door', i, b['kind'], e); continue
         for p, n, step in h.doors:
@@ -27,7 +27,7 @@ def solids(I, J):
 def clear(x, z, r=.5, road=False):
     p = Point(x, z)
     if not PLp.contains(p.buffer(.5)) or (not road and RBp.contains(p)) or bdist(p) < r + .1: return False
-    I, J = int((x - X0) // TS), int((z - Z0) // TS); return all(solids(I + a, J + b).distance(p) > r for a in (-1, 0, 1) for b in (-1, 0, 1) if (a, b) == (0, 0) or sbox(X0 + (I + a) * TS, Z0 + (J + b) * TS, X0 + (I + a + 1) * TS, Z0 + (J + b + 1) * TS).distance(p) < 2)
+    I, J = int((x - X0) // TS), int((z - Z0) // TS); return all(not solids(I + a, J + b).distance(p) <= r for a in (-1, 0, 1) for b in (-1, 0, 1) if (a, b) == (0, 0) or sbox(X0 + (I + a) * TS, Z0 + (J + b) * TS, X0 + (I + a + 1) * TS, Z0 + (J + b + 1) * TS).distance(p) < 2)
 def snap(x, z, r=.5, road=False, far=26):
     for d in np.arange(0, far, .5):
         for a in np.arange(0, 6.283, 6.283 / max(1, int(d * 5))):
@@ -55,7 +55,7 @@ def walks():
 def mapimg():
     """the map: drawn from the same footprints the town is built from"""
     import cairocffi as C
-    X, Z, W_, H_ = MAPR; k = 2.; sf = C.ImageSurface(C.FORMAT_RGB24, int(W_ * k), int(H_ * k)); c = C.Context(sf); c.scale(k, k); c.translate(-X, -Z); col = lambda h: c.set_source_rgb(*(int(h[i:i + 2], 16) / 255 for i in (1, 3, 5)))
+    X, Z, W_, H_ = MAPR; k = MAPK; sf = C.ImageSurface(C.FORMAT_RGB24, int(W_ * k), int(H_ * k)); c = C.Context(sf); c.scale(k, k); c.translate(-X, -Z); col = lambda h: c.set_source_rgb(*(int(h[i:i + 2], 16) / 255 for i in (1, 3, 5)))
     def poly(g, h):
         for q in (g.geoms if hasattr(g, 'geoms') else [g]):
             if q.geom_type != 'Polygon' or q.is_empty: continue
@@ -75,15 +75,23 @@ def mapimg():
         if r['name'] and r['name'] != 'Great Western Road': names.setdefault(r['name'], []).append(r['line'])
     for n, L in sorted(names.items(), key=lambda q: -sum(l.length for l in q[1])):
         g = linemerge(L) if len(L) > 1 else L[0]; l = max(g.geoms, key=lambda v: v.length) if hasattr(g, 'geoms') else g; l = l.intersection(PLAY.buffer(4)); l = max(l.geoms, key=lambda v: v.length) if hasattr(l, 'geoms') else l
-        big = n in ('Dumbarton Road', 'Glasgow Road', 'Faifley Road', 'Kilbowie Road'); fs = 8.5 if big else 6.2; c.set_font_size(fs); w = c.text_extents(n)[2]
+        big = n in ('Dumbarton Road', 'Glasgow Road', 'Faifley Road', 'Kilbowie Road', 'Duntocher Road'); fs = 8.5 if big else 6.2; c.set_font_size(fs); w = c.text_extents(n)[2]
         if l.is_empty or l.length < 16: continue
         for f in ([.2, .5, .8] if big and l.length > 500 else [.5, .38, .62, .25, .75]):
             d = l.length * f; a, e = l.interpolate(max(0, d - w / 2)), l.interpolate(min(l.length, d + w / 2)); t = math.atan2(e.y - a.y, e.x - a.x); t = t if abs(t) <= math.pi / 2 else t - math.copysign(math.pi, t); m = Point((a.x + e.x) / 2, (a.y + e.y) / 2); bb = LineString([(m.x - math.cos(t) * w / 2, m.y - math.sin(t) * w / 2), (m.x + math.cos(t) * w / 2, m.y + math.sin(t) * w / 2)]).buffer(fs * .5)
             if any(bb.intersects(u) for u in used): continue
             used.append(bb); c.save(); c.translate(m.x, m.y); c.rotate(t); c.move_to(-w / 2, fs * .34); c.text_path(n); c.set_source_rgba(1, 1, 1, .92); c.set_line_width(2.4); c.stroke_preserve(); col('#4b5590'); c.fill(); c.restore()
             if not (big and l.length > 500): break
-    sf.write_to_png('/tmp/map.png'); im = cv2.imread('/tmp/map.png'); cv2.imwrite(OUT + 'map.webp', im, [cv2.IMWRITE_WEBP_QUALITY, 80]); print('map', im.shape, os.path.getsize(OUT + 'map.webp') // 1024, 'KB')
-MAPR = [-680, -775, 2250, 850]
+    sf.write_to_png('/tmp/map.png'); im = cv2.imread('/tmp/map.png'); h_, w_ = im.shape[:2]; tot = 0
+    for f in os.listdir(OUT):
+        if f.startswith('map') and f.endswith('.webp'): os.remove(OUT + f)
+    for j in range(MAPN[1]):
+        for i in range(MAPN[0]): f = OUT + f'map_{i}_{j}.webp'; cv2.imwrite(f, im[h_ * j // MAPN[1]:h_ * (j + 1) // MAPN[1], w_ * i // MAPN[0]:w_ * (i + 1) // MAPN[0]], [cv2.IMWRITE_WEBP_QUALITY, 80]); tot += os.path.getsize(f)
+    print('map', im.shape, tot // 1024, 'KB')
+TP = {1: [('kilr', 'Kilbowie Roundabout', 'Where the boulevard meets the road down to Clydebank.', (508, 446), 3.0), ('glenh', 'Glenhead Road footbridge', 'Over the boulevard and into Parkhall.', (212, 249), .9), ('birch', 'Birch Road', 'Four in a block, tall hedges, all the way down the hill.', (118, 474), 2.4), ('golfv', 'Golf View', 'The west edge of Parkhall, beside the golf course.', (-232, 566), .4), ('dickens', 'Dickens Avenue', 'The poets’ streets: Dickens, Shakespeare, Byron and Shelley.', (-92, 760), -1.2), ('radnor', 'Radnor Park', 'The big green, with Kilbowie Road along the top.', (306, 858), .2), ('morar', 'Morar Avenue', 'Newer houses, with the playing fields behind.', (603, 690), .4), ('eunan', 'St Eunan’s', 'The church and primary school on Gilmour Street.', (706, 868), .3), ('cledd', 'Cleddans Crescent', 'Bungalows up above the boulevard.', (724, 190), 2.6)]}
+_f = lambda x, z, tx, tz: round(math.atan2(tx - x, tz - z), 2)
+TP[2] = [('singer', 'Singer station', 'The bridge on Kilbowie Road, over the platforms.', (570, 1300), _f(570, 1300, 545, 1318)), ('mall', 'Clyde Shopping Centre', 'By the canal, under the big white canopy.', (556, 1672), _f(556, 1672, 575, 1640)), ('townhall', 'Clydebank Town Hall', 'The clock tower on Dumbarton Road.', (432, 1780), _f(432, 1780, 385, 1822)), ('titan', 'The Titan crane', 'Queens Quay, by the old dock.', (430, 2075), _f(430, 2075, 360, 2096)), ('cstn', 'Clydebank station', 'Alexander Street, under the railway.', (520, 1850), _f(520, 1850, 530, 1810)), ('leisure', 'Clydebank Leisure Centre', 'Aurora Avenue, down by the river.', (478, 2275), _f(478, 2275, 509, 2264)), ('bizpark', 'Clydebank Business Park', 'Where the sewing machines were made.', (330, 1330), 3.1), ('retail', 'Clyde Retail Park', 'The big shops off Livingstone Street.', (850, 1640), _f(850, 1640, 900, 1575))]
+MAPR = {1: [-680, -775, 2250, 1745], 2: [-680, -775, 2250, 3130]}.get(stage.NOW, [-2300, -775, 3900, 3800]); MAPN = [3, 3] if stage.NOW < 3 else [5, 4]
 if __name__ == '__main__':
     if 'doors' in sys.argv or not os.path.exists(TMP + 'doors.pkl'): pickle.dump(doors(), open(TMP + 'doors.pkl', 'wb'))
     D_ = pickle.load(open(TMP + 'doors.pkl', 'rb')); 'map' in sys.argv and mapimg(); KN = [k for k, _, _ in ROOMS]; out = []; seen = set()
@@ -95,4 +103,4 @@ if __name__ == '__main__':
         if q in seen: continue
         seen.add(q); out += [round(x * 10), round(z * 10), round((a if a is not None else 0) * 100), q[2]]
     wk = walks(); print(len(out) // 4, 'doors open', len(wk), 'walks', round(sum(w[2] for w in wk)), 'units')
-    J_ = dict(play=[[round(a, 1), round(b, 1)] for a, b in PLAY.exterior.coords[:-1]], rooms=KN, doors=out, pts=PTS, walk=[[n, [v for p in q for v in p]] for n, q, _ in wk], map=MAPR); s = _json.dumps(J_, separators=(',', ':')); open(OUT + 'town.json', 'w').write(s); print('town.json', len(s) // 1024, 'KB', {k: [round(v, 1) for v in q] for k, q in PTS.items() if not isinstance(q[0], list)})
+    J_ = dict(play=[[round(a, 1), round(b, 1)] for a, b in PLAY.exterior.coords[:-1]], rooms=KN, doors=out, pts=PTS, walk=[[n, [v for p in q for v in p]] for n, q, _ in wk], map=MAPR, mapn=MAPN, tp=[dict(id=i, n=n, f=f, real=[*(round(v, 1) for v in snap(*p, road=True)), a]) for k in TP if k <= stage.NOW for i, n, f, p, a in TP[k]], decks=[d for d in deckdata() if LineString([(q[0], q[2]) for q in d['p']]).intersects(PLAY)]); s = _json.dumps(J_, separators=(',', ':')); open(OUT + 'town.json', 'w').write(s); print('town.json', len(s) // 1024, 'KB', {k: [round(v, 1) for v in q] for k, q in PTS.items() if not isinstance(q[0], list)})

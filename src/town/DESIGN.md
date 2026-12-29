@@ -31,3 +31,9 @@
 [ ] rail snow thinner, caps threshold ; day boards/posters not Christmas ; no xmas trees by day ; pipes to ground ; dish vs window
 [ ] hills/skyline + pylons + middle distance
 NOTE view.sh deletes files with the same prefix: use a new prefix per call.
+# CLYDEBANK EXTENSION (29 Dec 2026) - read this first after any break
+- User asked: whole of Clydebank, accurate (streets, widths, heights, styles, bus stops, landmarks), traffic (busy by day, quiet at night, high-quality cars), bug reporting system, more cars at the garage. RELEASE EACH TOWN AS IT'S READY (order promised: Parkhall+Radnor Park, Kilbowie+town centre, Dalmuir+Mountblow, Drumry+Linnvale, Whitecrook, Old Kilpatrick). "Carry on" resumes in place (done, live).
+- Data in /home/claude/game: osm/cb/osm.json (current OSM, [t,id,tags,geom lat/lon]), cb/lidar.npz (Scottish LiDAR phase 5/6: nd height above ground .75-unit grid, gd ground 2-unit grid, hi hills 24-unit grid origin -3600,-3000), cb/lid.py (samplers nd_at, gd_at in metres), cb/recon.pkl (per building eaves/ridge/hip fits, recon.py), cb/roofs.json (roof colour by osm id from aerial), cb/air.webp (aerial 1 px/unit, origin x=-672-21*96, z=-768), cb/tiles.json (new tiles, old tiles, region polygon).
+- y = (metres-57.5)*.7114. Old town keeps its old heights; blend to lidar at the join.
+- gen/cbmap.py feeds base.py (D += cbmap.ways). ROADS have new/br/tun flags. Two-level crossings: ground raster = lower level at bridges (deck geometry + walkable deck polygon above), tunnels = low floor polygon under the ground.
+- Backup of generator before this: /tmp/bak4_gen, caches in town/tmp_old.

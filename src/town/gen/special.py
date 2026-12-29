@@ -326,9 +326,12 @@ exec(open(HERE + '/chapel_b.py').read())
 exec(open(HERE + '/glasgow_b.py').read())
 exec(open(HERE + '/dalgleish_b.py').read())
 exec(open(HERE + '/town_b.py').read())
+exec(open(HERE + '/cbhomes.py').read())
+exec(open(HERE + '/cbland.py').read())
 _dw = dwelling
 def dwelling(w, b):
-    k = b['kind']
+    k = b['kind']; c = landwell(w, b) if b.get('new') else None
+    if c is not None: return c
     if not k.startswith('sp_') or k[3:] not in SPEC: return _dw(w, b)
     c = House(w, b); SPEC[k[3:]](c)
     if k not in ('sp_esso', 'sp_roof'): w.solids.append([[float(x), float(z)] for x, z in list(b['poly'].simplify(.05).exterior.coords)[:-1]])

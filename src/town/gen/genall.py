@@ -1,6 +1,6 @@
 import sys, os, subprocess, time
 from base import *
-TILES = [(i, j) for i in range(NX) for j in range(NZ) if FULL.intersection(sbox(X0 + i * TS, Z0 + j * TS, X0 + i * TS + TS, Z0 + j * TS + TS)).area > 60]
+import stage; TILES = stage.TILES
 def one(a):
     os.environ['MODE'] = a[0]; import tile; ok = []
     for I, J in a[1]:

@@ -146,7 +146,7 @@ def dwelling(w, b):
         a0, a1, t0, t1 = R
         if i and (a1 - a0) * (t1 - t0) < 14 and k != 'point4': lean(c, *R); continue
         for q in c.cuts(*R): fn(c, *q, main and i == 0)
-    w.solids.append([[float(x), float(z)] for x, z in list(b['poly'].simplify(.05).exterior.coords)[:-1]]); return c
+    getattr(c, 'nosolid', 0) or w.solids.append([[float(x), float(z)] for x, z in list(b['poly'].simplify(.05).exterior.coords)[:-1]]); return c
 def lean(c, a0, a1, t0, t1):
     """a small flat-roofed or single-storey outshot"""
     f, y, lo = c.box4(a0, a1, t0, t1, 2.5, 'dash', c.wall or WHT_); F = f[0] if t1 > 0 else f[2]

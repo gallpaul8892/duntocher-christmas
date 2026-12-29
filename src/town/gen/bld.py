@@ -2,7 +2,7 @@
 from base import *
 import random
 NAMED = [r for r in ROADS if r['name'] and r['name'] != 'Great Western Road' and r['side']]; NT = STRtree([r['line'] for r in NAMED])
-ALLR = [r for r in ROADS if r['name'] != 'Great Western Road']; AT_ = STRtree([r['line'] for r in ALLR])
+ALLR = [r for r in ROADS if r['name'] != 'Great Western Road']; AT_ = STRtree([r['line'] for r in ALLR]); NAMED0, ALLR0 = [r for r in NAMED if not r['new']], [r for r in ALLR if not r['new']]; NT0, AT0 = STRtree([r['line'] for r in NAMED0]), STRtree([r['line'] for r in ALLR0])
 SPECIAL = dict(stmary=(13, -106), stmaryhall=(-6, -80), stmaryps=(-53, -85), priest=(-3, -111), stand=(15, -127), hip=(-10, -61), west=(-103.5, 54.5), carleithps=(-508, -28), library=(58.8, -74.5), glenhead=(54, -90), trinity=(220, -18), sports=(205, -47), goldenhill=(526, -90), esso=(427, -121), spring=(403, -121), exchange=(367, -143), hotel=(667, -78), pfc=(782, -378), dublet=(650, -308), edin=(893, -571), nursery=(879, -522), stjps=(1334, -328), stjc=(1338, -463), lifestyle=(1388, -381), coop=(1232, -482), peugeot=(619, 16), vets=(690, -44), ten11=(513, -80.4), ten9=(524.8, -79), tyres=(376.6, -106.5))
 def kind_of(n, L, Wd, a, x, z, tg):
     if a < 27 or Wd < 3.6: return 'shed'
@@ -38,7 +38,9 @@ def kind_of(n, L, Wd, a, x, z, tg):
 OVR = {1375781762: 'sp_dalshop', 1235140938: 'sp_agcorner', 1235140939: 'agflat', 1235140936: 'agrow', 1235140937: 'agrow', 1235140940: 'agrow', 1235140941: 'agrow', 1235140942: 'agrow', 1235140943: 'bung60', 1235140944: 'bung60', 1375781757: 'lowrow', 1375781758: 'lowrow', 1375781759: 'lowrow', 1375781760: 'lowrow', 1375781761: 'lowrow',
     1375781755: 'mrow', 1375781756: 'mrow', 1235141006: 'dterr', 1235141007: 'dterr', 1235141008: 'dterr', 1383834381: 'mrow', 1383834382: 'mrow', 1383834383: 'mrow', 1383834384: 'mrow', 1383834389: 'mrow', 1383834370: 'mrow', 1383834371: 'mrow', 1383834387: 'bung60', 1383834388: 'shed'}
 FACE = {1375781757: (.3, .95), 1375781758: (.3, .95), 1375781759: (.3, .95), 1375781760: (.3, .95), 1235140939: (.04, 1.)}
+CBKIND = {}
 def _build():
+    import cbbld; from shapely.prepared import prep as _prep0; _pf = _prep0(FULL); _in = lambda c: _pf.contains(c)
     out = []; zone = ZONE.buffer(-1); strip = pickle.load(open(TMP + 'strip_d.pkl', 'rb')); sb = unary_union([Polygon(b[0]).buffer(0) for b in strip['boxes'] if b[1] == 9 and len(b[0]) > 2])
     for t, i, tg, g in D:
         if 'building' not in tg or i in gmap.GONE: continue
@@ -46,18 +48,25 @@ def _build():
         if p.is_empty or p.area < 3: continue
         if p.geom_type != 'Polygon': p = max(p.geoms, key=lambda q: q.area)
         c = p.centroid
-        if c.x > 1660 or c.x < -700 or c.y > 200 or c.y < -860: continue
+        nw = not 9000000 <= i < 9500000 and ((t, i) not in OLDID or newside(c.x, c.y))
+        if nw and not _in(c): continue
+        if not nw and (c.x > 1660 or c.x < -700 or c.y > 200 or c.y < -860): continue
         if p.intersection(sb).area > .12 * p.area: continue                # the old street already has it
         m = p.minimum_rotated_rectangle; q = np.array(m.exterior.coords)[:4]; e0, e1 = q[1] - q[0], q[2] - q[1]
         if np.linalg.norm(e0) < np.linalg.norm(e1): u, L, Wd = e1 / np.linalg.norm(e1), np.linalg.norm(e1), np.linalg.norm(e0)
         else: u, L, Wd = e0 / np.linalg.norm(e0), np.linalg.norm(e0), np.linalg.norm(e1)
-        cen = q.mean(0); v = np.array([-u[1], u[0]]); near = NAMED[NT.nearest(c)]; any_ = ALLR[AT_.nearest(c)]
+        cen = q.mean(0); v = np.array([-u[1], u[0]]); near, any_ = (NAMED[NT.nearest(c)], ALLR[AT_.nearest(c)]) if nw else (NAMED0[NT0.nearest(c)], ALLR0[AT0.nearest(c)])
         # the front is the side whose street is closest and can be seen
         best = None
         for d, ext, wide in ((v, Wd / 2, L), (-v, Wd / 2, L), (u, L / 2, Wd), (-u, L / 2, Wd)):
             f = cen + d * ext; r = min((r for r in (near, any_)), key=lambda r: r['line'].distance(Point(f)) + (0 if r['side'] else 6)); np_ = r['line'].interpolate(r['line'].project(Point(f))); k = np.array([np_.x, np_.y]) - f; dist = np.linalg.norm(k); fac = (k @ d) / (dist + 1e-6); cost = dist * (2.2 - fac) + (0 if wide >= .8 * L else 7 if L / Wd < 1.7 else 40)
             if best is None or cost < best[0]: best = (cost, d, ext, wide, r['name'] or near['name'])
-        _, d, ext, wide, _n = best; n = near['name']; a = p.area / S / S; k = kind_of(n, L / S, Wd / S, a, c.x, c.y, tg)
+        _, d, ext, wide, _n = best; n = near['name']; a = p.area / S / S
+        if nw:
+            k, q_, rc_ = cbbld.info(i, tg, p, n, L / S, Wd / S, a); k = tg.get('gk') or CBKIND.get(i, k)
+            if k in ('shed',) and abs(d @ v) > .5 and L > 1.2 * Wd: r_ = min((near, any_), key=lambda r: r['line'].distance(c)); z_ = r_['line'].interpolate(r_['line'].project(c)); d = u if u @ np.array([z_.x - c.x, z_.y - c.y]) > 0 else -u; ext, wide = L / 2, Wd
+            out.append(dict(id=i, poly=p, cen=cen, u=u, L=L, W=Wd, d=d, ext=ext, wide=wide, street=n, kind=k, tag=tg, fill=p.area / m.area, rc=rc_, st=None, cb=q_, new=1)); continue
+        k = kind_of(n, L / S, Wd / S, a, c.x, c.y, tg)
         if p.contains(Point(29, -68)): k = 'sp_hip'
         if p.contains(Point(1, -28)): k = 'villa'
         for s, (x, z) in SPECIAL.items():
@@ -81,7 +90,15 @@ def _build():
         elif i >= 9100000 and k == 'shed' and L / S < 9 and abs(d @ v) > .5 and L > 1.2 * Wd: r = min((near, any_), key=lambda r: r['line'].distance(c)); q_ = r['line'].interpolate(r['line'].project(c)); d = u if u @ np.array([q_.x - c.x, q_.y - c.y]) > 0 else -u; ext, wide = L / 2, Wd      # a garage opens at its end
         out.append(dict(id=i, poly=p, cen=cen, u=u, L=L, W=Wd, d=d, ext=ext, wide=wide, street=n, kind=k, tag=tg, fill=p.area / m.area, rc=gmap.ROOF.get(i), st=gmap.STOREYS.get(i)))
     return out
-BLD = cached('bld', _build)
+def _build_():
+    """what already stands in the first town stays exactly as it was built"""
+    o = _build(); q = {(b['id'], round(b['cen'][0], 1), round(b['cen'][1], 1)): b for b in pickle.load(open(os.path.join(ROOT, 'tmp_old', 'bld.pkl'), 'rb'))}
+    for b in o:
+        k = q.get((b['id'], round(b['cen'][0], 1), round(b['cen'][1], 1)))
+        if k and not b.get('new'): b.update({z: k[z] for z in ('d', 'ext', 'wide', 'street', 'kind', 'u', 'L', 'W', 'cen')})
+    return o
+BLD = cached('bld', _build_)
+import cbtown; TURNED = cbtown.patch(BLD, ROADS)
 if __name__ == '__main__':
     from collections import Counter
     inn = [b for b in BLD if FULL.contains(Point(*b['cen']))]; print(len(BLD), len(inn)); print(Counter(b['kind'] for b in inn).most_common())

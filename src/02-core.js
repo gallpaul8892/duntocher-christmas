@@ -30,7 +30,9 @@ const store = {
   get() { try { return JSON.parse(localStorage.getItem('duntocher-xmas-1')) || {}; } catch (e) { return {}; } },
   set(o) { try { localStorage.setItem('duntocher-xmas-1', JSON.stringify(o)); } catch (e) { } }
 };
-const S = Object.assign({ got: [], seen: [], done: false, music: 1, sfx: 1, q: 'auto', look: 1, coat: 0, run: 0, ride: 0, cash: 0, bag: -1, sold: 0, own: [], paint: {}, told: {}, tip: 0, homes: {}, dry: 0, pos: null, real: 3 }, store.get());
+const S = Object.assign({ got: [], seen: [], done: false, music: 1, sfx: 1, q: 'auto', look: 1, traf: 1, coat: 0, run: 0, ride: 0, cash: 0, bag: -1, sold: 0, own: [], paint: {}, told: {}, tip: 0, homes: {}, dry: 0, pos: null, real: 3 }, store.get());
+// a link from a report opens the game at that very spot: #spot=x,z,facing,looking,tilt,distance,look
+const SPOTAT = (() => { const m = /[#&]spot=([-\d.,]+)/.exec(location.hash || ''); if (!m) return null; const v = m[1].split(',').map(Number); if (v.length < 7 || v.some(q => !Number.isFinite(q))) return null; S.at = { r: 1, x: v[0], z: v[1], y: v[2], c: v[3] }; if (v[6] === 1 || v[6] === 2) S.real = v[6] + 1; return { pitch: v[4], dist: v[5] }; })();
 if (S.v !== 5) { S.v = 5; S.real = 3; }                            // the photo-real snowy night is how the game opens now; Settings can change it
 let saveT = 0;
 const save = () => { clearTimeout(saveT); saveT = setTimeout(() => store.set(S), 250); };

@@ -12,11 +12,19 @@ Every house is open too. Behind the front doors are five interiors: a cosy front
 
 ## Photo-real town
 
-Choose **Photo-real town** in Settings to see the real streets instead of the cartoon ones: all of Duntocher north of the main road, Hardgate down to the Peugeot garage, and the whole of Faifley. Pick **Snowy night**, a Christmas Eve lit by the street lamps, windows and fairy lights, or **Day**. Walk anywhere inside that area, or use fast travel and the map to jump between places. Switching it off puts you back where you were.
+Choose **Photo-real town** in Settings to see the real streets instead of the cartoon ones: all of Duntocher north of the main road, Hardgate down to the Peugeot garage, the whole of Faifley and, across the boulevard, Parkhall and Radnor Park. The rest of Clydebank is being added a district at a time. Pick **Snowy night**, a Christmas Eve lit by the street lamps, windows and fairy lights, or **Day**. Walk anywhere inside that area, or use fast travel and the map to jump between places. Switching it off puts you back where you were.
 
 It loads as you walk. The first streets are about 15 to 20 MB and more follows as you go, so Wi-Fi is best. Nothing is downloaded until you turn it on.
 
-It is a realistic 3D model, not a set of photographs. Streets, building outlines, paths and woods come from OpenStreetMap, and the hills from measured ground heights. House types, shops, pubs and churches were laid out by eye from street photos. The stone, render, slate, tarmac, grass, leaves, snow and skies are scans or photographs of the real materials. The sunlight, moonlight, and the light of every lamp and window were worked out in advance. Gardens, cars, curtains and who has their lights up are made up, some shop signs are simplified, and backs and side walls that the photos don't show are filled in. Buildings south of the main road are scenery.
+It is a realistic 3D model, not a set of photographs. Streets, building outlines, paths and woods come from OpenStreetMap, and the hills, roof heights and trees from the Scottish Government's laser survey (Open Government Licence). House types, shops, pubs and churches were laid out by eye from street photos. The stone, render, slate, tarmac, grass, leaves, snow and skies are scans or photographs of the real materials. The sunlight, moonlight, and the light of every lamp and window were worked out in advance. Gardens, cars, curtains and who has their lights up are made up, some shop signs are simplified, and backs and side walls that the photos don't show are filled in. Buildings south of the main road are scenery.
+
+## Traffic
+
+Cars, vans, taxis and buses drive the photo-real streets: busy in the **Day** look and quiet on the **Snowy night**. They keep left, give way, stop at the lights and at bus stops, and wait for you. Settings has Normal, Light and None.
+
+## Reporting a problem
+
+Tap the flag at the top of the screen (or **Report a problem** in Settings). It keeps a picture of what you're looking at, with the exact spot, the look and the game version. Circle what's wrong, say what kind of problem it is, and save it. Your reports stay on your own device until you copy them or send one to this repository's Issues page, which is public.
 
 ## Controls
 

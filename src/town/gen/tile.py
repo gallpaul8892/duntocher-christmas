@@ -20,7 +20,7 @@ def stripfn():
     ypave = lambda x, z: hgt.h1(x, z) + KH * drop(x, z) + .008 * max(0, min(3, abs(st(x, z)[1]) - 3.1))
     def ytav(x, z): s, t = st(x, z); return ypave(x, z) + (.13 * sm(3.55, 3.6, t) if sx(80.5) < s < sx(97) else 0)
     _strip.update(yroad=yroad, ypave=ypave, ytav=ytav, sm=sm); return _strip
-REDGE = ROADP.boundary; AIR = sbox(-686, -711, 1566, 42)
+REDGE = ROADP.boundary; AIR = prep(unary_union([sbox(-686, -711, 1566, 42), sbox(-3000, 42, 2000, 3100), sbox(-3000, -900, 2000, 3100).difference(FULL0)]))
 class Tile:
     def __init__(s, I, J):
         s.I, s.J = I, J; s.x0, s.z0 = X0 + I * TS, Z0 + J * TS; s.box = sbox(s.x0, s.z0, s.x0 + TS, s.z0 + TS); s.big = s.box.buffer(8); s.w = TW(I * 100 + J + 7); s.r = random.Random(I * 991 + J * 37 + 5); s.trees, s.bush, s.tuft = [], [], []; s.houses = []; s.plots = []; s.surf = []; s.gaps = []; s.clear = []; s.carrec = []; s.zone = s.box.intersects(ZONE); s.redge = REDGE.intersection(s.big); s.roadb = ROADP.intersection(s.big); s.pavb = PAVEP.intersection(s.big); s.rp, s.pp = prep(s.roadb), prep(s.pavb); s.cars = []; s.runs = []
@@ -72,7 +72,7 @@ class Tile:
         for b in bld.BLD:
             c = b['cen']
             if not FULL.contains(Point(*c)): continue
-            own = s.inside(max(c[0], X0 + .5), c[1])                       # the back row of Fynloch Place straddles the edge of the first tile
+            own = s.inside(max(c[0], X0 + .5) if not b.get('new') else c[0], c[1])                       # the back row of Fynloch Place straddles the edge of the first tile
             if own: s.houses.append((b, dwelling(s.w, b)))
         todo = [(b, h) for b, h in s.houses if b['kind'] in HOUSEK + FLAT]
         # gardens that reach in from next door still have to surface this tile's ground
@@ -89,6 +89,9 @@ class Tile:
         front = cov(strip_(pl, s0 - 9, s1 + 9, t1, t1 + 30)); doors = []
         for p, n, step in h.doors:
             q = np.array([p[0], p[1]]) - b['cen']; doors.append((q @ pl['U'], q @ pl['d'], n @ pl['d'], n @ pl['U'], step))
+        if (b.get('tn') or {}).get('shops'):                                        # shops open straight on to the pavement
+            if own: s.surf.append(('pave', cov(strip_(pl, s0 - .5, s1 + .5, t1 - .2, t1 + 6)).difference(HARD), (.30, .27, .235), 3)); s.surf.append(('tar', cov(strip_(pl, s0 - 1, s1 + 1, t0 - 8, t0 + .2)).difference(HARD), (.10, .10, .102), 3))
+            return
         fdoors = [q for q in doors if q[2] > .7 and q[4]]; sdoors = [q for q in doors if abs(q[3]) > .7 and q[4]]; paths = []; hard = []
         # how far out is the pavement here?
         def reach(a, t=None):
@@ -114,8 +117,8 @@ class Tile:
                 for sd, ok in ((-1, left), (1, right)):                          # room for a drive at the side of the house
                     if not ok or dr: continue
                     e = s0 if sd < 0 else s1; tst = strip_(pl, *sorted((e + sd * .15, e + sd * 2.05)), t1 - 1.5, t1 + 1)
-                    if g.contains(tst.buffer(-.1)) and k != 'c30' and reach(e + sd * 1.1) and reach(e + sd * 1.1) < 11: dr = (*sorted((e + sd * .10, e + sd * 2.10)), t1 - 3.4)
-                if not dr and dep and 3.45 < dep < 9 and c - a > 3.6 and r.random() < (.42 if k != 'c30' else .22):
+                    if g.contains(tst.buffer(-.1)) and k != 'c30' and reach(e + sd * 1.1) and reach(e + sd * 1.1) < 11 and (not b.get('new') or hardfrac(tst) > .35 or b['kind'] in ('cnewb', 'cbuff') and r.random() < .6): dr = (*sorted((e + sd * .10, e + sd * 2.10)), t1 - 3.4)
+                if not dr and dep and 3.45 < dep < 9 and c - a > 3.6 and (r.random() < (.42 if k != 'c30' else .22) if not b.get('new') else hardfrac(strip_(pl, a + .2, c - .2, t1 + .3, t1 + dep - .3)) > .5):
                     x = fd[0][0] if fd else a; dr = (c - 2.15, c - .12, t1 + .1) if x < (a + c) / 2 else (a + .12, a + 2.15, t1 + .1)
                 if dr:
                     e = reach((dr[0] + dr[1]) / 2, dr[2] if dr[2] > t1 else t1); far = (dr[2] if dr[2] > t1 else t1) + (e or 3); mt = r.choice(['tar', 'mono', 'mono', 'chips', 'slab']); col = V({'mono': r.choice([(.25, .14, .105), (.21, .20, .19), (.30, .21, .15)]), 'chips': (.33, .30, .26), 'slab': GCOL['slab'], 'tar': GCOL['tar']}[mt], r); q = strip_(pl, dr[0], dr[1], dr[2], far + .05); hard.append((mt, q, col)); drives.append((dr, far)); s.drv.append(P_((dr[0] + dr[1]) / 2, far)); L = far - max(dr[2], t1 - 2.8 if dr[2] < t1 else dr[2])
@@ -144,12 +147,12 @@ class Tile:
                         n = r.randrange(1, 4); e = q[0]
                         for i in range(n): x = e[0] + (1.05 + i * .46) * (1 if e[0] < (a + c) / 2 else -1); p = P_(x, e[1] + (.42 if e[2] > 0 else -.42)); g.contains(Point(p)) and a - .3 < x < c + .3 and s.free(p, .2, [], drives, pl) and s.put_bin(p, pl['U'] * (1 if e[2] > 0 else -1), r)
             back = cov(strip_(pl, s0 - .2, s1 + .2, t0 - r.uniform(1.2, 2.6), t0)); hard.append(('slab', back, V((.20, .194, .182), r)))
-            fs = {'c30': ['hedge', 'hedge', 'rail', 'lowwall', 'hedge'], 'terr60': ['hedge', 'hedge', 'rail', 'pal', 'hedge', 'lowwall'], 'semi70': ['lowwall', 'lowwall', 'none', 'hedge', 'lowwall'], 'brick90': ['none', 'none', 'none', 'hedge', 'lowwall'], 'bung60': ['lowwall', 'hedge', 'lowwall', 'none'], 'villa': ['lowwall', 'stone', 'hedge', 'wallhedge'], 'old': ['stone', 'rail', 'lowwall', 'none'], 'agrow': ['brickrail'] if b['cen'][1] > 34 else ['none'], 'lowrow': ['none'], 'mrow': ['lowwall', 'none', 'hedge', 'none'], 'dterr': ['hedge', 'hedge', 'rail']}[k]
+            fs = {'c30': ['hedge', 'hedge', 'rail', 'lowwall', 'hedge'], 'terr60': ['hedge', 'hedge', 'rail', 'pal', 'hedge', 'lowwall'], 'semi70': ['lowwall', 'lowwall', 'none', 'hedge', 'lowwall'], 'brick90': ['none', 'none', 'none', 'hedge', 'lowwall'], 'bung60': ['lowwall', 'hedge', 'lowwall', 'none'], 'villa': ['lowwall', 'stone', 'hedge', 'wallhedge'], 'old': ['stone', 'rail', 'lowwall', 'none'], 'agrow': ['brickrail'] if b['cen'][1] > 34 else ['none'], 'lowrow': ['none'], 'mrow': ['lowwall', 'none', 'hedge', 'none'], 'dterr': ['hedge', 'hedge', 'rail'], **NEWF}[k]
             s.edge(b, pl, g, r.choice(fs), r.choice(['tim', 'tim', 'tim', 'hedge', 'wirehedge' if k == 'c30' else 'tim']), paths, r, own, drives=drives)
             if len(sp) > 1 and own:                                                # between neighbours in the same block
                 for (a, c), (a2, c2) in zip(sp, sp[1:]):
-                    if r.random() < .75: s.lay(b, LineString([P_(c, t0 - .1), P_(c, t0 - 10.4)]).intersection(g), 'tim' if r.random() < .8 else 'hedge', r, 1.55)
-                    f = LineString([P_(c, t1 + .1), P_(c, t1 + 13)]).intersection(g); r.random() < .7 and s.lay(b, f, r.choice(['hedge', 'pal', 'rail', 'lowwall']) if k != 'brick90' else 'hedge', r, .8)
+                    if r.random() < .75: z = LineString([P_(c, t0 - .1), P_(c, t0 - 10.4)]).intersection(g); (sty, hh_) = ('tim' if r.random() < .8 else 'hedge', 1.55); (sty, hh_) = real_edge(b, z, sty, hh_, False) if b.get('new') else (sty, hh_); s.lay(b, z, sty, r, hh_)
+                    f = LineString([P_(c, t1 + .1), P_(c, t1 + 13)]).intersection(g); r.random() < .7 and (lambda z: s.lay(b, f, z[0], r, z[1]))((lambda y: real_edge(b, f, y, .8, True) if b.get('new') else (y, .8))(r.choice(['hedge', 'pal', 'rail', 'lowwall']) if k != 'brick90' else 'hedge'))
         for mt, q, col in hard:
             q = q.intersection(g.union(PAVEP.intersection(s.big)) if 0 else g).buffer(0)
             if not q.is_empty and q.intersects(s.box): s.surf.append((mt, q, col, 1))
@@ -178,13 +181,13 @@ class Tile:
                 t = (m - b['cen']) @ pl['d']; street = HP.intersects(Point(m + n * .35)); l = LineString([p, q])
                 if street:
                     if not own: continue
-                    f = l.parallel_offset(.14, 'left' if gg.contains(Point(m + np.array([-u[1], u[0]]) * .2)) else 'right') if 1 else l; sty = fst if (t > t0 - 1 or fronts) else ('tim' if bst != 'none' else fst); s.lay(b, f.difference(cut).difference(bp), sty, r, 1.6 if sty == 'tim' else None, ends=True, gate=paths, u=pl['d'])
+                    f = l.parallel_offset(.14, 'left' if gg.contains(Point(m + np.array([-u[1], u[0]]) * .2)) else 'right') if 1 else l; sty = fst if (t > t0 - 1 or fronts) else ('tim' if bst != 'none' else fst); hh_ = 1.6 if sty == 'tim' else None; (sty, hh_) = real_edge(b, l, sty, hh_, True) if b.get('new') else (sty, hh_); s.lay(b, f.difference(cut).difference(bp), sty, r, hh_, ends=True, gate=paths, u=pl['d'])
                 else:
                     o = [z for z in _near(Point(m + n * .5), 14) if z is not b and z['kind'] != 'shed']; o = min(o, key=lambda z: z['poly'].distance(Point(m + n * .5))) if o else None; other = o is not None and o['poly'].distance(Point(m)) < 13 and o['kind'] in HOUSEK
                     if other and NID[id(o)] < me: continue
                     if fronts or not own: continue
-                    if t > t1 - .3: sty = fst if fst != 'none' else r.choice(['none', 'hedge']); s.lay(b, l.difference(cut).difference(bp), sty, r, .8)
-                    else: s.lay(b, l.difference(cut).difference(bp), bst, r, 1.6)
+                    if t > t1 - .3: sty = fst if fst != 'none' else r.choice(['none', 'hedge']); (sty, hh_) = real_edge(b, l, sty, .8, True) if b.get('new') else (sty, .8); s.lay(b, l.difference(cut).difference(bp), sty, r, hh_)
+                    else: (sty, hh_) = real_edge(b, l, bst, 1.6, False) if b.get('new') else (bst, 1.6); s.lay(b, l.difference(cut).difference(bp), sty, r, hh_)
     def tidy(s, l, b):
         """a garden boundary stops at a house wall, and at any boundary it would otherwise cut across"""
         hs = [q['poly'].buffer(.05) for q in _near(l, .5)]; l = l.difference(unary_union(hs)) if hs else l; out = []; s.laid = getattr(s, 'laid', [])
@@ -297,3 +300,5 @@ def kit_size(k):
     if not _ks: import carshape as CS; _ks.update({q: (c['L'], c['W']) for q, c in CS.CARS.items()})
     return _ks[k]
 exec(open(HERE + '/ground.py').read())
+exec(open(HERE + '/cbground.py').read())
+exec(open(HERE + '/cbbridge.py').read())

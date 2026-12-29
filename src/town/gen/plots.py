@@ -1,12 +1,12 @@
 """Gardens: where each one runs, its path and drive, what stands round it, and what is in it."""
 from homes import *
 from shapely import contains_xy, segmentize, set_precision
-G = ground_polys(); ROADP, PAVEP, PATHP, TRAILP = (G[k] for k in ('ROAD', 'PAVE', 'PATH', 'TRAIL')); HARD = unary_union([ROADP, PAVEP, PATHP])
+G = ground_polys(); ROADP, PAVEP, PATHP, TRAILP = (G[k] for k in ('ROAD', 'PAVE', 'PATH', 'TRAIL')); HARD = cached('hard', lambda: unary_union([ROADP, PAVEP, PATHP]))
 from shapely.prepared import prep
 HP, RP = prep(HARD), prep(ROADP); BURNP = unary_union([LineString(q).buffer(b * .75 + 2.4) for q, w, b, n in hgt.BURNS]) if hgt.BURNS else Polygon()
 WOOD = NAT['wood'].buffer(0); PITCH = unary_union([p for p, s in NAT['pitch']] + NAT['play']).buffer(0)
-FLAT = ('flats3', 'bryson', 'turq', 'old4', 'craigpark', 'turn', 'white90', 'agflat')
-HOUSEK = ('c30', 'terr60', 'semi70', 'brick90', 'bung60', 'villa', 'old', 'agrow', 'lowrow', 'mrow', 'dterr')
+FLAT = ('flats3', 'bryson', 'turq', 'old4', 'craigpark', 'turn', 'white90', 'agflat', 'cflat', 'cmod', 'ctene')
+HOUSEK = ('c30', 'terr60', 'semi70', 'brick90', 'bung60', 'villa', 'old', 'agrow', 'lowrow', 'mrow', 'dterr', 'cpark', 'cpost', 'cbrown', 'csteel', 'cnewb', 'cbuff', 'cred', 'cmcg', 'cvilla', 'cstone', 'cbung', 'cjan')
 _near = lambda g, r: [bld.BLD[i] for i in BT.query(g.buffer(r))]
 SCHP = Polygon([(-76.9, -132.5), (-72.0, -119.5), (-84.7, -114.8), (-86.1, -117.6), (-96.9, -117.8), (-88.7, -97.0), (-86.4, -83.0), (-92.0, -82.9), (-98.2, -67.3), (-98.5, -51.4), (-89.0, -43.4), (-84.8, -44.2), (-63.2, -49.3), (-56.3, -28.6), (-20.2, -44.8), (-48.8, -130.9)])
 CHUP = Polygon([(-41, -131), (-6, -124.5), (21, -118), (24, -108), (31, -86), (15, -78), (-3, -70), (-6, -68.5), (-14, -48), (-25, -78)])

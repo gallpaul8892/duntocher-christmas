@@ -56,7 +56,7 @@ class Scene:
                     al = c if not NIGHT else ((.34, .35, .37) if k == 'road' else (.52, .53, .55) if k == 'pave' else (.70, .72, .75)); G.append((t, n, k)); T.append(t); A.append(np.tile(al, (len(t), 1)))
                 s.lamps += [l for l in d['lamps'] if inb(l, 6)]; s.pts += [p for p in d['pts'] if inb(p[0], -16)]; s.emit += [e for e in d['emit'] if inb(e[0][0], -18)]
         T, A = np.concatenate(T), np.concatenate(A).astype(np.float32); n = np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]); l = np.linalg.norm(n, axis=1); ok = l > 1e-9; T, A, n = T[ok], A[ok], n[ok] / l[ok, None]; s.tri, s.n, s.a = T, n.astype(np.float32), A; s.sc = rt.EmbreeScene(); s.m = TriangleMesh(s.sc, T.astype(np.float32)); s.L = np.array(s.lamps) if s.lamps else np.zeros((0, 3)); s.G = G
-        s.gs = rt.EmbreeScene(); s.gt = np.concatenate([g[0] for g in G]); s.gn = np.concatenate([g[1] for g in G]); s.gm = TriangleMesh(s.gs, s.gt.astype(np.float32)); s.rg = np.random.default_rng(I * 31 + J)
+        s.gs = rt.EmbreeScene(); s.gt = np.concatenate([g[0] for g in G]); s.gn = np.concatenate([g[1] for g in G]); s.gm = TriangleMesh(s.gs, s.gt.astype(np.float32)); s.rg = np.random.default_rng(abs(I * 31 + J) + (7000 if I < 0 else 0))
     def hit(s, o, d): r = s.sc.run(o.astype(np.float32), d.astype(np.float32), dists=np.full(len(o), 300, np.float32), output=1); return r['primID'], r['tfar']
     def clear(s, o, d, L=None): return ~(s.sc.run(o.astype(np.float32), d.astype(np.float32), dists=(np.full(len(o), 300, np.float32) if L is None else L.astype(np.float32)), query='OCCLUDED') >= 0)
     # ---- one-off lights: for every light the points it can touch
@@ -187,7 +187,7 @@ def tile(I, J):
     hm, _, hok = ground(257 - 1); 
     for dp, dy in g.get('decks', ()):                                            # steps and terraces people can climb
         import shapely; c_ = np.array(dp).mean(0); w_ = np.hypot(hm[:, 0] - c_[0], hm[:, 2] - c_[1]) < 9; w_[w_] = shapely.contains_xy(Polygon(dp).buffer(.02), hm[w_, 0], hm[w_, 2]); hm[w_, 1] = np.maximum(hm[w_, 1], dy)
-    H['hm'] = [256, put(dz(np.clip(np.round((hm[:, 1] + 20) * 500), 0, 65535).astype(np.uint16).reshape(-1, 1)))[0]]; t2 = time.time()
+    _hb = -20 if hm[:, 1].min() > -19.8 else int(math.floor(hm[:, 1].min())) - 2; H['hb'] = _hb; H['hm'] = [256, put(dz(np.clip(np.round((hm[:, 1] - _hb) * 500), 0, 65535).astype(np.uint16).reshape(-1, 1)))[0]]; t2 = time.time()
     # ---- things lit at their corners
     ME = g['m']; vl = [(k, i) for k in sorted(ME) for i, (p, n_) in enumerate(ME[k]['pt']) if isinstance(p, str) and p == 'v']; VL = {}
     if vl:
@@ -212,7 +212,7 @@ def tile(I, J):
             o += n_
         n8 = np.zeros((len(P_), 4), np.int8); n8[:, :3] = np.round(N * 127); c = np.clip(np.sqrt(np.clip(K, 0, 1)) * 255 + .5, 0, 255).astype(np.uint8); c[:, 3] = np.clip(K[:, 3] * 200, 0, 255); wide = len(P_) > 65535; P4_ = np.zeros((len(P_), 4), np.uint16); P4_[:, :3] = np.clip(np.round((P_ - LO) / SCL * 65535), 0, 65535); H['mesh'][k] = [len(P_), put(dz(P4_))[0], put(dz(n8))[0], put(dz((np.round(T * 2048) / 2048).astype(np.float32)))[0], put(dz(c))[0], put(dz(A))[0], put(dz(I_.astype(np.uint32 if wide else np.uint16).reshape(-1, 1)))[0], len(I_) * 3, int(wide)]
     # ---- placed models
-    it = [list(q) for q in g['inst']]; rr = np.random.default_rng(I * 7 + J)
+    it = [list(q) for q in g['inst']]; rr = np.random.default_rng(abs(I * 7 + J) + (9000 if I < 0 else 0))
     for k, x, y, z, h in g['trees']: a = 0 if not NIGHT else rr.random() * 6.283; v = .5 + .5 * rr.random(); it.append([f't{k}', x, y - .03, z, 0, math.cos(a), math.sin(a), h, h, v, v, v, rr.random(), 1, 1, 1, 0, 0])
     for k, x, y, z, h in g['bush']: a = rr.random() * 6.283; it.append([f'b{k}', x, y - .05, z, 0, math.cos(a), math.sin(a), h, h, .8, .8, .8, rr.random(), 1, 1, 1, 0, 0])
     if it:

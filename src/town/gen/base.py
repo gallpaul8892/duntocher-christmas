@@ -1,6 +1,6 @@
 """Everything known about the town before any modelling: map data, heights, roads, pavements, buildings and what kind each is."""
 import sys, os, math, json, pickle, numpy as np
-HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(HERE); GAME = os.path.dirname(ROOT); TMP = ROOT + '/tmp/'; OUT = ROOT + '/out/'
+HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(HERE); GAME = os.path.dirname(ROOT); TMP = ROOT + '/tmp/'; OUT = os.environ.get('OUTD', ROOT + '/out/')
 sys.path[:0] = [HERE, ROOT]; sys.path.append(GAME + '/real/src')
 from shapely.geometry import LineString, Polygon, Point, MultiPolygon, box as sbox, MultiLineString
 from shapely.ops import unary_union, nearest_points
@@ -77,12 +77,14 @@ def _polys():
     sv = unary_union([r['line'].buffer(r['w'], quad_segs=6) for r in GR if r['side']]).buffer(2.6, quad_segs=6).buffer(-2.6, quad_segs=6)
     walk = unary_union([r['line'].buffer(r['w'] + 1.95 * S, quad_segs=6, cap_style=1) for r in GR if r['side']])
     bl = unary_union([Polygon(W2(max(rings(g), key=len))).buffer(.25 * S) for t, i, tg, g in D if 'building' in tg])
-    paths = []
+    paths = []; WG = [r['line'].buffer(r['w'] + 1.95 * S + 1.0, quad_segs=3) for r in GR if r['side']]; WT = STRtree(WG)
     for t, i, tg, g in D:
         if t == 'w' and tg.get('highway') in ('footway', 'path', 'cycleway', 'steps', 'track'):
             l = LineString(W2(rings(g)[0])); h = tg['highway']
             if (t, i) not in OLDID and (tg.get('bridge', 'no') != 'no' or tg.get('tunnel', 'no') != 'no' or tg.get('footway') == 'crossing' or tg.get('indoor') == 'yes'): continue
-            if h in ('footway', 'cycleway') and l.length and l.intersection(walk.buffer(1.0)).length > .7 * l.length: continue
+            if h in ('footway', 'cycleway') and l.length:
+                k = WT.query(l); near = unary_union([WG[q] for q in k]) if len(k) else None
+                if near is not None and l.intersection(near).length > .7 * l.length: continue
             paths.append((h, l, tg.get('surface', '')))
     P1 = unary_union([l.buffer(.85 * S, cap_style=2, quad_segs=4) for h, l, s in paths if h in ('footway', 'cycleway')]); P2 = unary_union([l.buffer(.75 * S, cap_style=2, quad_segs=4) for h, l, s in paths if h in ('path', 'track')])
     return dict(ROAD=ROAD, WALK=walk, PATH=P1, TRAIL=P2, paths=paths, BL=bl)
@@ -131,3 +133,23 @@ def _nature():
     return dict(burns=burns, wood=unary_union(woods), green=unary_union(green), pitch=pitch, play=play)
 NAT = cached('nature', _nature)
 _AIR = sbox(-686, -711, 1566, 42); NAT['wood'] = unary_union([NAT['wood'].difference(_AIR)] + [Polygon(q[0], q[1:]).buffer(0) for q in json.load(open(HERE + '/gmap_w.json'))])      # where the photographs from the air show trees standing close
+# ------------------------------------------------ Clydebank's water, railway and crossings
+WLV = 1.0                                                                    # the river at half tide, metres above datum
+def _cbwater():
+    """[(polygon, surface level in metres or None for the river)]"""
+    import lid; out = []; seen = []
+    for t, i, g, p in cbmap.RAW:
+        if g.get('natural') != 'water' and not (g.get('waterway') == 'dock'): continue
+        for m, r in ([('outer', p)] if t != 'r' else p):
+            if len(r) < 4 or m == 'inner': continue
+            q = Polygon(W2(r)).buffer(0)
+            if q.is_empty or not FULL.intersects(q) or not newside(q.representative_point().x, q.representative_point().y): continue
+            if g.get('waterway') == 'dock' or g.get('water') == 'river' and q.area > 5000: continue
+            if g.get('water') == 'wastewater': continue
+            e = np.array([q.exterior.interpolate(k, normalized=True).coords[0] for k in np.linspace(0, 1, 60)]); a = q.buffer(-1.0); a = a if not a.is_empty else q; b = a.bounds; X, Z = np.meshgrid(np.linspace(b[0], b[2], 40), np.linspace(b[1], b[3], 40)); from shapely import contains_xy; k = contains_xy(a, X, Z); v = lid.gd_at(X[k], Z[k]) if k.sum() > 3 else lid.gd_at(e[:, 0], e[:, 1]); v = v[np.isfinite(v)]
+            if len(v): out.append((q, float(np.percentile(v, 12)), g.get('water', '')))
+    return out
+CWATER = cached('cbwater', _cbwater)
+def _rail():
+    return [dict(id=i, line=LineString(W2(rings(g)[0])), br=tg.get('bridge', 'no') != 'no', tun=tg.get('tunnel', 'no') != 'no', tag=tg) for t, i, tg, g in D if t == 'w' and tg.get('railway') == 'rail' and len(rings(g)[0]) > 1 and LineString(W2(rings(g)[0])).intersects(FULL.buffer(30))]
+RAIL = _rail(); RAILP = cached('railp', lambda: unary_union([r['line'].buffer(2.0 * S, cap_style=2) for r in RAIL if not r['tun'] and not r['br']]).buffer(.7).buffer(-.7))

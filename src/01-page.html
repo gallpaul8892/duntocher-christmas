@@ -46,7 +46,7 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
     <div id="loading"><div id="loadtxt">Laying the snow…</div><div id="bar" style="margin-top:8px"><i></i></div></div>
     <div id="startrow" hidden><button class="big" id="start">Start walking</button><button class="quiet" id="fresh" hidden>Start again</button></div>
     <p class="hint" id="howto" hidden></p>
-    <p class="credit">Streets based on <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap data, © OpenStreetMap contributors</a>, squeezed a bit for walking. Heights from Copernicus data, via <a href="https://open-meteo.com" target="_blank" rel="noopener">Open-Meteo</a>.</p>
+    <p class="credit">Streets based on <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap data, © OpenStreetMap contributors</a>, squeezed a bit for walking. Heights from Copernicus data and the Scottish Government’s laser survey (Open Government Licence), some via <a href="https://open-meteo.com" target="_blank" rel="noopener">Open-Meteo</a>.</p>
   </div>
 </section>
 
@@ -97,7 +97,7 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .keys #toast{bottom:calc(132px + var(--sb))}
 @media (max-height:480px){#banner{top:calc(52px + var(--st))}#mph{left:calc(16px + var(--sl));top:calc(108px + var(--st));bottom:auto;transform:none;font-size:26px}#mph small{display:inline;margin-left:4px}.stick{width:112px;height:112px;bottom:calc(16px + var(--sb))}#stick{left:calc(18px + var(--sl))}#eyes{right:calc(18px + var(--sr))}#act{bottom:calc(90px + var(--sb))}#toast{bottom:calc(152px + var(--sb))}.keys #act{bottom:calc(30px + var(--sb))}.keys #toast{bottom:calc(98px + var(--sb))}}
 @media (max-width:384px){#tools{gap:6px}#tools .ico{width:42px;height:44px}.chip{gap:7px;padding:9px 10px}}
-@media (max-width:350px){#dist{display:none!important}}
+@media (max-width:430px){.ico{width:44px;height:44px}#tools{gap:4px}#count{gap:6px;padding-left:10px;padding-right:10px}}#num,#dist{white-space:nowrap}@media (max-width:372px){#dist{display:none!important}}
 </style>
 <div id="hud" aria-live="polite">
   <div id="top">
@@ -113,6 +113,7 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
       <button class="ico" id="btrav" aria-label="Fast travel"><svg width="26" height="26" viewBox="0 0 26 26" fill="none" stroke="#fff3dc" stroke-width="2.1" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M13 2v2.500M13 11v2M13 19.500V24M9.500 24h7"/><path d="M4.500 4.500h13l4 3.250-4 3.250h-13z" fill="#ffc862" stroke="#ffc862"/><path d="M21.500 13h-13l-4 3.250 4 3.250h13z"/></svg></button>
       <button class="ico" id="bmap" aria-label="Open map"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff3dc" stroke-width="2" stroke-linejoin="round"><path d="M3 6l6-2.500 6 2.500 6-2.500V18l-6 2.500L9 18l-6 2.500zM9 3.500V18M15 6v14.500"/></svg></button>
       <button class="ico" id="bset" aria-label="Open settings"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff3dc" stroke-width="2.200" stroke-linecap="round"><path d="M4 7h9M19 7h1M4 17h2M12 17h8"/><circle cx="16" cy="7" r="2.600"/><circle cx="9" cy="17" r="2.600"/></svg></button>
+      <button class="ico" id="bbug" aria-label="Report a problem"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff3dc" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V4M5 4.500c4-2.500 7 2.500 14 0v9.500c-7 2.500-10-2.500-14 0"/></svg></button>
     </div>
   </div>
   <div id="banner"><h2></h2><p></p></div>
@@ -202,6 +203,29 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 #pop .bt .alt{background:#efdcc0;color:#2a1530}
 @media (max-height:480px){#pop .in{width:min(620px,100%);padding:16px 20px}#pop .ic{display:none}#pop .bt{grid-auto-flow:column}#pop p{margin-bottom:12px}#pick .opts{grid-template-columns:repeat(6,1fr)}}
 @media (min-width:620px){#pick .opts{grid-template-columns:repeat(6,1fr)}}
+#bug .cols{flex:1;min-height:0;overflow:auto;touch-action:pan-y;display:grid;gap:22px 28px;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));align-content:start;max-width:1080px;width:100%}
+#bug .shot{border-radius:16px;overflow:hidden;background:#0d1326;line-height:0}
+#bug .shot canvas{width:100%;height:auto;display:block;touch-action:manipulation;cursor:crosshair}
+#bug p{margin:8px 2px 0;color:#d5d8ff;font-size:14.5px;line-height:1.4}
+#bug .kinds{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+#bug .kinds button{background:#12113a;border:2px solid #4a489a;border-radius:12px;padding:10px 13px;min-height:44px;font-size:15px}
+#bug .kinds button[aria-pressed=true]{background:var(--gold);border-color:var(--gold);color:#3a1204}
+#bug label{font-weight:700;display:block;margin:0 2px 6px}
+#bug textarea{width:100%;box-sizing:border-box;background:#0d0c2e;color:var(--snow);border:2px solid #4a489a;border-radius:14px;padding:12px 14px;font:500 16px/1.4 Figtree,system-ui,sans-serif;resize:vertical;touch-action:manipulation;user-select:text;-webkit-user-select:text}
+#bug textarea:focus{outline:none;border-color:var(--gold)}
+#bug .go{background:var(--gold);color:#3a1204;border-radius:14px;padding:14px 18px;min-height:50px;width:100%;margin-top:12px;font-weight:800}
+#bug .oh{display:flex;justify-content:space-between;align-items:center;gap:12px}
+#bug h3{margin:0;font-size:22px}
+#bug .alt{background:var(--claret);border-radius:12px;padding:10px 14px;min-height:44px;font-size:15px}
+#bug .list{display:grid;gap:12px;margin-top:14px}
+#bug .rep{background:var(--night2);border-radius:16px;overflow:hidden;display:grid;grid-template-columns:112px 1fr}
+#bug .rep img,#bug .rep .no{width:112px;height:100%;min-height:112px;object-fit:cover;background:#0d1326}
+#bug .rep div.b{padding:11px 13px;min-width:0}
+#bug .rep b{display:block;font-size:16px}
+#bug .rep span{display:block;font-size:13.5px;color:#b9bdf0;margin-top:2px}
+#bug .rep q{quotes:none;display:block;margin-top:6px;font-size:14.5px;line-height:1.35;overflow-wrap:anywhere}
+#bug .rep .bt{display:flex;gap:6px;flex-wrap:wrap;margin-top:9px}
+#bug .rep .bt button{background:#12113a;border-radius:10px;padding:9px 12px;min-height:40px;font-size:14px}
 #set .rows{display:grid;gap:12px;max-width:560px;overflow:auto;touch-action:pan-y}
 #set .row{display:flex;justify-content:space-between;align-items:center;gap:12px;background:var(--night2);border-radius:16px;padding:12px 14px;flex-wrap:wrap}
 #set .row>span{font-weight:700}
@@ -224,6 +248,7 @@ body.real #fade{background:#070b14}
 #trav .list button[aria-disabled=true]{background:#232159;cursor:default}
 .sw{width:44px;height:44px;border-radius:50%!important;padding:0!important;border:4px solid #12113a}
 .sw[aria-pressed=true]{border-color:var(--gold)}
+#set .rp{background:var(--claret);border-radius:12px;padding:11px 16px;min-height:44px}
 #set p{margin:0;color:#d5d8ff}
 #fade{position:fixed;inset:0;background:#dfe6fb;opacity:0;pointer-events:none;transition:opacity .35s;z-index:10}
 #fade.on{opacity:1}
@@ -247,14 +272,35 @@ body.real #fade{background:#070b14}
 </section>
 <section id="pick" hidden role="dialog" aria-label="Choose your vehicle"><div class="in"><header><h2>Your vehicles</h2><button class="close" id="pickx">Close</button></header><div class="opts"></div><p></p></div></section>
 <section id="pop" hidden role="alertdialog" aria-labelledby="poph"><div class="in"><div class="ic"></div><h2 id="poph"></h2><p></p><div class="bt"></div></div></section>
+<section class="sheet" id="bug" hidden role="dialog" aria-label="Report a problem">
+  <header><h2>Report a problem</h2><button class="close" id="bugx">Close</button></header>
+  <div class="cols">
+    <div class="new">
+      <div class="shot"><canvas width="640" height="360" role="img" aria-label="What you were looking at"></canvas></div>
+      <p class="tip">Tap the picture to circle what’s wrong.</p>
+      <div class="kinds" role="group" aria-label="What kind of problem"></div>
+      <label for="bugt">What’s wrong, and what should it be like?</label>
+      <textarea id="bugt" rows="3" maxlength="1200" placeholder="You can leave this empty"></textarea>
+      <button class="go" id="bugs">Save this report</button>
+      <p class="with"></p>
+    </div>
+    <div class="old" hidden>
+      <div class="oh"><h3>Your reports</h3><button class="alt" id="bugc">Copy them all</button></div>
+      <p class="oi">Copy them and paste them to Claude to have them fixed. Sending one to GitHub opens a page there, where anybody can read it.</p>
+      <div class="list"></div>
+    </div>
+  </div>
+</section>
 <section class="sheet" id="set" hidden>
   <header><h2>Settings</h2><button class="close" id="setx">Close</button></header>
   <div class="rows">
     <div class="row"><span>Music</span><div class="seg" id="smus"><button data-v="1">On</button><button data-v="0">Off</button></div></div>
     <div class="row"><span>Sound effects</span><div class="seg" id="ssfx"><button data-v="1">On</button><button data-v="0">Off</button></div></div>
     <div class="row"><span>Graphics</span><div class="seg" id="sq"><button data-v="auto">Auto</button><button data-v="high">High</button><button data-v="low">Light</button></div></div>
+    <div class="row"><span>Traffic</span><div class="seg" id="straf"><button data-v="1">Normal</button><button data-v="0.5">Light</button><button data-v="0">None</button></div></div>
     <div class="row"><span>Look speed</span><div class="seg" id="slook"><button data-v="0.7">Slow</button><button data-v="1">Normal</button><button data-v="1.5">Fast</button></div></div>
-    <div class="row"><span>Photo-real town</span><div class="seg" id="sreal"><button data-v="2">Snowy night</button><button data-v="1">Day</button><button data-v="0">Off</button></div><p id="realnote">All of Duntocher north of the main road, Hardgate and Faifley, on a snowy Christmas Eve or by day. It loads as you walk: about 20 MB to start, then more as you go, so Wi-Fi is best. Streets and buildings © OpenStreetMap contributors. Hill heights from EU-DEM (Copernicus). Surfaces, leaves, sky and the furniture indoors come from Poly Haven and ambientCG, free for anyone to use.</p></div>
+    <div class="row"><span>Photo-real town</span><div class="seg" id="sreal"><button data-v="2">Snowy night</button><button data-v="1">Day</button><button data-v="0">Off</button></div><p id="realnote">All of Duntocher north of the main road, Hardgate, Faifley, Parkhall and Radnor Park, on a snowy Christmas Eve or by day. It loads as you walk: about 20 MB to start, then more as you go, so Wi-Fi is best. Streets and buildings © OpenStreetMap contributors. Hill heights from EU-DEM (Copernicus). Surfaces, leaves, sky and the furniture indoors come from Poly Haven and ambientCG, free for anyone to use.</p></div>
+    <div class="row"><span>Something wrong?</span><button class="rp" id="setbug">Report a problem</button></div>
     <div class="row"><span>Your coat</span><div class="seg" id="scoat"></div></div>
     <p id="keyhelp"></p>
   </div>

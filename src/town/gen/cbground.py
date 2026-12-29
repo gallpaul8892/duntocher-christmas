@@ -1,0 +1,316 @@
+# ================================================= Clydebank: what the survey and the photographs show is on the ground, and the things that stand along its streets
+import cbveg as VG, plots as _PL, shapely as _sh
+_FULLG = dict(HARD=HARD, PATHP=PATHP, TRAILP=TRAILP, WOOD=WOOD, PITCH=PITCH, BURNP=BURNP, PRIV=PRIV); _FB, _FG = P['BL'], NAT['green']
+def localize(I, J, m=75):
+    """big outlines cut down to what is near this tile; everything downstream then works on the small ones"""
+    b = (X0 + I * TS - m, Z0 + J * TS - m, X0 + (I + 1) * TS + m, Z0 + (J + 1) * TS + m); f = lambda g: (lambda q: q if q.is_valid else q.buffer(0))(_sh.clip_by_rect(g, *b)); G_ = globals()
+    for n, g in _FULLG.items(): v = f(g); G_[n] = v; setattr(_PL, n, v)
+    v = prep(HARD); G_['HP'] = v; _PL.HP = v; P['BL'] = f(_FB); NAT['green'] = f(_FG)
+_hm = {}
+def hardfrac(g):
+    """how much of a patch is paved, seen from the air"""
+    if g.is_empty: return 0.
+    k = VG.HXT.query(g); return sum(VG.HARDX[i].intersection(g).area for i in k) / max(g.area, 1e-6)
+def isnew(b): return bool(b.get('new'))
+NEWF = {'cpark': ['rail', 'lowwall', 'pal', 'none', 'none'], 'cpost': ['rail', 'pal', 'lowwall', 'none'], 'cbrown': ['rail', 'rail', 'lowwall', 'none'], 'csteel': ['rail', 'pal', 'none'], 'cnewb': ['none', 'none', 'none', 'rail'], 'cbuff': ['none', 'none', 'none', 'lowwall'], 'cred': ['none', 'rail', 'brickrail'], 'cmcg': ['lowwall', 'rail', 'lowwall'], 'cvilla': ['lowwall', 'lowwall', 'stone', 'wallhedge'], 'cstone': ['stone', 'lowwall', 'stone'], 'cbung': ['lowwall', 'lowwall', 'none', 'pal'], 'cjan': ['stone', 'lowwall', 'lowwall']}
+NEWB_ = {'cnewb': 'tim', 'cbuff': 'tim', 'cred': 'tim'}
+def real_edge(b, l, sty, h, street):
+    """a boundary as the survey has it: a hedge where something leafy stands there, or else the fence this street goes in for"""
+    c = [np.array(q) for q in l.coords] if l.geom_type == 'LineString' and len(l.coords) > 1 else None
+    if c is None: return sty, h
+    a = np.concatenate([VG.along(p, q, .45) for p, q in zip(c, c[1:])]); hi = a > .62
+    if hi.mean() > .5: return 'hedge', float(np.clip(np.median(a[hi]) * .95, .75, 2.1))
+    if sty in ('hedge', 'wirehedge', 'wallhedge'): sty = 'lowwall' if street and sty == 'wallhedge' else 'rail' if street else 'tim'
+    if not street and sty == 'tim' and hi.mean() < .02 and random.Random(b['id'] + int(c[0][0])).random() < .22: sty = 'none'
+    return sty, h
+# ---- what stands along the streets
+_nd = [r for r in cbmap.RAW if r[0] == 'n']; _xy = lambda r: (wx(r[3][0][1]), wz(r[3][0][0])); _newp = lambda p: newside(*p)
+STOPS = [(_xy(r), r[2]) for r in _nd if r[2].get('highway') == 'bus_stop' and _newp(_xy(r))]; CROSS = [(_xy(r), r[2].get('crossing', '')) for r in _nd if r[2].get('highway') == 'crossing' and _newp(_xy(r))]
+FURN = [(_xy(r), r[2].get('amenity')) for r in _nd if r[2].get('amenity') in ('post_box', 'waste_basket', 'bench') and _newp(_xy(r))]; SIGS = [_xy(r) for r in _nd if r[2].get('highway') == 'traffic_signals' and _newp(_xy(r))]
+BARS = [(r[2].get('barrier'), LineString(W2(r[3])), r[2]) for r in cbmap.RAW if r[0] == 'w' and r[2].get('barrier') in ('fence', 'hedge', 'wall', 'guard_rail', 'retaining_wall', 'wire_fence') and len(r[3]) > 1]; BARS = [b for b in BARS if _newp(b[1].interpolate(.5, normalized=True).coords[0])]; _BT = STRtree([b[1] for b in BARS])
+PARKS = [Polygon(W2(r[3])).buffer(0) for r in cbmap.RAW if r[0] == 'w' and r[2].get('amenity') == 'parking' and len(r[3]) > 3 and r[2].get('parking') not in ('multi-storey', 'underground')]; PARKS = [q for q in PARKS if q.geom_type == 'Polygon' and q.area > 12 and newside(q.centroid.x, q.centroid.y)]; _PT = STRtree(PARKS)
+PLAYG = [Polygon(W2(r[3])).buffer(0) for r in cbmap.RAW if r[0] == 'w' and r[2].get('leisure') == 'playground' and len(r[3]) > 3]; PITCHES = [(Polygon(W2(r[3])).buffer(0), r[2]) for r in cbmap.RAW if r[0] == 'w' and r[2].get('leisure') == 'pitch' and len(r[3]) > 3]
+_LU = [(Polygon(W2(r[3])).buffer(0), r[2].get('landuse') or r[2].get('amenity')) for r in cbmap.RAW if r[0] == 'w' and len(r[3]) > 3 and (r[2].get('landuse') in ('industrial', 'commercial', 'retail') or r[2].get('amenity') in ('school', 'college'))]; _LUT = STRtree([q for q, _ in _LU])
+def side_of(p, r=26):
+    """nearest street, the way along it and the way to its kerb"""
+    k = [ROADS[i] for i in _RT.query(Point(p).buffer(r)) if ROADS[i]['hw'] != 'service']
+    if not k: return None
+    q = min(k, key=lambda q: q['line'].distance(Point(p)) - q['w']); d = q['line'].project(Point(p)); a, u, n = off(q['line'], d); sg = 1 if (np.array(p) - a) @ n > 0 else -1; return q, d, a, u, n * sg
+def stand(s, name, p, v, r=.25, k=S, A=(1, 1, 1), solid=True):
+    """put a thing down facing v, if there is room"""
+    if not s.inside(*p) or s.CL.hit(Point(p).buffer(r)) is not None or P['BL'].contains(Point(p)): return False
+    s.w.put(name, (p[0], s.gy(*p), p[1]), np.array([v[1], -v[0]]), k, k, A, s.r.random(), n=0.); solid and s.w.solids.append([[float(p[0] + a), float(p[1] + b)] for a, b in ((-r * .6, -r * .6), (r * .6, -r * .6), (r * .6, r * .6), (-r * .6, r * .6))]); return True
+def furniture(s):
+    W = s.w; s.CL = Clash(s)
+    for p, g in STOPS:
+        if not s.big.contains(Point(p)): continue
+        z = side_of(p)
+        if z is None: continue
+        r, d, a, u, n = z; q = a + n * (r['w'] + .42); v = -n
+        if not s.inside(*q): s.stops.append((tuple(q), g)); continue
+        stand(s, 'busflag', q, u if np.cross(np.append(u, 0), np.append(-n, 0))[2] > 0 else -u, .12); s.stops.append((tuple(q), g))
+        if g.get('shelter') != 'no':
+            for o, back in ((2.9, 1.05), (-2.9, 1.05), (4.4, 1.05), (2.9, 1.7)):
+                c = a + n * (r['w'] + back + .05) + u * o * S; U_ = u; bx = Polygon([c + U_ * i * 1.55 + n * j for i, j in ((-1, -.42), (1, -.42), (1, .5), (-1, .5))])
+                if s.CL.hit(bx) is not None or s.rp.intersects(bx) or P['BL'].intersects(bx): continue
+                s.inside(*c) and (W.put('busshel', (c[0], s.gy(*c), c[1]), np.array([v[1], -v[0]]), S, S, n=0.), W.solids.append([list(map(float, c + U_ * i * 1.42 + n * j)) for i, j in ((-1, .40), (1, .40))]), NIGHT and W.pts.append((np.array([c[0], s.gy(*c) + 1.45, c[1]]), (1, .92, .78), 1.1))); break
+        # the box painted on the road
+        if r['hw'] != 'residential' and r['w'] > 2.2:
+            e = a + n * (r['w'] - .95); YB = YEL
+            for i0, i1 in ((-5.6, 5.6),): [paint(s, [e + u * i + n * -.9, e + u * (i + .12) + n * -.9, e + u * (i + .12) + n * .78, e + u * i + n * .78], YB, .4) for i in (i0, i1)]; k = 14; [paint(s, [e + u * (i0 + (i1 - i0) * i / k) - n * .96, e + u * (i0 + (i1 - i0) * (i + .72) / k) - n * .96, e + u * (i0 + (i1 - i0) * (i + .72) / k) - n * .86, e + u * (i0 + (i1 - i0) * i / k) - n * .86], YB, .4) for i in range(k)]
+    for p, kd in CROSS:
+        if not s.big.contains(Point(p)): continue
+        z = side_of(p, 8)
+        if z is None: continue
+        r, d, a, u, n = z; w = r['w']
+        if kd == 'zebra':
+            m = max(4, int(w * 2 / .42)); [paint(s, [a + n * (-w + 2 * w * i / m) + u * j for j in (-.95, .95)] + [a + n * (-w + 2 * w * (i + 1) / m) + u * j for j in (.95, -.95)], WHT, .3) for i in range(0, m, 2)]; [stand(s, 'beacon', a + n * sg * (w + .28) + u * .95 * sg, -n * sg, .1) for sg in (1, -1)]
+            if NIGHT: [W.pts.append((np.array([q[0], s.gy(*q) + 1.7, q[1]]), (1, .55, .12), .35)) for q in (a + n * (w + .28) + u * .95, a - n * (w + .28) - u * .95) if s.inside(*q)]
+        elif kd == 'traffic_signals':
+            for o in (-1.0, 1.0):
+                m = max(6, int(w * 2 / .36)); [paint(s, [a + n * (-w + 2 * w * (i + .3) / m) + u * (o + j) for j in (-.05, .05)] + [a + n * (-w + 2 * w * (i + .62) / m) + u * (o + j) for j in (.05, -.05)], WHT, .3) for i in range(m)]
+            for sg in (1, -1): q = a + n * sg * (w + .30) + u * 1.25 * (1 if np.cross(np.append(u, 0), np.append(n * sg, 0))[2] < 0 else -1); f = (a - q) @ u; stand(s, 'signal', q, -u * np.sign(f) if abs(f) > .1 else u, .13) and s.sig.append((float(q[0]), float(s.gy(*q)), float(q[1]), float((-u * np.sign(f))[0]), float((-u * np.sign(f))[1])))
+    for p, kd in FURN:
+        if not s.inside(*p): continue
+        z = side_of(p)
+        if z is None: continue
+        r, d, a, u, n = z; t = max((np.array(p) - a) @ n, r['w'] + (.5 if kd != 'bench' else 1.1)); q = a + n * t; stand(s, {'post_box': 'postbox', 'waste_basket': 'litter', 'bench': 'bench'}[kd], q, -n, .22)
+def cbays(s):
+    """car parks: bays marked out along both sides of every aisle that fits, some of them taken"""
+    W = s.w
+    for i in _PT.query(s.big):
+        g = PARKS[i]; s.surf.append(('tar', g.difference(P['BL']), V(GCOL['tar'], random.Random(int(i))), 4)); rr = random.Random(int(g.area * 10) + int(i)); m = np.array(g.minimum_rotated_rectangle.exterior.coords)[:4]; e0, e1 = m[1] - m[0], m[2] - m[1]; u, v, L, D_ = (e0, e1, np.linalg.norm(e0), np.linalg.norm(e1)) if np.linalg.norm(e0) >= np.linalg.norm(e1) else (e1, e0, np.linalg.norm(e1), np.linalg.norm(e0)); u, v = u / L, v / D_; c = m.mean(0); bl, bw, ai = 4.7 * S, 2.45 * S, 5.6 * S; rows = []
+        if D_ < bl * 1.45: rows = [(0., 1, min(bl, D_ - .1))] if D_ > 2.4 else []
+        else:
+            t = -D_ / 2 + .12
+            while t + bl <= D_ / 2:
+                rows.append((t + bl / 2, 1 if len(rows) % 2 == 0 else -1, bl)); t += bl + (ai if len(rows) % 2 else .02)
+        inn = prep(g.buffer(.15)); lane = unary_union([ROADS[k]['line'].buffer(ROADS[k]['w'] * .8) for k in _RT.query(g)] or [Polygon()]); kerbd = g.length > 0
+        for t, sd, bl_ in rows:
+            n = int((L - .3) / bw); full = []
+            for k in range(n):
+                a = -L / 2 + (L - n * bw) / 2 + k * bw; q = Polygon([c + u * x + v * y for x, y in ((a, t - bl_ / 2), (a + bw, t - bl_ / 2), (a + bw, t + bl_ / 2), (a, t + bl_ / 2))])
+                if inn.contains(q.buffer(-.1)) and not lane.intersects(q.buffer(-.35)): full.append((a, q))
+            for a, q in full:
+                for x in (a, a + bw): paint(s, [c + u * (x + o) + v * (t + y) for o, y in ((-.035, -bl_ / 2), (.035, -bl_ / 2), (.035, bl_ / 2), (-.035, bl_ / 2))], WHT, .45)
+                if rr.random() < (.42 if not NIGHT else .30) * 1.0 if 0 else rr.random() < .36 and abs(s.gy(*(c + u * (a + bw / 2) + v * (t - 1.2))) - s.gy(*(c + u * (a + bw / 2) + v * (t + 1.2)))) < .3 and abs(s.gy(*(c + u * a + v * t)) - s.gy(*(c + u * (a + bw) + v * t))) < .22: s.car(c + u * (a + bw / 2) + v * t, v * (sd if rr.random() < .7 else -sd), random.Random(int(a * 9) + int(i)))
+def hardground(s):
+    """yards and courts seen from the air, wherever nobody's garden is"""
+    k = VG.HXT.query(s.big); 
+    if not len(k): return
+    lawns = unary_union([p['poly'].buffer(.05) for b, p, q in s.plots if p['poly'] is not None]) if s.plots else Polygon(); g = unary_union([VG.HARDX[i] for i in k]).intersection(s.box.buffer(12)).difference(unary_union([lawns, HARD.buffer(.02), P['BL'].buffer(.02), PITCH, FULL0.buffer(1)])); g = g.buffer(-.95).buffer(.95); more = g.buffer(.5).intersection(s.box.buffer(12)).difference(unary_union([lawns, HARD, P['BL'].buffer(.02), PITCH, FULL0.buffer(1)])).simplify(.12)      # closes the sliver along a kerb or a wall
+    for q in parts(more, 'Polygon'):
+        if q.area > 9: s.surf.append(('tar', q, V(GCOL['tar'], random.Random(int(q.area * 7)), .12), 6))
+def barriers(s):
+    """walls, fences, hedges and railings on the map that no garden has already put up"""
+    pl = unary_union([p['poly'].buffer(.6) for b, p, q in s.plots if p['poly'] is not None]) if s.plots else Polygon(); r = random.Random(s.I * 77 + s.J); b0 = dict(id=5)
+    for i in _BT.query(s.big):
+        kd, l, tg = BARS[i]; l = l.intersection(s.big).difference(unary_union([pl, s.roadb.buffer(.12), P['BL'].buffer(.15)])); ft = tg.get('fence_type', '')
+        for g in parts(l):
+            if g.length < 1.2: continue
+            c = [np.array(q) for q in g.simplify(.1).coords]
+            if kd == 'hedge': s.hedge(c, float(np.clip(np.median(np.concatenate([VG.along(p, q) for p, q in zip(c, c[1:])])), .8, 2.2)), r)
+            elif kd in ('wall', 'retaining_wall'): s.wall(c, 1.1, .3, 'rubble2', V((.20, .165, .12), r), (.22, .19, .15))
+            elif kd == 'guard_rail': s.panels('armco', c, S / S, 3.2)
+            else: s.panels('palis' if ft not in ('wood', 'railing') else 'tim' if ft == 'wood' else 'rail', c, 1.9 if ft != 'railing' else 1.1, 2.75 if ft not in ('wood', 'railing') else 2., V((.05, .12, .07) if r.random() < .4 else (.33, .335, .34), r) if ft != 'wood' else (.16, .11, .07))
+    # schools and yards the map gives no fence for
+    for i in _LUT.query(s.big):
+        g, kd = _LU[i]
+        if kd not in ('school', 'college', 'industrial') or not newside(g.centroid.x, g.centroid.y): continue
+        l = g.boundary.intersection(s.big).difference(unary_union([pl, HARD.buffer(.5), P['BL'].buffer(1.2), unary_union([BARS[k][1].buffer(2.5) for k in _BT.query(s.big)] or [Polygon()]), WOOD]))
+        for q in parts(l):
+            if q.length > 4: s.panels('palis', [np.array(z) for z in q.simplify(.15).coords], 1.9, 2.75, (.045, .11, .065) if kd != 'industrial' else (.33, .335, .34))
+def playgrounds(s):
+    r = random.Random(s.I * 31 + s.J)
+    for g in PLAYG:
+        c = g.centroid
+        if not s.inside(c.x, c.y) or not newside(c.x, c.y): continue
+        s.surf.append(('tar', g, (.13, .055, .04), 3)); m = np.array(g.minimum_rotated_rectangle.exterior.coords)[:4]; u = (m[1] - m[0]) / np.linalg.norm(m[1] - m[0]); c = np.array([c.x, c.y])
+        for nm, o in (('swing', (-3.2, 0)), ('slide', (2.6, .6)), ('bench', (0, 3.4))): p = c + u * o[0] + np.array([-u[1], u[0]]) * o[1]; g.buffer(.5).contains(Point(p)) and s.thing(nm, p, u)
+    for g, tg in PITCHES:
+        c = g.centroid
+        if not newside(c.x, c.y) or not s.box.intersects(g): continue
+        m = np.array(g.minimum_rotated_rectangle.exterior.coords)[:4]; e0, e1 = m[1] - m[0], m[2] - m[1]; u, v = (e0, e1) if np.linalg.norm(e0) >= np.linalg.norm(e1) else (e1, e0); L, D_ = np.linalg.norm(u), np.linalg.norm(v); u, v = u / L, v / D_; c = m.mean(0)
+        if tg.get('sport', 'soccer') not in ('soccer', 'football', 'multi') or L < 30: continue
+        a, b = L / 2 - 1.2, D_ / 2 - 1.2; R_ = [(-a, -b), (a, -b), (a, b), (-a, b)]; seg = lambda p, q: [paint(s, (lambda A, B: (lambda n: [A - n, B - n, B + n, A + n])(np.array([-(B - A)[1], (B - A)[0]]) / (np.linalg.norm(B - A) + 1e-9) * .05))(c + u * (p[0] + (q[0] - p[0]) * i / k) + v * (p[1] + (q[1] - p[1]) * i / k), c + u * (p[0] + (q[0] - p[0]) * (i + 1) / k) + v * (p[1] + (q[1] - p[1]) * (i + 1) / k)), WHT, .3, .03) for k in [max(1, int(math.dist(p, q) / 2.5))] for i in range(k)]
+        if not NIGHT: [seg(p, q) for p, q in zip(R_, R_[1:] + R_[:1])]; seg((0, -b), (0, b)); [seg(p, q) for e in (-1, 1) for p, q in (((e * a, -9), (e * (a - 8), -9)), ((e * (a - 8), -9), (e * (a - 8), 9)), ((e * (a - 8), 9), (e * a, 9))) if b > 10]
+        for e in (-1, 1): p = c + u * e * a; s.thing('goal', p, v)
+def cbstuff(s): s.stops, s.sig = [], []; s.water = waters(s); cbays(s); playgrounds(s); hardground(s); barriers(s); bridges(s); water(s); railway(s); platforms(s); canalside(s)
+# ---- canal, docks and river
+_WB = [(q, (lv - 57.5) * S, kd) for q, lv, kd in CWATER]; _WT = STRtree([q for q, _, _ in _WB]); RYL = (WLV - 57.5) * S
+def waters(s):
+    """[(what of it lies in this tile and just round it, level, kind)]"""
+    o = [(_WB[i][0].intersection(s.big), _WB[i][1], _WB[i][2]) for i in _WT.query(s.big, predicate='intersects')]
+    if RIVER.intersects(s.big): o.append((RIVER.intersection(s.big), RYL, 'river'))
+    return [w for w in o if not w[0].is_empty and newside(*w[0].centroid.coords[0])]
+def flat_tri(g, area=30):
+    """an outline cut into triangles"""
+    out = []
+    for q in parts(g, 'Polygon'):
+        q = q.simplify(.05)
+        if q.area < .3 or q.geom_type != 'Polygon': continue
+        V_, E_, hl = [], [], []
+        for r_ in [q.exterior, *q.interiors]: k = len(V_); c = list(r_.coords)[:-1]; V_ += c; E_ += [(k + i, k + (i + 1) % len(c)) for i in range(len(c))]
+        for r_ in q.interiors: hl.append(Polygon(r_).representative_point().coords[0])
+        D_ = dict(vertices=np.array(V_, float), segments=np.array(E_)); hl and D_.update(holes=np.array(hl)); T = triangle.triangulate(D_, f'pqa{area}'); out.append((T['vertices'], T['triangles']))
+    return out
+def water(s):
+    W = s.w; r = random.Random(s.I * 5 + s.J)
+    for g, y, kd in s.water:
+        big = kd == 'river'
+        for v, t in flat_tri(g.intersection(s.box.buffer(.03, join_style=2)), 60 if big else 14):
+            P3 = np.stack([v[:, 0], np.full(len(v), y), v[:, 1]], 1); f = np.cross(P3[t[:, 1]] - P3[t[:, 0]], P3[t[:, 2]] - P3[t[:, 0]])[:, 1] < 0; t = np.where(f[:, None], t[:, ::-1], t); W.mesh('river' if big else 'canal').add(P3, Y, np.stack([v[:, 0], -v[:, 1]], 1) * (.35 if big else .6), (.022, .030, .034) if big else (.030, .030, .022), 0, 'g', t)
+            B3 = P3 - [0, 1.0 if big else .75, 0]; W.mesh('mud').add(B3, Y, np.stack([v[:, 0], -v[:, 1]], 1), (.045, .040, .032), .6, 'g', t)
+        # the bank or quay: a wall from the land's edge down into the water, coped where it's a quay
+        for l in parts(g.boundary.difference(s.big.boundary.buffer(.3)).intersection(s.box.buffer(.02))):
+            c = np.array(segmentize(l, 3.).coords)[:, :2]; hi = np.array([s.yoff(*p) for p in c]); quay = big and np.median(hi) > y + 1.1 * S; mat, col = ('plain', V((.24, .235, .22), r, .1)) if quay else ('rubble2', V((.135, .115, .085), r, .15))
+            for a, b, ya, yb in zip(c, c[1:], hi, hi[1:]):
+                if np.linalg.norm(b - a) < .04: continue
+                m = (a + b) / 2; u = (b - a) / np.linalg.norm(b - a); n = np.array([-u[1], u[0]]); wet = g.contains(Point(m + n * .12)); n = n if wet else -n; ya, yb = max(ya, y + .05), max(yb, y + .05); lo_ = y - .8; q = [(a[0], lo_, a[1]), (b[0], lo_, b[1]), (b[0], yb, b[1]), (a[0], ya, a[1])]; nv = np.cross(np.subtract(q[1], q[0]), np.subtract(q[2], q[0])); q = q if nv[0] * n[0] + nv[2] * n[1] > 0 else q[::-1]; W.poly(mat, q, col, None, .8, dens=3)
+                if quay:
+                    e = [a + n * .04, b + n * .04, b - n * .55, a - n * .55]; z = [(p[0], h + .035, p[1]) for p, h in zip(e, (ya, yb, yb, ya))]; z = z if np.cross(np.subtract(z[1], z[0]), np.subtract(z[2], z[0]))[1] > 0 else z[::-1]; W.poly('plain', z, (.33, .32, .30), None, .5, dens=4); z = [(e[0][0], ya - .16, e[0][1]), (e[1][0], yb - .16, e[1][1]), (e[1][0], yb + .035, e[1][1]), (e[0][0], ya + .035, e[0][1])]; nv = np.cross(np.subtract(z[1], z[0]), np.subtract(z[2], z[0])); z = z if nv[0] * n[0] + nv[2] * n[1] > 0 else z[::-1]; W.poly('plain', z, (.33, .32, .30), None, .5, dens=4)
+            ln = LineString(c)
+            if quay:
+                k = len(c) // 2; e = (c[-1] - c[0]) / (np.linalg.norm(c[-1] - c[0]) + 1e-9) if len(c) < 3 else (c[k] - c[k - 1]) / (np.linalg.norm(c[k] - c[k - 1]) + 1e-9); m = (c[k] + c[k - 1]) / 2; sd = 'left' if not g.contains(Point(m + np.array([-e[1], e[0]]) * .2)) else 'right'
+                for q in parts(ln.parallel_offset(.75, sd) if ln.length > 3 else LineString()): q.length > 2 and s.panels('guard', [np.array(p) for p in q.coords], 1.1, 2.)
+            else: W.solids.append([list(map(float, p)) for p in ln.simplify(.2).coords])
+# ---- the railway: ballast, sleepers, rails, wires, and a fence each side
+PLATS = [(Polygon(W2(r[3])).buffer(0) if len(r[3]) > 3 and r[3][0] == r[3][-1] else LineString(W2(r[3])).buffer(1.6, cap_style=2), r[2]) for r in cbmap.RAW if r[0] == 'w' and (r[2].get('railway') == 'platform' or r[2].get('public_transport') == 'platform' and r[2].get('train') == 'yes') and len(r[3]) > 1]; PLATS = [q for q in PLATS if q[0].area > 20]; _PLT = STRtree([q for q, _ in PLATS]) if PLATS else None
+_RLT = STRtree([r['line'] for r in RAIL])
+def railh(l, d, br=None): p = l.interpolate(d); return (deckline(br, d) if br is not None else hgt.h1(p.x, p.y) + .10)
+def railway(s):
+    W = s.w; near = [RAIL[i] for i in _RLT.query(s.big, predicate='intersects') if not RAIL[i]['tun']]
+    if not near: return
+    BD = {b['id']: b for b in SP.BRIDGES}; r = random.Random(s.I * 9 + s.J); ST2 = (.23, .16, .115); g_ = .7175 * S
+    for t in near:
+        l = t['line']; b = BD.get(t['id']) if t['br'] else None
+        if t['br'] and b is None: continue
+        dd, yy = zip(*deck_of(b)) if b else (None, None); H_ = (lambda d: float(np.interp(d, dd, yy)) + .02) if b else (lambda d: float(hgt.h1(*l.interpolate(d).coords[0][:2])) + .05)
+        n = max(1, int(l.length / 1.6)); D_ = np.linspace(0, l.length, n + 1); sec = []
+        for d in D_: p, u, nn = off(l, d); sec.append((p, u, nn, H_(d)))
+        for (p0, u0, n0, y0), (p1, u1, n1, y1) in zip(sec, sec[1:]):
+            if not s.inside(*((p0 + p1) / 2)): continue
+            for sg in (1, -1):                                                  # two rails: running face, top and back
+                o0, o1 = p0 + n0 * g_ * sg, p1 + n1 * g_ * sg; h = .165 * S + .06; w = .036 * S
+                for (a, c, za, zc), nm in (((-w, w, h, h), 'steel'), ((w, w, 0, h), 'rust'), ((-w, -w, h, 0), 'rust')):
+                    q = [(o0[0] + n0[0] * a, y0 + za, o0[1] + n0[1] * a), (o1[0] + n1[0] * a, y1 + za, o1[1] + n1[1] * a), (o1[0] + n1[0] * c, y1 + zc, o1[1] + n1[1] * c), (o0[0] + n0[0] * c, y0 + zc, o0[1] + n0[1] * c)]; nv = np.cross(np.subtract(q[1], q[0]), np.subtract(q[2], q[0])); want = np.array([0, 1, 0]) if nm == 'steel' else np.array([n0[0], 0, n0[1]]) * (1 if a > 0 else -1); q = q if nv @ want > 0 else q[::-1]; W.poly('trim', q, (.42, .43, .45) if nm == 'steel' else (.15, .085, .05), None, .2, dens=2, occ=False)
+        for d in np.arange(.4, l.length, .92):                                   # concrete sleepers, a little wider apart than life
+            p, u, nn = off(l, d)
+            if not s.inside(*p): continue
+            y = H_(d) + .055; e = [p + nn * a * 1.25 * S + u * c * .13 * S for a, c in ((-1, -1), (1, -1), (1, 1), (-1, 1))]; q = [(k[0], y, k[1]) for k in e]; q = q if np.cross(np.subtract(q[1], q[0]), np.subtract(q[2], q[0]))[1] > 0 else q[::-1]; W.poly('plain', q, V((.30, .29, .265), r, .12), None, .5, dens=2, occ=False)
+        # overhead line: a mast every 45 m on the outside, and the wire
+        if t['tag'].get('electrified', 'contact_line') in ('contact_line', 'yes') and not t['br']:
+            y_ = lambda d, h: H_(d) + h * S; tw = [o for o in near if o is not t and o['line'].distance(l.interpolate(.5, normalized=True)) < 5.5]
+            for d in np.arange(9., l.length - 2, 32.):
+                p, u, nn = off(l, d); sd = 1
+                if tw: k = min(tw, key=lambda o: o['line'].distance(Point(p))); z = k['line'].interpolate(k['line'].project(Point(p))); sd = -1 if (np.array([z.x, z.y]) - p) @ nn > 0 else 1
+                a = p + nn * sd * 2.35
+                if s.inside(*a) and not HP.contains(Point(a)) and not P['BL'].contains(Point(a)):
+                    g0 = s.yoff(*a) - .2; top = y_(d, 6.6); W.cyl('trim', (a[0], g0, a[1]), (a[0], top, a[1]), .10 * S, .085 * S, (.33, .34, .35), 6, dens=2); e = p + nn * sd * -.12; W.cyl('trim', (a[0], y_(d, 5.9), a[1]), (e[0], y_(d, 6.15), e[1]), .035 * S, .03 * S, (.33, .34, .35), 5, dens=2); W.cyl('trim', (a[0], y_(d, 5.0), a[1]), (e[0], y_(d, 4.78), e[1]), .03 * S, .025 * S, (.33, .34, .35), 5, dens=2); W.solids.append([[float(a[0] + i), float(a[1] + j)] for i, j in ((-.1, -.1), (.1, -.1), (.1, .1), (-.1, .1))])
+            for h, w in ((4.75, .012), (6.1, .014)):
+                for d in np.arange(0, l.length, 8.):
+                    e = min(l.length, d + 8.); p0, _, _ = off(l, d); p1, _, _ = off(l, e); sag = (lambda q: -.55 * math.sin(((q - 9.) % 32.) / 32. * math.pi)) if h > 5 else (lambda q: 0.)
+                    if s.inside(*((p0 + p1) / 2)): W.cyl('trim', (p0[0], y_(d, h + sag(d)), p0[1]), (p1[0], y_(e, h + sag(e)), p1[1]), w, w, (.10, .09, .085), 3, dens=1, occ=False)
+    # fence, where nothing crosses
+    bd = RAILP.intersection(s.big.buffer(6)).buffer(1.7).boundary.intersection(s.big).difference(unary_union([HARD.buffer(.6), unary_union([PLATS[i][0].buffer(3.) for i in _PLT.query(s.big)] or [Polygon()]) if _PLT else Polygon(), P['BL'].buffer(.6), unary_union([b['l'].buffer(b['half'] + 1.2) for b in (SP.BRIDGES[i] for i in BRT.query(s.big))] or [Polygon()])] + [g.buffer(.5) for g, _, _ in s.water])) if not RAILP.is_empty else Polygon()
+    for q in parts(bd):
+        if q.length > 2.5: s.panels('palis', [np.array(z) for z in q.simplify(.3).coords], 1.8, 2.75, (.33, .335, .34))
+def platforms(s):
+    if not _PLT: return
+    W = s.w
+    for i in _PLT.query(s.big):
+        g, tg = PLATS[i]
+        for q in parts(g.buffer(0), 'Polygon'):
+            c0 = q.centroid; k = min(RAIL, key=lambda r: r['line'].distance(c0)); y = float(np.median([hgt.h1(*k['line'].interpolate(k['line'].project(Point(p))).coords[0][:2]) for p in list(q.exterior.coords)[::3]])) + .95 * S; f = q.intersection(s.box)
+            for v, t in flat_tri(f, 12): P3 = np.stack([v[:, 0], np.full(len(v), y), v[:, 1]], 1); fl = np.cross(P3[t[:, 1]] - P3[t[:, 0]], P3[t[:, 2]] - P3[t[:, 0]])[:, 1] < 0; t = np.where(fl[:, None], t[:, ::-1], t); W.mesh('pave2').add(P3, Y, np.stack([v[:, 0], -v[:, 1]], 1), (.17, .165, .155), .5, 'g', t)
+            c = list(q.exterior.coords); ccw = q.exterior.is_ccw
+            for a, b in zip(c, c[1:]):
+                a, b = np.array(a), np.array(b); L = np.linalg.norm(b - a)
+                if L < .1: continue
+                u = (b - a) / L; n = np.array([u[1], -u[0]]) * (1 if ccw else -1); m_ = max(1, int(L / 6)); tr = k['line'].distance(Point((a + b) / 2)) < 2.4 and L > 6
+                for j in range(m_):
+                    p, e = a + (b - a) * j / m_, a + (b - a) * (j + 1) / m_
+                    if not s.inside(*((p + e) / 2)): continue
+                    z = [(p[0], y - 1.4 * S, p[1]), (e[0], y - 1.4 * S, e[1]), (e[0], y, e[1]), (p[0], y, p[1])]; nv = np.cross(np.subtract(z[1], z[0]), np.subtract(z[2], z[0])); z = z if nv[0] * n[0] + nv[2] * n[1] > 0 else z[::-1]; W.poly('brick', z, (.23, .15, .11), None, .7, dens=4)
+                    if tr:
+                        for o, w, col in ((.06, .30, (.44, .43, .40)), (.95, .10, (.55, .36, .075))): z = [(x[0], y + .012, x[1]) for x in (p - n * o * S, e - n * o * S, e - n * (o + w) * S, p - n * (o + w) * S)]; z = z if np.cross(np.subtract(z[1], z[0]), np.subtract(z[2], z[0]))[1] > 0 else z[::-1]; W.poly('paint', z, col, None, .3, dens=2)
+            W.decks.append(([list(map(float, p)) for p in q.simplify(.2).exterior.coords[:-1]], float(y)))
+            stationfit(s, q, k['line'], y)
+STN_ = {'Singer': (500, 1290), 'Clydebank': (565, 1843), 'Dalmuir': (-440, 935), 'Drumry': (1384, 1520), 'Yoker': (1310, 2445), 'Kilpatrick': (-1595, -20)}
+def stationfit(s, q, line, y):
+    """lamps, name boards, a shelter and benches along a platform"""
+    W = s.w; c0 = q.centroid; nm = min(STN_, key=lambda n: math.dist(STN_[n], (c0.x, c0.y)))
+    if math.dist(STN_[nm], (c0.x, c0.y)) > 160 or q.area < 90: return
+    # the platform's own middle line, followed by walking its track
+    a, e = sorted((line.project(Point(p)) for p in q.exterior.coords))[::len(q.exterior.coords) - 1]; n = max(2, int((e - a) / 9.5)); 
+    for i in range(n):
+        d = a + (e - a) * (i + .5) / n; p, u, nn = off(line, d); sd = 1 if q.distance(Point(p + nn * 2.2)) < q.distance(Point(p - nn * 2.2)) else -1; v = nn * sd; w = next((o for o in np.arange(6.5, 1.2, -.15) if q.contains(Point(p + v * o))), None)
+        if w is None or w < 1.9: continue
+        b = p + v * (w - .32); f = -v; U_ = np.array([f[1], -f[0]])
+        if not s.inside(*b): continue
+        if i % 2 == 0: h, arm = KL['lamp6']; W.put('lamp6', (b[0], y, b[1]), U_, S, S, n=0.); W.lamps.append(np.array([b[0] + f[0] * (arm + .28) * S, y + (h + .16) * S - .10, b[1] + f[1] * (arm + .28) * S])); W.solids.append([[float(b[0] + i_), float(b[1] + j_)] for i_, j_ in ((-.09, -.09), (.09, -.09), (.09, .09), (-.09, .09))])
+        elif i % 4 == 1:
+            F = Frame(W, b - U_ * 1.05 * S, b + U_ * 1.05 * S, y, .01, 'trim', (.70, .72, .74)); [W.cyl('trim', F.P(x, 0, 0), F.P(x, 2.55, 0), .05 * S, .05 * S, (.20, .21, .30), 6, dens=5) for x in (.08, 2.02)]
+            for z_ in (F, Frame(W, b + U_ * 1.05 * S, b - U_ * 1.05 * S, y, .01, 'trim', (.70, .72, .74))): z_.box('trim', 0, 2.1, 1.75, 2.38, 0, .04, (.70, .72, .74), .2, 'flrtu', dens=6); 'stn:' + nm in SG2 and signfit2(None, z_, 'stn:' + nm, .06, 1.86, 1.98, .40, .045, .25)
+        elif i == n // 2 or i == n // 2 + 1: g_ = p + v * (w - .75); W.put('busshel', (g_[0], y, g_[1]), U_, S, S, n=0.); NIGHT and W.pts.append((np.array([g_[0], y + 1.45, g_[1]]), (1, .92, .78), 1.0)); W.solids.append([list(map(float, g_ + U_ * i_ * 1.42 + -f * j_)) for i_, j_ in ((-1, .40), (1, .40))])
+        else: W.put('bench', (b[0] + f[0] * .3, y, b[1] + f[1] * .3), U_, S, S, n=0.)
+
+# ---- the canal at the shopping centre: the swept canopy over its bridge, the bandstand, and the chip boat
+def _up(q): return q if np.cross(np.subtract(q[1], q[0]), np.subtract(q[2], q[0]))[1] > 0 else q[::-1]
+def canalside(s):
+    W = s.w; r = random.Random(7)
+    b = next((b for b in SP.BRIDGES if b['id'] == 118929627), None)
+    if b is not None and s.inside(*b['l'].interpolate(.5, normalized=True).coords[0]):
+        l = b['l']; c = np.array(l.interpolate(.5, normalized=True).coords[0]); u = np.subtract(l.coords[-1], l.coords[0]); u /= np.linalg.norm(u); n = np.array([-u[1], u[0]]); y = (b['h'][1] - 57.5) * S; P_ = lambda a, h, o: (c[0] + (u[0] * a + n[0] * o) * S, y + h * S, c[1] + (u[1] * a + n[1] * o) * S); DK, WH = (.06, .065, .075), (.70, .71, .72); C_ = lambda a, e, r0, r1, col=DK, k=8: W.cyl('trim', P_(*a), P_(*e), r0 * S, r1 * S, col, k, dirt=.3, dens=4)
+        top = (0, 10.6, 0)
+        for sa in (-1, 1):
+            for so in (-1, 1): C_((sa * 5.6, 0, so * 2.9), (sa * .35, 6.4, so * .25), .26, .22); 
+            N = 9; wing = [(sa * (1.0 + 16.5 * i / N), 4.7 + 1.55 * (i / N) ** 1.5, 2.6 - .9 * i / N) for i in range(N + 1)]
+            for (a0, h0, w0), (a1, h1, w1) in zip(wing, wing[1:]):
+                q = [P_(a0, h0, -w0), P_(a1, h1, -w1), P_(a1, h1, w1), P_(a0, h0, w0)]; W.poly('trim', _up(q), WH, None, .3, dens=4); W.poly('trim', _up(q)[::-1], (.62, .63, .64), None, .2, dens=4)
+                for so in (-1, 1): C_((a0, h0 - .06, so * w0), (a1, h1 - .06, so * w1), .13, .13, DK, 6)
+                C_((a0, h0 - .12, -w0), (a0, h0 - .12, w0), .07, .07, DK, 5)
+            for i in (4, 9): a, h, w = wing[i]; [C_(top, (a, h, so * w), .028, .028, (.30, .31, .32), 4) for so in (-1, 1)]
+        for so in (-1, 1): C_((0, 6.3, so * .25), top, .20, .10)
+        NIGHT and [W.pts.append((np.array(P_(a, 4.3, 0)), (.80, .92, 1.), 1.3)) for a in (-11, -4, 4, 11)]
+    q = np.array([622., 1676.])
+    if s.inside(*q) and not P['BL'].buffer(3).contains(Point(q)) and s.big.intersection(P['ROAD']).distance(Point(q)) > 3.4:
+        y = s.yoff(*q); e = lambda k, R_, h: (q[0] + R_ * S * math.cos(k * math.pi / 4 + .39), y + h * S, q[1] + R_ * S * math.sin(k * math.pi / 4 + .39)); G = (.03, .035, .04)
+        for k in range(8):
+            W.poly('plain', [e(k, 3.4, 0), e(k, 3.4, .5), e(k + 1, 3.4, .5), e(k + 1, 3.4, 0)], (.34, .33, .31), None, .6, dens=5); W.cyl('trim', e(k, 3.05, .5), e(k, 3.05, 3.4), .09 * S, .08 * S, G, 8, dens=5); W.cyl('trim', e(k, 3.05, 1.45), e(k + 1, 3.05, 1.45), .04 * S, .04 * S, G, 5, dens=4) if k != 1 else None; W.cyl('trim', e(k, 3.05, 3.3), e(k + 1, 3.05, 3.3), .10 * S, .10 * S, G, 6, dens=4)
+            W.poly('slate', _up([e(k, 3.8, 3.35), e(k + 1, 3.8, 3.35), e(k + .5, .35, 5.6)]), (.075, .08, .088), None, .3, dens=4); W.poly('trim', _up([e(k, 3.8, 3.33), e(k + 1, 3.8, 3.33), (q[0], y + 3.33 * S, q[1])])[::-1], (.40, .40, .39), None, .2, dens=4)
+        W.poly('pave2', _up([e(k, 3.4, .5) for k in range(8)]), (.24, .23, .22), None, .5, dens=4); W.cyl('trim', (q[0], y + 5.5 * S, q[1]), (q[0], y + 7.0 * S, q[1]), .16 * S, .03 * S, G, 8, dens=4); W.solids.append([[float(e(k, 3.4, 0)[0]), float(e(k, 3.4, 0)[2])] for k in range(8)]); NIGHT and W.pts.append((np.array([q[0], y + 3.0 * S, q[1]]), (1, .80, .52), 1.7))
+    # the chip boat: a broad steel barge in the basin
+    bp = np.array([707., 1692.]); g = next((g for g, yy, kd in s.water if kd != 'river' and g.distance(Point(bp)) < 9), None)
+    if g is not None and s.inside(*bp):
+        yy = next(yy for g_, yy, kd in s.water if g_ is g); L_ = g.boundary; k = g.buffer(-2.9); k = max(parts(k, 'Polygon'), key=lambda z: -z.distance(Point(bp)), default=None)
+        if k is not None:
+            z = nearest(k, bp); e0 = L_.project(Point(z)); a, e = L_.interpolate(max(0, e0 - 5)), L_.interpolate(e0 + 5); u = np.array([e.x - a.x, e.y - a.y]); u /= np.linalg.norm(u); z = np.array(z); H_, BL, WH = 17., (.025, .06, .15), (.66, .665, .66); w = 2.5; n = np.array([-u[1], u[0]]); P_ = lambda a, h, o: (z[0] + (u[0] * a + n[0] * o) * S, yy + h * S, z[1] + (u[1] * a + n[1] * o) * S)
+            hull = [(-H_ / 2, -w * .82), (H_ / 2 - 2.6, -w), (H_ / 2 - .6, -w * .55), (H_ / 2, 0), (H_ / 2 - .6, w * .55), (H_ / 2 - 2.6, w), (-H_ / 2, w * .82)]; m_ = len(hull)
+            for i in range(m_):
+                (a0, o0), (a1, o1) = hull[i], hull[(i + 1) % m_]; q = [P_(a0, -.5, o0 * .9), P_(a1, -.5, o1 * .9), P_(a1, .95, o1), P_(a0, .95, o0)]; nv = np.cross(np.subtract(q[1], q[0]), np.subtract(q[2], q[0])); md = np.array([(a0 + a1) / 2, (o0 + o1) / 2]); ov = u * md[0] + n * md[1]; q = q if nv[0] * ov[0] + nv[2] * ov[1] > 0 else q[::-1]; W.poly('trim', q, BL, None, .5, dens=6); W.cyl('trim', P_(a0, .97, o0), P_(a1, .97, o1), .06 * S, .06 * S, (.60, .12, .08), 5, dens=5)
+            W.poly('plain', _up([P_(a, .9, o) for a, o in hull]), (.28, .24, .19), None, .5, dens=5); a0, a1, w2 = -H_ / 2 + 1.2, H_ / 2 - 3.6, w - .55; cor = [np.array(P_(a, 0, o))[[0, 2]] for a, o in ((a0, -w2), (a1, -w2), (a1, w2), (a0, w2))]; ar = sum(cor[i][0] * cor[(i + 1) % 4][1] - cor[(i + 1) % 4][0] * cor[i][1] for i in range(4)); cor = cor if ar < 0 else cor[::-1]; ctx = type('C', (), {})(); ctx.w = W; ctx.r = r; ctx.rn = r; ctx.doors = []
+            for i in range(4):
+                F = Frame(W, cor[i], cor[(i + 1) % 4], yy + .9 * S, 2.7, 'trim', WH, .3, 7); F.lo = 0; F.box('trim', 0, F.W, 2.35, 2.62, 0, .05, (.60, .08, .06), .3, 'ftu', dens=6)
+                if F.W > 6: [glaze(ctx, F, x, .85, 1.7, 1.15, 2, 'icafe', .7, (.05, .06, .12), lc=WRM) for x in np.arange(.8, F.W - 2.4, 2.4) if abs(x + .85 - F.W / 2) > 2.6]; F.box('trim', F.W / 2 - 2.5, F.W / 2 + 2.5, .75, 1.75, 0, .05, (.025, .06, .15), .2, 'flrtu', dens=6); signfit2(None, F, 'McMonagles Fish & Chips', F.W / 2 - 2.4, .8, 4.8, .9, .055, .75); lights(ctx, F, .1, F.W - .1, 2.72, .05)
+                F.finish()
+            W.poly('trim', _up([(p[0], yy + 3.6 * S, p[1]) for p in cor]), (.50, .51, .52), None, .4, dens=5); W.cyl('trim', P_(a1 - 1, 3.55, 0), P_(a1 - 1, 5.6, 0), .24 * S, .22 * S, (.60, .08, .06), 10, dens=6); NIGHT and W.pts.append((np.array(P_(0, 3.2, w + 1.2)), (1, .78, .48), 1.5))
+def nearest(g, p):
+    from shapely.ops import nearest_points as _np2
+    a = _np2(g, Point(p))[0]; return a.x, a.y
+
+# ---- lit paths and the pedestrian streets in the centre
+LITP = [(LineString(W2(p)), g.get('highway')) for t, i, g, p in cbmap.RAW if t == 'w' and len(p) > 1 and g.get('highway') in ('footway', 'path', 'cycleway', 'pedestrian', 'service', 'steps') and (g.get('lit') == 'yes' or g['highway'] == 'pedestrian') and g.get('tunnel') != 'yes' and g.get('bridge') != 'yes' and g.get('footway') not in ('crossing',)]
+_LPT = STRtree([l for l, _ in LITP])
+def pathlamps(s):
+    W = s.w; r = random.Random(s.I * 31 + s.J * 7); CL = s.CL; put = [np.array([l[0], l[2]]) for l in W.lamps]
+    for k in sorted(int(i) for i in _LPT.query(s.big, predicate='intersects')):
+        l, hw = LITP[k]; w = {'pedestrian': 2.4, 'service': 1.7}.get(hw, 1.05); step = 19. if hw == 'pedestrian' else 24.; d = 5. + (k * 7 % 11) * .7; sd = 1 if k % 2 else -1
+        while d < l.length - 1.5:
+            p, u, n = off(l, d); done = 0
+            for e in (sd, -sd):
+                q = p + n * e * (w + .35)
+                if not s.inside(*q): continue
+                if not newside(*q) or P['BL'].distance(Point(q)) < .5 or s.rp.contains(Point(q)) or any(np.hypot(*(z - q)) < 11 for z in put) or CL.hit(Point(q).buffer(.14)) is not None or any(g.distance(Point(q)) < .8 for g, _, _ in s.water) or RAILP.distance(Point(q)) < 1.5: continue
+                v = -n * e; U_ = np.array([v[1], -v[0]]); y = s.yoff(*q); h, arm = KL['lamp6']; W.put('lamp6', (q[0], y, q[1]), U_, S, S, n=0.); W.lamps.append(np.array([q[0] + v[0] * (arm + .28) * S, y + (h + .16) * S - .10, q[1] + v[1] * (arm + .28) * S])); W.solids.append([[float(q[0] + a), float(q[1] + b)] for a, b in ((-.08, -.08), (.08, -.08), (.08, .08), (-.08, .08))]); put.append(q); done = 1; break
+            sd = -sd; d += step if done else 4.

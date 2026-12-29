@@ -39,3 +39,22 @@
 - Faifley Rd: wide, grass verge between road and pavement w. maples, tall steel lamp columns, green cabinets, bus stops, red/green surfacing patches, 20/30 roundels, zebra w. belisha.
 - Pylons on the skyline NE + substation; Kilpatrick Hills smooth green/brown with plantation strips.
 - Cochno Burn: ~3 m wide, dark peat water, riffles over stones, red-brown dead knotweed/bramble, bare multi-stem alders, grass bank.
+
+## Clydebank town centre (looked at Dec 2026)
+- Clyde Shopping Centre, Kilbowie Road side: buff brick base with piers and dark service doors, dark brown brick upper wall, flat roofs with long green-glass skylights; the service yard lies BELOW the road, grey bar railing along the pavement; white box with a teal barrel-vault glass entrance at z~1435; black bin, tall grey lamp posts.
+- Alexander Street: 3-storey pink/blond sandstone tenements, shops with red/white fascias; railway bridge at Clydebank station: black deck, red girder with yellow-black edge, stone abutments, overhead wires.
+- Dumbarton/Glasgow Road: long blond 3-storey tenements, curved corner bays, dark slate, no shops on the south side; block paving at crossings.
+- Town Hall: grey-blond stone, 2 storeys, slate roof with stacks, central door with carved surround and statue group on top, round-headed end bays with segmental pediments, square clock tower (4 white-on-black dials) with stone cupola at the west end, twin black lanterns at the door.
+- Health & Care Centre, Queens Quay: pale buff brick, 3 floors, black windows of irregular size, top floor glazed band with black frame, grass mounds, rusty steel edging.
+- Kilbowie Road by Singer: black bar railings with a row of tall limes behind the brick flats (east), grey roughcast gable of the Atlantis Bar with sign, white tower blocks up the hill.
+- Leisure Centre (Aurora Ave): angular glossy near-black brick, tapering corner towers, upper half of silver/white vertical standing-seam cladding, green-tinted frosted glass band at ground, no windows elsewhere; strip of grass, plain kerb.
+- College opposite: long 3 storeys, buff stone block base, white/silver panels with dark ribbon windows, projecting white frames, blue-green glazed stair towers, curved metal roof; brick-paved car park with tall grey lamps, hedges, grey bins with a yellow band.
+- Kilbowie Road north of Second Avenue: wide road, plain dashes; east side red sandstone villa/tenement behind hedge on a low stone wall with big sycamores; west side steps, church hall, a 13-storey tower with beige panels and white window bands, orange brick flats up the hill.
+- Canal at the shopping centre (z~1650): stone-edged canal with grass strip and black post-and-rail; plaza of grey setts; bridge with a big white swept canopy hung by cables from a dark A-frame mast; both ends of the shopping centre have a teal glass barrel-vault entrance with white portico columns; brick clock tower frame further along (dark open steel).
+- Asda (740,1517): single storey, white fascia canopy on slim posts, glazed front, green name; Matalan-type sheds white with grey roof; car park with grey rail on low buff brick wall, high mast lamps with ring heads; belisha beacon.
+- Chalmers Street: railway on stone embankment wall with ivy, red/yellow-black steel bridge over Hume Street; red-brick church hall; brown brick shopping centre south end; old-style black lantern columns.
+- Queens Quay car parks: brick paving, hedges.
+- Kilbowie Road foot (z 1760-1860), east side: 3-storey blond/pink sandstone tenements, slate roofs, tall 1-over-1 windows in pairs, some with small pediments, all shops below (blue, black, white fronts); west side low white 2-storey shops with a parapet. Red iron railway bridge across at z~1785. Dumbarton Road: blond tenements 3-4 storeys both sides, red sandstone classical block (old library, x 370 z 1745). Pavements at the cross are big buff/pink stone slabs.
+- Glasgow Road (x 560-660): 3-storey buff brick flats with thin dark brick bands, white windows, blue-green Juliet balconies, pitched timber porches; low black railings on a brick wall; wide buff slab pavement. New flats at Queens Quay: 5 storeys, buff brick with white panels and dark windows in a grid.
+- Radnor Street / Kilbowie Road (z 1040): single-storey shop row (Day-Today green, William Hill blue) in front of brown roughcast 2-storey tenement; beyond, grey roughcast flats and cottages, three brown-and-white tower blocks on the hill.
+- Business park: low brown-roofed brick offices behind lawns, conifers and shrubs, wide wet roads with double yellow lines.
