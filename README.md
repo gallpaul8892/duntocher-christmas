@@ -12,7 +12,7 @@ Every house is open too. Behind the front doors are five interiors: a cosy front
 
 ## Photo-real town
 
-The game opens in the photo-real town: Duntocher, Hardgate, Faifley, Parkhall, Radnor Park, Kilbowie, the town centre and Queens Quay, Dalmuir and Mountblow. The rest of Clydebank is being added a district at a time. It is daytime all year, and from 1 December to Boxing Day you can also pick **Snowy night** in Settings, a Christmas Eve lit by the street lamps, windows and fairy lights. **Photo-real town: Off** goes back to the original cartoon village, where it is always Christmas Eve. Walk anywhere inside that area, or use fast travel and the map to jump between places.
+The game opens in the photo-real town: Duntocher, Hardgate, Faifley, Parkhall, Radnor Park, Kilbowie, the town centre and Queens Quay, Dalmuir, Mountblow, Drumry and Linnvale. The rest of Clydebank is being added a district at a time. It is daytime all year, and from 1 December to Boxing Day you can also pick **Snowy night** in Settings, a Christmas Eve lit by the street lamps, windows and fairy lights. **Photo-real town: Off** goes back to the original cartoon village, where it is always Christmas Eve. Walk anywhere inside that area, or use fast travel and the map to jump between places.
 
 It loads as you walk. The first streets are about 15 to 20 MB and more follows as you go, so Wi-Fi is best. 
 
