@@ -18,14 +18,14 @@ def tenement(b):
     """tall, narrow and slated: a stone tenement, whatever the map calls it"""
     q = b['cb']; x, z = b['cen']; return b['kind'] in ('cmod', 'cflat', 'ctene') and q['e'] >= 10.4 and q['rise'] >= 1.75 and 6.6 <= b['W'] <= 13.6 and b['L'] >= 7.5 and (not b.get('rc') or b['rc'][0] - b['rc'][2] < .035) and (x < -70 and z > 780 or x > 1040)
 SHOPS_ = {229203393: 1, 478251215: 1, 229203389: 1}
-ADD = {9100000001: ([(830, 1506), (825.3, 1492.7), (813.6, 1496.6), (818, 1510)], (.96, -.29), 'Kilbowie Road', 'ctene', dict(st=4, flat=False, al=True, e=10.9, rise=2.7, hip=0., med=12., name='', use=None))}      # buildings that stand there but aren't on the map: corners in metres, which way it faces
+ADD = {9100000001: ([(830, 1506), (825.3, 1492.7), (813.6, 1496.6), (818, 1510)], (.96, -.29), 'Kilbowie Road', 'ctene', dict(st=4, flat=False, al=True, e=10.9, rise=2.7, hip=0., med=12., name='', use=None)), 9100000011: ([(718.161, 351.42), (723.362, 359.854), (728.142, 367.163), (775.654, 367.163), (776.216, 361.541), (760.472, 360.697), (760.472, 354.231), (753.444, 353.669), (753.444, 360.135), (737.419, 360.135), (737.419, 350.014), (730.25, 350.014), (730.25, 351.42)], (0., 1.), 'Kilbowie Road', 'cblock', dict(st=1, flat=True, al=True, e=3.2, rise=0., hip=0., med=3.2, name='', use=None))}      # buildings that stand there but aren't on the map: corners in metres, which way it faces
 def extra(BLD):
     import base; from shapely.geometry import Polygon
     for i, (q, d, st, k, cb) in ADD.items():
         if any(b['id'] == i for b in BLD): continue
         p = Polygon([(x * base.S, z * base.S) for x, z in q]); c = np.array(p.centroid.coords[0]); d = np.array(d) / np.linalg.norm(d); u = np.array([-d[1], d[0]]); e = np.array(p.exterior.coords) - c; L, W = np.ptp(e @ u), np.ptp(e @ d); BLD.append(dict(id=i, poly=p, cen=c, u=u, L=L, W=W, d=d, ext=W / 2, wide=L, street=st, kind=k, tag={'building': 'yes'}, fill=.95, rc=None, st=None, cb=cb, new=1)); base.P['BL'] = base.P['BL'].union(p)
-OPEN = (187952710, 208048493, 208048486, 208048464, 208048478, 9100000001, 1158268921, 1357617750, 1385089192, 1222020925, 235511606, 235515077, 235515083, 235515076, 511990754, 235515084, 508162207, 208048463, 208048494, 478251215, 478251218, 235517781, 1312813295, 1312813296, 1312813298)      # doors straight on to the pavement: no garden, no fence
-FSTY = {208048488: ('brickrail', .9)}
+OPEN = (9100000011, 1164570477, 1164570479, 1164570481, 1164570515, 1157749349, 329967736, 1150044486, 1388556071, 187952710, 208048493, 208048486, 208048464, 208048478, 9100000001, 1158268921, 1357617750, 1385089192, 1222020925, 235511606, 235515077, 235515083, 235515076, 511990754, 235515084, 508162207, 208048463, 208048494, 478251215, 478251218, 235517781, 1312813295, 1312813296, 1312813298)      # doors straight on to the pavement: no garden, no fence
+FSTY = {208048488: ('brickrail', .9), 1368177718: ('rail', .95), 1388556070: ('rail', .95)}
 _W, _CR = (.70, .695, .67), (.62, .585, .49)
 LOOKS = {      # how a stretch of houses really looks, from the street pictures
  'av2': dict(mat='dash', pal=[(.335, .305, .25), (.37, .34, .28)], low=('brick', (.185, .062, .044), 2.75), fr=['UP'], rm='tile', rc=[(.15, .11, .085), (.13, .095, .075)], cm='brick', cc=(.20, .068, .046), wt=('win3', 'win3'), wf=2.0, base=(.15, .055, .04), porch=0., can=.05, fence=('none', .9)),

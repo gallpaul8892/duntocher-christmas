@@ -254,7 +254,7 @@ def lightpoles(s):
             W.poly(mt, k[::-1] if np.cross(np.subtract(k[1], k[0]), np.subtract(k[2], k[0]))[1] < 0 else k, CN if h > .2 else (.22, .185, .15), dirt=.4, dens=7); [W.poly(mt, [g[i], g[(i + 1) % 4], k[(i + 1) % 4], k[i]], CN, dirt=.6, dens=6, two=True) for i in range(4)]
         for a_ in (-2.6, 0, 2.6): z = c + u * a_ * S; b0 = y_(a_ * S) + .1; f = lambda h: (float(z[0]), b0 + h * S, float(z[1])); W.cyl('trim', f(0), f(5.0), .125 * S, .115 * S, (.085, .09, .10), 12, dens=7); W.cyl('trim', f(5.0), f(7.7), .112 * S, .10 * S, (.70, .71, .72) if not NIGHT else (.9, .92, 1.), 12, dens=7); W.cyl('trim', f(7.7), f(7.74), .10 * S, .02 * S, (.6, .6, .6), 10, dens=4); NIGHT and W.pts.append((np.array(f(6.5)), (.85, .92, 1.), .9))
         s.w.solids.append([[float(v_) for v_ in c + u * a_ + v * b_] for a_, b_ in ((-hl, -hw), (hl, -hw), (hl, hw), (-hl, hw))])
-def cbstuff(s): s.stops, s.sig = [], []; s.water = waters(s); cbays(s); hallst(s); playgrounds(s); hardground(s); barriers(s); graves(s); yboxes(s); medians(s); lightpoles(s); solidarity(s); bridges(s); water(s); railway(s); platforms(s); canalside(s); erskine(s)
+def cbstuff(s): s.stops, s.sig = [], []; s.water = waters(s); paulpre(s); cbays(s); hallst(s); playgrounds(s); hardground(s); barriers(s); graves(s); yboxes(s); medians(s); lightpoles(s); solidarity(s); bridges(s); water(s); railway(s); platforms(s); canalside(s); erskine(s)
 # ---- canal, docks and river
 _WB = [(q, (lv - 57.5) * S, kd) for q, lv, kd in CWATER]; _WT = STRtree([q for q, _, _ in _WB]); RYL = (WLV - 57.5) * S
 def waters(s):
@@ -411,21 +411,6 @@ def canalside(s):
             for i in (4, 9): a, h, w = wing[i]; [C_(top, (a, h, so * w), .028, .028, (.30, .31, .32), 4) for so in (-1, 1)]
         for so in (-1, 1): C_((0, 6.3, so * .25), top, .20, .10)
         NIGHT and [W.pts.append((np.array(P_(a, 4.3, 0)), (.80, .92, 1.), 1.3)) for a in (-11, -4, 4, 11)]
-    # the chip boat: a broad steel barge in the basin
-    bp = np.array([707., 1692.]); g = next((g for g, yy, kd in s.water if kd != 'river' and g.distance(Point(bp)) < 9), None)
-    if g is not None and s.inside(*bp):
-        yy = next(yy for g_, yy, kd in s.water if g_ is g); L_ = g.boundary; k = g.buffer(-2.9); k = max(parts(k, 'Polygon'), key=lambda z: -z.distance(Point(bp)), default=None)
-        if k is not None:
-            z = nearest(k, bp); e0 = L_.project(Point(z)); a, e = L_.interpolate(max(0, e0 - 5)), L_.interpolate(e0 + 5); u = np.array([e.x - a.x, e.y - a.y]); u /= np.linalg.norm(u); z = np.array(z); H_, BL, WH = 17., (.025, .06, .15), (.66, .665, .66); w = 2.5; n = np.array([-u[1], u[0]]); P_ = lambda a, h, o: (z[0] + (u[0] * a + n[0] * o) * S, yy + h * S, z[1] + (u[1] * a + n[1] * o) * S)
-            hull = [(-H_ / 2, -w * .82), (H_ / 2 - 2.6, -w), (H_ / 2 - .6, -w * .55), (H_ / 2, 0), (H_ / 2 - .6, w * .55), (H_ / 2 - 2.6, w), (-H_ / 2, w * .82)]; m_ = len(hull)
-            for i in range(m_):
-                (a0, o0), (a1, o1) = hull[i], hull[(i + 1) % m_]; q = [P_(a0, -.5, o0 * .9), P_(a1, -.5, o1 * .9), P_(a1, .95, o1), P_(a0, .95, o0)]; nv = np.cross(np.subtract(q[1], q[0]), np.subtract(q[2], q[0])); md = np.array([(a0 + a1) / 2, (o0 + o1) / 2]); ov = u * md[0] + n * md[1]; q = q if nv[0] * ov[0] + nv[2] * ov[1] > 0 else q[::-1]; W.poly('trim', q, BL, None, .5, dens=6); W.cyl('trim', P_(a0, .97, o0), P_(a1, .97, o1), .06 * S, .06 * S, (.60, .12, .08), 5, dens=5)
-            W.poly('plain', _up([P_(a, .9, o) for a, o in hull]), (.28, .24, .19), None, .5, dens=5); a0, a1, w2 = -H_ / 2 + 1.2, H_ / 2 - 3.6, w - .55; cor = [np.array(P_(a, 0, o))[[0, 2]] for a, o in ((a0, -w2), (a1, -w2), (a1, w2), (a0, w2))]; ar = sum(cor[i][0] * cor[(i + 1) % 4][1] - cor[(i + 1) % 4][0] * cor[i][1] for i in range(4)); cor = cor if ar < 0 else cor[::-1]; ctx = type('C', (), {})(); ctx.w = W; ctx.r = r; ctx.rn = r; ctx.doors = []
-            for i in range(4):
-                F = Frame(W, cor[i], cor[(i + 1) % 4], yy + .9 * S, 2.7, 'trim', WH, .3, 7); F.lo = 0; F.box('trim', 0, F.W, 2.35, 2.62, 0, .05, (.60, .08, .06), .3, 'ftu', dens=6)
-                if F.W > 6: [glaze(ctx, F, x, .85, 1.7, 1.15, 2, 'icafe', .7, (.05, .06, .12), lc=WRM) for x in np.arange(.8, F.W - 2.4, 2.4) if abs(x + .85 - F.W / 2) > 2.6]; F.box('trim', F.W / 2 - 2.5, F.W / 2 + 2.5, .75, 1.75, 0, .05, (.025, .06, .15), .2, 'flrtu', dens=6); signfit2(None, F, 'McMonagles Fish & Chips', F.W / 2 - 2.4, .8, 4.8, .9, .055, .75); lights(ctx, F, .1, F.W - .1, 2.72, .05)
-                F.finish()
-            W.poly('trim', _up([(p[0], yy + 3.6 * S, p[1]) for p in cor]), (.50, .51, .52), None, .4, dens=5); W.cyl('trim', P_(a1 - 1, 3.55, 0), P_(a1 - 1, 5.6, 0), .24 * S, .22 * S, (.60, .08, .06), 10, dens=6); NIGHT and W.pts.append((np.array(P_(0, 3.2, w + 1.2)), (1, .78, .48), 1.5))
 def nearest(g, p):
     from shapely.ops import nearest_points as _np2
     a = _np2(g, Point(p))[0]; return a.x, a.y
@@ -466,6 +451,7 @@ def pathlamps(s):
 SLABC = (.335, .285, .225)
 CROSS_ = LineString([(331, 1724), (382, 1764), (474, 1858), (600, 1954), (700, 2042)]).buffer(21, cap_style=2).union(LineString([(476, 1868), (492, 1794)]).buffer(16, cap_style=2))
 PLAZA = [(Polygon([(393.5, 1774.6), (404, 1778), (409.5, 1781.2), (427, 1796.6), (427, 1803), (421.5, 1807), (402, 1791), (393.5, 1784)]).difference(Polygon([(396.6, 1777.4), (403., 1779.8), (406.4, 1783.2), (402.4, 1787.4), (399., 1785.4), (396.4, 1782.2)]).buffer(.35)), (.335, .285, .225)), (Polygon([(566, 1657.5), (606, 1664.5), (600, 1704), (590, 1716), (562, 1700), (540, 1668), (545, 1655)]), (.30, .285, .255)), (Polygon([(571, 1630), (617, 1639), (641, 1641), (638.5, 1658), (607, 1652), (572, 1643)]), (.33, .305, .265))]
+PLAZA += [(Polygon([(538.6, 1776.6), (546.9, 1733.4), (552.0, 1733.7), (547.7, 1758), (543.0, 1782.6), (542.7, 1785.2), (553.2, 1796.6), (562.8, 1807.6), (560.6, 1809.2), (548.4, 1796.4), (537.2, 1784.6), (529.6, 1777.4), (529.2, 1774.7)]).buffer(0), (.165, .160, .152))]
 def _aprons():
     o = []
     for b in bld.BLD:

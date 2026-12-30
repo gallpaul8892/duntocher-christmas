@@ -68,6 +68,8 @@ def _build():
     say('burns', len(burns)); return dict(H=H.astype(np.float32), burns=burns, blds=[b['seg'] for b in bld.BLD])
 R_ = cached('height', _build); H = R_['H']; BURNS = R_['burns']
 for b, s in zip(bld.BLD, R_['blds']): b['seg'] = s
+for b in bld.BLD:                                                               # one added since the survey was levelled stands on the ground in front of it
+    if 'seg' not in b: q = b['cen'] + b['d'] * (b['ext'] + 2.5); b['seg'] = [(-b['L'] / 2, b['L'] / 2, float(H[int(q[1] - HZ), int(q[0] - HX)]))]
 _SW, _ST = SHELF['wall'], SHELF['ter']; from shapely import prepare as _prep; _prep(_ST); _SB = (418, -112, 504, -62)
 def _side(x, z):
     """beside the retaining wall the ground is read on the spot's own side of it, so the step is a clean one"""

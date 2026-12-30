@@ -63,7 +63,7 @@ def streets(s):
         if r['side'] or r['hw'] in ('primary', 'tertiary', 'unclassified') and r['name']:
             step = 21. if r['hw'] in ('residential',) else 19.; d = 7. + rr.random() * 6; d_ = d; sd = rr.choice([1, -1])
             while d < L - 3:
-                p, u, n = off(l, d); sd = -sd; q = p + n * sd * (w + .27); o = s.inside(*q) and not Z.contains(Point(q)) and FULL.contains(Point(q)) and not (r['id'] == 60184445 and -214 < q[0] < -178)
+                p, u, n = off(l, d); sd = -sd; q = p + n * sd * (w + .27); o = s.inside(*q) and not Z.contains(Point(q)) and FULL.contains(Point(q)) and not LAMPX.contains(Point(q)) and not (r['id'] == 60184445 and -214 < q[0] < -178)
                 if o and any(np.hypot(*(np.array(z) - q)) < 1.4 for z in s.drv): d += 2.2; sd = -sd; continue
                 if o and CL.hit(Point(q).buffer(.12)) is not None and d - d_ < 9: d += 1.1; sd = -sd; continue
                 d_ = d
@@ -315,7 +315,7 @@ def old_street(s):
     W.far += [(z[0], np.asarray(z[1]), tuple(z[2])) for z in W.occ if len(z[0]) < 7 and np.linalg.norm(np.cross(z[0][1] - z[0][0], z[0][2] - z[0][0])) > 1.3]; s.old_n = len(W.occ); near = ZONE.buffer(9)
     s.trees += [(k, x, z, h / S) for k, x, y, z, h, v in q['trees'] if s.inside(x, z) and near.contains(Point(x, z)) and not P['BL'].contains(Point(x, z))]; s.bush += [(k, x, z, r_) for k, x, y, z, r_, a in q['bush'] if s.inside(x, z) and near.contains(Point(x, z))]
 def generate(I, J, save=True):
-    t = time.time(); localize(I, J); s = Tile(I, J); W = s.w; s.old_n = 0; s.stops, s.sig, s.water = [], [], []; s.build(); special_ground(s); cbnew = s.box.intersects(NEWR) or ERB.intersects(s.box); cbnew and cbstuff(s); streets(s); cbnew and (furniture(s), pathlamps(s)); kerbs(s); nature(s); settle(s); surface(s); tufts(s); n0 = 0
+    t = time.time(); localize(I, J); s = Tile(I, J); W = s.w; s.old_n = 0; s.stops, s.sig, s.water = [], [], []; s.build(); special_ground(s); cbnew = s.box.intersects(NEWR) or ERB.intersects(s.box); cbnew and cbstuff(s); streets(s); cbnew and (furniture(s), pathlamps(s), paulthings(s)); kerbs(s); nature(s); settle(s); surface(s); tufts(s); n0 = 0
     if s.zone: k = len(W.occ); old = W.occ; W.occ = []; old_street(s); so = W.occ; W.occ = old + so; 
     if NIGHT: caps(s, k if s.zone else len(W.occ))
     if save:

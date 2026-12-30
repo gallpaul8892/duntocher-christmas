@@ -154,7 +154,7 @@ def trees_of(t):
         r = random.Random(int(x * 10) * 7919 + int(z * 10)); o.append((r.choice([0, 0, 1, 1, 2, 3, 6]) if h > 5.6 else r.choice([3, 7, 6, 2]), x, float(hgt.h1(x, z)) + KH, z, min(21, h * .97) * S, *(ESKY * .95), *(ESKY * .5), .7))
     return o
 _TT = STRtree([Point(t[0], t[1]) for t in VG.TREES]); _bt = {}
-for b, sg in zip(bld.BLD, hgt.R_['blds']): b['seg'] = sg; _bt.setdefault((int((b['cen'][0] - X0) // TS), int((b['cen'][1] - Z0) // TS)), []).append(b)
+for b, sg in zip(bld.BLD, [q['seg'] for q in bld.BLD]): b['seg'] = sg; _bt.setdefault((int((b['cen'][0] - X0) // TS), int((b['cen'][1] - Z0) // TS)), []).append(b)
 ALLT = set(TILE0) | set(TILE1) | set(TILES); SECS = sorted({(i // 4, j // 4) for i, j in ALLT} | {(-6, 3), (-6, 4), (-5, 4), (-5, 5)})
 enc = lambda v: np.clip(np.round(np.sqrt(np.clip(v, 0, None) / 1.6) * 255), 0, 255).astype(np.uint8)
 def sector(a, b):

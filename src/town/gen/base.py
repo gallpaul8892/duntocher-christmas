@@ -129,8 +129,19 @@ def _medians():
 MEDIANS = cached('medians', _medians); MEDP = unary_union([m for m, l in MEDIANS] or [Polygon()])
 DECKF = pickle.load(open(TMP + 'deckfoot.pkl', 'rb')) if os.path.exists(TMP + 'deckfoot.pkl') else None      # mkfoot.py
 _GP = {}
+def _verges():
+    """rounding off the corners also filled the strip between two roads that run side by side: those strips are verges, not road"""
+    GR = [r for r in ROADS if not r['br'] and not r['tun']]; core = unary_union([r['line'].buffer(r['w'], quad_segs=6) for r in GR]); o = []
+    for g in P['ROAD'].difference(core.buffer(.02)).geoms:
+        if g.area < 14 or not newside(g.centroid.x, g.centroid.y): continue
+        c = list(g.minimum_rotated_rectangle.exterior.coords); L = max(math.dist(c[0], c[1]), math.dist(c[1], c[2]))
+        if L < 24: continue
+        for q in (lambda z: getattr(z, 'geoms', [z]))(g.buffer(-.62).buffer(.60)):
+            if q.geom_type == 'Polygon' and q.area > 9: o.append(q)
+    return unary_union(o)
+VERGE = cached('verge', _verges)
 def _ground2():
-    g = dict(cached('ground', _merge)); g['ROAD'] = g['ROAD'].difference(MEDP)
+    g = dict(cached('ground', _merge)); g['ROAD'] = g['ROAD'].difference(MEDP).difference(VERGE); g['PAVE'] = g['PAVE'].union(P['WALK'].intersection(VERGE).difference(P['BL'])).buffer(.02).buffer(-.02).difference(g['ROAD'])
     if DECKF: g['ROAD'] = g['ROAD'].union(DECKF['R'].difference(P['BL'])).buffer(.03).buffer(-.03); g['PAVE'] = g['PAVE'].union(DECKF['P'].difference(P['BL'])).difference(g['ROAD']).buffer(-.05).buffer(.05); g['PATH'] = g['PATH'].difference(DECKF['P']); g['TRAIL'] = g['TRAIL'].difference(DECKF['P'])
     return g
 def ground_polys():
