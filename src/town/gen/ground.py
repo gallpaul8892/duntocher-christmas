@@ -27,6 +27,16 @@ def _junctions():
 NEWR = FULL.difference(FULL0); JN = cached('junctions', _junctions); JPTS = np.array([list(r['line'].coords[0 if d == 0 else -1]) for i, r in enumerate(ROADS) for d, *_ in JN[i]])
 from scipy.spatial import cKDTree
 JT = cKDTree(JPTS)
+def _crossings():
+    """where one street meets or runs straight across another, whether or not either of them ends there"""
+    out = []; D = [r for r in ROADS if r['side'] or r['hw'] not in ('footway', 'path', 'cycleway', 'steps')]; T = STRtree([r['line'] for r in D])
+    for i, r in enumerate(D):
+        for k in T.query(r['line'].buffer(.8)):
+            if k <= i: continue
+            g = r['line'].intersection(D[k]['line'].buffer(.8))
+            if not g.is_empty and g.length < 12: c = g.centroid; out.append((c.x, c.y))
+    return np.array(out or [(1e6, 1e6)])
+XT = cKDTree(cached('crossings', _crossings))
 def paint(s, pts, col, wear=.4, y=.012, mat='paint'):
     P_ = np.array([(x, s.gy(x, z) + y, z) for x, z in pts])
     if len(P_) < 3 or not s.inside(P_[:, 0].mean(), P_[:, 2].mean()): return
@@ -37,6 +47,13 @@ def stripe(s, l, d0, d1, t, w, col, dash=None, wear=.4):
         e = min(d1, d + (dash[0] if dash else 1.4)); a, ua, na = off(l, d); b, ub, nb = off(l, e)
         if s.big.contains(Point(a)): paint(s, [a + na * (t - w / 2), b + nb * (t - w / 2), b + nb * (t + w / 2), a + na * (t + w / 2)], col, wear)
         d = e + (dash[1] if dash else 0)
+_DK = None
+def ondeck(q):
+    """is this spot on or under a bridge? A lamp would stand on the ground below and poke up through the deck"""
+    global _DK
+    if _DK is None:
+        import cbspan; from shapely.prepared import prep as _pr; _DK = _pr(unary_union([b['l'].buffer(b['half'] + .35, cap_style=2) for b in cbspan.BRIDGES if b['k'] in ('road', 'foot', 'rail')] or [Polygon()]))
+    return _DK.contains(Point(q))
 def streets(s):
     W = s.w; Z = ZONE.buffer(1.5); CL = Clash(s)
     for i in _RT.query(s.big):
@@ -50,7 +67,7 @@ def streets(s):
                 if o and any(np.hypot(*(np.array(z) - q)) < 1.4 for z in s.drv): d += 2.2; sd = -sd; continue
                 if o and CL.hit(Point(q).buffer(.12)) is not None and d - d_ < 9: d += 1.1; sd = -sd; continue
                 d_ = d
-                if o and not s.rp.contains(Point(q)) and not P['BL'].contains(Point(q)) and free(p, 3) and CL.hit(Point(q).buffer(.12)) is None:
+                if o and not ondeck(q) and not s.rp.contains(Point(q)) and not P['BL'].contains(Point(q)) and free(p, 3) and CL.hit(Point(q).buffer(.12)) is None:
                     k = 'lamp8' if r['hw'] in ('primary', 'tertiary') else 'lamp6'; v = -n * sd; U_ = np.array([v[1], -v[0]]); y = s.yoff(*q); W.put(k, (q[0], y, q[1]), U_, S, S, n=0.); h, arm = KL[k]; r['name'] in MAIN and int(d) % 2 == 0 and motif(s, q, y, v, int(d // 2) % 3); W.lamps.append(np.array([q[0] + v[0] * (arm + .28) * S, y + (h + .16) * S - .10, q[1] + v[1] * (arm + .28) * S])); W.solids.append([[float(q[0] + a), float(q[1] + b)] for a, b in ((-.08, -.08), (.08, -.08), (.08, .08), (-.08, .08))])
                 d += step
         big = r['hw'] in ('primary', 'tertiary', 'secondary'); inz = lambda d: Z.contains(l.interpolate(d))
@@ -81,7 +98,7 @@ def streets(s):
             if r['name'] == 'Faifley Road': pr = .10
             while d < L - 5:
                 p, u, n = off(l, d); sd = sd if rr.random() < .8 else -sd; q = p + n * sd * (w - .66)
-                if s.big.contains(Point(q)) and FULL.contains(Point(q)) and rr.random() < pr and free(p, 8) and not Z.contains(Point(q)) and not any(np.hypot(*(np.array(z) - q)) < 3.0 for z in s.drv): s.car(q, u * (-sd if rr.random() < .85 else sd), random.Random(int(d * 7) + r['id']))
+                if s.big.contains(Point(q)) and FULL.contains(Point(q)) and rr.random() < pr and free(p, 8) and XT.query(p)[0] > 7.5 and not Z.contains(Point(q)) and not any(np.hypot(*(np.array(z) - q)) < 3.0 for z in s.drv): s.car(q, u * (-sd if rr.random() < .85 else sd), random.Random(int(d * 7) + r['id']))
                 d += 3.9 + rr.random() * 1.6
         # iron covers, gullies at the kerb, and where the gas board has been
         d = 6. + rr.random() * 9; free2 = lambda c: s.inside(*c) and s.rp.contains(Point(c).buffer(.3)) and not Z.contains(Point(c)) and not r['loop']

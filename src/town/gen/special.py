@@ -328,6 +328,7 @@ exec(open(HERE + '/dalgleish_b.py').read())
 exec(open(HERE + '/town_b.py').read())
 exec(open(HERE + '/cbhomes.py').read())
 exec(open(HERE + '/cbland.py').read())
+exec(open(HERE + '/cbfronts.py').read())
 _dw = dwelling
 def dwelling(w, b):
     k = b['kind']; c = landwell(w, b) if b.get('new') else None

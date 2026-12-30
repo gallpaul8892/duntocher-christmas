@@ -2,7 +2,8 @@
 from base import *; import glob
 def gather():
     out = {}
-    for f in glob.glob(TMP + 'g_*_n.pkl'):
+    N = set(glob.glob(TMP + 'g_*_n.pkl')); N |= {f for f in glob.glob(TMP + 'g_*_d.pkl') if f[:-5] + 'n.pkl' not in N}
+    for f in sorted(N):
         d = pickle.load(open(f, 'rb')); cars = np.array([[i[1], i[3]] for i in d['inst'] if i[0].startswith('car_')] or [[1e9, 1e9]]); L = []
         for s in d['solids']:
             c = np.mean(s, 0)

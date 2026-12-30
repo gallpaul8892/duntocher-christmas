@@ -7,6 +7,7 @@ def localize(I, J, m=75):
     for n, g in _FULLG.items(): v = f(g); G_[n] = v; setattr(_PL, n, v)
     v = prep(HARD); G_['HP'] = v; _PL.HP = v; P['BL'] = f(_FB); NAT['green'] = f(_FG)
 _hm = {}
+import cbtown
 def hardfrac(g):
     """how much of a patch is paved, seen from the air"""
     if g.is_empty: return 0.
@@ -16,6 +17,8 @@ NEWF = {'cpark': ['rail', 'lowwall', 'pal', 'none', 'none'], 'cpost': ['rail', '
 NEWB_ = {'cnewb': 'tim', 'cbuff': 'tim', 'cred': 'tim'}
 def real_edge(b, l, sty, h, street):
     """a boundary as the survey has it: a hedge where something leafy stands there, or else the fence this street goes in for"""
+    if street and b['id'] in cbtown.FSTY: return cbtown.FSTY[b['id']]
+    if street and cbtown.look(b).get('fence'): return cbtown.look(b)['fence']
     c = [np.array(q) for q in l.coords] if l.geom_type == 'LineString' and len(l.coords) > 1 else None
     if c is None: return sty, h
     a = np.concatenate([VG.along(p, q, .45) for p, q in zip(c, c[1:])]); hi = a > .62
@@ -27,7 +30,21 @@ def real_edge(b, l, sty, h, street):
 _nd = [r for r in cbmap.RAW if r[0] == 'n']; _xy = lambda r: (wx(r[3][0][1]), wz(r[3][0][0])); _newp = lambda p: newside(*p)
 STOPS = [(_xy(r), r[2]) for r in _nd if r[2].get('highway') == 'bus_stop' and _newp(_xy(r))]; CROSS = [(_xy(r), r[2].get('crossing', '')) for r in _nd if r[2].get('highway') == 'crossing' and _newp(_xy(r))]
 FURN = [(_xy(r), r[2].get('amenity')) for r in _nd if r[2].get('amenity') in ('post_box', 'waste_basket', 'bench') and _newp(_xy(r))]; SIGS = [_xy(r) for r in _nd if r[2].get('highway') == 'traffic_signals' and _newp(_xy(r))]
-BARS = [(r[2].get('barrier'), LineString(W2(r[3])), r[2]) for r in cbmap.RAW if r[0] == 'w' and r[2].get('barrier') in ('fence', 'hedge', 'wall', 'guard_rail', 'retaining_wall', 'wire_fence') and len(r[3]) > 1]; BARS = [b for b in BARS if _newp(b[1].interpolate(.5, normalized=True).coords[0])]; _BT = STRtree([b[1] for b in BARS])
+# garden and churchyard walls that stand along the pavement in the street pictures but are missing from the map: road, from, to, which side, how high, what
+RWALL = [('Duntocher Road', (-60, 690), (-300, 850), (-.45, -.9), 1.2, 'wall'), ('Duntocher Road', (178, 120), (206, 216), (-1, -.3), .95, 'wall'), ('Dumbarton Road', (-2052, -212), (-1912, -153), (.3, -.95), 1.45, 'wall'), ('Dumbarton Road', (-2125, -248), (-2058, -215), (.3, -.95), .9, 'wall'), ('Dumbarton Road', (-1764, 8), (-1738, 82), (1, -.2), 1.0, 'wall'), ('Dumbarton Road', (-1731, 152), (-1706, 236), (-1, .2), .6, 'wall'),
+         ('Kilbowie Road', (500, 612), (512, 752), (1, 0), 1.1, 'rbrick'), ('Second Avenue', (-12, 1040), (112, 1092), (.3, -.95), .85, 'obrick'), ('Glasgow Road', (800, -45), (985, -45), (0, -1), .7, 'wall'), ('Dumbarton Road', (-1440, 600), (-1290, 612), (0, -1), .5, 'wall'), ('Dumbarton Road', (-1440, 600), (-1240, 600), (0, 1), .9, 'wall')]
+def _rwalls():
+    out = []
+    for nm, a, b, v, h, kd in RWALL:
+        band = LineString([a, b]).buffer(30, cap_style=2)
+        for r in ROADS:
+            if r['name'] != nm or not r['line'].intersects(band): continue
+            for g in parts(r['line'].intersection(band)):
+                if g.length < 2: continue
+                p, q = np.array(g.coords[0][:2]), np.array(g.coords[-1][:2]); u = (q - p) / np.linalg.norm(q - p); n = np.array([-u[1], u[0]]); d = r['w'] + 1.95 * S + .38; o = g.simplify(.1).offset_curve(d if n @ np.array(v) > 0 else -d)
+                for l in parts(o): l.length > 2 and out.append((kd, l, dict(h=h, name=nm)))
+    return out
+BARS = [(r[2].get('barrier'), LineString(W2(r[3])), r[2]) for r in cbmap.RAW if r[0] == 'w' and r[2].get('barrier') in ('fence', 'hedge', 'wall', 'guard_rail', 'retaining_wall', 'wire_fence') and len(r[3]) > 1]; BARS = [b for b in BARS if _newp(b[1].interpolate(.5, normalized=True).coords[0])]; BARS += _rwalls(); _BT = STRtree([b[1] for b in BARS])
 PARKS = [Polygon(W2(r[3])).buffer(0) for r in cbmap.RAW if r[0] == 'w' and r[2].get('amenity') == 'parking' and len(r[3]) > 3 and r[2].get('parking') not in ('multi-storey', 'underground')]; PARKS = [q for q in PARKS if q.geom_type == 'Polygon' and q.area > 12 and newside(q.centroid.x, q.centroid.y)]; _PT = STRtree(PARKS)
 PLAYG = [Polygon(W2(r[3])).buffer(0) for r in cbmap.RAW if r[0] == 'w' and r[2].get('leisure') == 'playground' and len(r[3]) > 3]; PITCHES = [(Polygon(W2(r[3])).buffer(0), r[2]) for r in cbmap.RAW if r[0] == 'w' and r[2].get('leisure') == 'pitch' and len(r[3]) > 3]
 _LU = [(Polygon(W2(r[3])).buffer(0), r[2].get('landuse') or r[2].get('amenity')) for r in cbmap.RAW if r[0] == 'w' and len(r[3]) > 3 and (r[2].get('landuse') in ('industrial', 'commercial', 'retail') or r[2].get('amenity') in ('school', 'college'))]; _LUT = STRtree([q for q, _ in _LU])
@@ -118,7 +135,8 @@ def barriers(s):
             if g.length < 1.2: continue
             c = [np.array(q) for q in g.simplify(.1).coords]
             if kd == 'hedge': s.hedge(c, float(np.clip(np.median(np.concatenate([VG.along(p, q) for p, q in zip(c, c[1:])])), .8, 2.2)), r)
-            elif kd in ('wall', 'retaining_wall'): s.wall(c, 1.1, .3, 'rubble2', V((.20, .165, .12), r), (.22, .19, .15))
+            elif kd in ('rbrick', 'obrick'): s.wall(c, tg['h'], .24, 'brick', (.33, .115, .068) if kd == 'rbrick' else (.42, .185, .085), (.25, .09, .055) if kd == 'rbrick' else (.05, .05, .055))
+            elif kd in ('wall', 'retaining_wall'): s.wall(c, tg['h'] if isinstance(tg.get('h'), float) else 1.1, .3, 'rubble2', V((.20, .165, .12), r), (.22, .19, .15))
             elif kd == 'guard_rail': s.panels('armco', c, S / S, 3.2)
             else: s.panels('palis' if ft not in ('wood', 'railing') else 'tim' if ft == 'wood' else 'rail', c, 1.9 if ft != 'railing' else 1.1, 2.75 if ft not in ('wood', 'railing') else 2., V((.05, .12, .07) if r.random() < .4 else (.33, .335, .34), r) if ft != 'wood' else (.16, .11, .07))
     # schools and yards the map gives no fence for
@@ -143,7 +161,52 @@ def playgrounds(s):
         a, b = L / 2 - 1.2, D_ / 2 - 1.2; R_ = [(-a, -b), (a, -b), (a, b), (-a, b)]; seg = lambda p, q: [paint(s, (lambda A, B: (lambda n: [A - n, B - n, B + n, A + n])(np.array([-(B - A)[1], (B - A)[0]]) / (np.linalg.norm(B - A) + 1e-9) * .05))(c + u * (p[0] + (q[0] - p[0]) * i / k) + v * (p[1] + (q[1] - p[1]) * i / k), c + u * (p[0] + (q[0] - p[0]) * (i + 1) / k) + v * (p[1] + (q[1] - p[1]) * (i + 1) / k)), WHT, .3, .03) for k in [max(1, int(math.dist(p, q) / 2.5))] for i in range(k)]
         if not NIGHT: [seg(p, q) for p, q in zip(R_, R_[1:] + R_[:1])]; seg((0, -b), (0, b)); [seg(p, q) for e in (-1, 1) for p, q in (((e * a, -9), (e * (a - 8), -9)), ((e * (a - 8), -9), (e * (a - 8), 9)), ((e * (a - 8), 9), (e * a, 9))) if b > 10]
         for e in (-1, 1): p = c + u * e * a; s.thing('goal', p, v)
-def cbstuff(s): s.stops, s.sig = [], []; s.water = waters(s); cbays(s); playgrounds(s); hardground(s); barriers(s); bridges(s); water(s); railway(s); platforms(s); canalside(s); erskine(s)
+GRAVE = [Polygon(W2(r[3])).buffer(0) for r in cbmap.RAW if r[0] == 'w' and len(r[3]) > 3 and (r[2].get('landuse') == 'cemetery' or r[2].get('amenity') == 'grave_yard')]
+GRAVE += [Polygon(W2(r[3])).buffer(0) for r in cbmap.RAW if r[0] == 'w' and len(r[3]) > 3 and r[2].get('landuse') == 'religious' and False]
+def headstone(s, p, u, n, k, h, col, r):
+    """one stone standing at p, u along it, n the way it faces. k: 0 round top, 1 square, 2 shouldered, 3 cross, 4 obelisk"""
+    W = s.w; y = s.gy(*p); P = lambda a, v, d: (p[0] + (u[0] * a + n[0] * d) * S, y + v * S, p[1] + (u[1] * a + n[1] * d) * S); dk = tuple(.82 * x for x in col); w = .40 if k < 3 else .30; t = .06; left = np.cross([u[0], 0, u[1]], [0, 1, 0]) @ np.array([n[0], 0, n[1]]) > 0; O = lambda q: q if left else q[::-1]
+    def prism(o, t0, t1, c):
+        W.poly('plain', O([P(a, v, t1) for a, v in o]), c, dirt=.55, dens=4); W.poly('plain', O([P(a, v, t0) for a, v in o])[::-1], c, dirt=.55, dens=3)
+        for (a, v), (b, w_) in zip(o[1:], o[2:] + o[:1]): W.poly('plain', O([P(a, v, t1), P(a, v, t0), P(b, w_, t0), P(b, w_, t1)]), tuple(.95 * x for x in c), dirt=.4, dens=3)
+    base = [(-w - .10, -.12), (w + .10, -.12), (w + .10, .16), (-w - .10, .16)]
+    if k < 3: prism(base, -t - .09, t + .09, dk)
+    if k == 0: prism([(-w, .16), (w, .16), (w, h - .26)] + [(w * math.cos(a), h - .26 + .26 * math.sin(a)) for a in (math.pi * .2, math.pi * .4, math.pi * .6, math.pi * .8)] + [(-w, h - .26)], -t, t, col)
+    elif k == 1: prism([(-w, .16), (w, .16), (w, h), (-w, h)], -t, t, col)
+    elif k == 2: prism([(-w, .16), (w, .16), (w, h - .22), (w * .62, h - .16), (w * .38, h), (-w * .38, h), (-w * .62, h - .16), (-w, h - .22)], -t, t, col)
+    elif k == 3: prism(base, -.24, .24, dk); prism([(-.24, .16), (.24, .16), (.24, .42), (-.24, .42)], -.16, .16, col); prism([(-.09, .42), (.09, .42), (.07, h + .1), (.30, h + .1), (.30, h + .26), (.07, h + .26), (.07, h + .6), (-.07, h + .6), (-.07, h + .26), (-.30, h + .26), (-.30, h + .1), (-.07, h + .1)], -.06, .06, col)
+    else:
+        prism([(-.42, -.12), (.42, -.12), (.42, .3), (-.42, .3)], -.42, .42, dk); prism([(-.30, .3), (.30, .3), (.30, .95), (-.30, .95)], -.30, .30, col); H_ = h * 1.7
+        for (a, d), (b, e) in zip(((.21, .21), (-.21, .21), (-.21, -.21), (.21, -.21)), ((-.21, .21), (-.21, -.21), (.21, -.21), (.21, .21))): f = .62; z = [P(a, .95, d), P(b, .95, e), P(b * f, H_, e * f), P(a * f, H_, d * f)]; W.poly('plain', O(z)[::-1], col, dirt=.45, dens=4); W.poly('plain', O([P(a * f, H_, d * f), P(b * f, H_, e * f), P(0, H_ + .22, 0)])[::-1], col, dens=4)
+    e = w + .08 if k < 4 else .42; d = .16 if k < 4 else .42; W.solids.append([[float(q) for q in P(a, 0, b)[::2]] for a, b in ((-e, -d), (e, -d), (e, d), (-e, d))])
+def graves(s):
+    """rows of headstones in the cemeteries and the old churchyard"""
+    r = random.Random(s.I * 53 + s.J * 7)
+    for g in GRAVE:
+        c0 = g.centroid
+        if not g.intersects(s.box) or not newside(c0.x, c0.y): continue
+        old = g.area < 20000 and c0.x > -1500 or c0.x < -1900; m = np.array(g.minimum_rotated_rectangle.exterior.coords)[:4]; e0, e1 = m[1] - m[0], m[2] - m[1]; u = e0 if np.linalg.norm(e0) >= np.linalg.norm(e1) else e1; u = u / np.linalg.norm(u); v = np.array([-u[1], u[0]]); v = v if v[0] > 0 else -v; cen = m.mean(0)
+        free = g.buffer(-1.3).intersection(s.box.buffer(-.02)).difference(unary_union([s.roadb.buffer(1.0), HARD.buffer(.9), P['BL'].buffer(.8), FULL0.buffer(.6), unary_union([l.buffer(1.1) for l in [_WAY[i] for i in _WT.query(s.box)]] or [Polygon()])]))
+        if free.is_empty: continue
+        pr = prep(free); x0, z0, x1, z1 = free.bounds; C = np.array([(x0, z0), (x1, z0), (x1, z1), (x0, z1)]) - cen; du, dv = (1.45 if old else 1.75) * S, (2.75 if old else 3.1) * S; a0, a1, b0, b1 = (C @ u).min(), (C @ u).max(), (C @ v).min(), (C @ v).max(); n = 0
+        for j in range(math.floor(b0 / dv), math.ceil(b1 / dv) + 1):
+            for i in range(math.floor(a0 / du), math.ceil(a1 / du) + 1):
+                q = cen + u * i * du + v * j * dv; rr = random.Random((i * 73856093) ^ (j * 19349663) ^ int(c0.x)); f = math.sin(q[0] * .21 + 1.7) + math.sin(q[1] * .17 + .4) + math.sin((q[0] + q[1]) * .09)
+                if rr.random() < (.24 if f > -.6 else .62) or not pr.contains(Point(q)): continue
+                q = q + u * rr.uniform(-.12, .12) + v * rr.uniform(-.10, .10); t = rr.random(); k = 4 if t < (.045 if old else .008) else 3 if t < (.11 if old else .03) else rr.choice((0, 0, 1, 2, 2) if old else (0, 1, 2, 0)); col = V(rr.choice([(.21, .20, .18), (.27, .25, .215), (.33, .31, .27), (.18, .15, .13), (.30, .20, .165)] if old else [(.045, .047, .052), (.045, .047, .052), (.25, .25, .255), (.36, .355, .34), (.26, .155, .135)]), rr, .08); w_ = rr.uniform(-.05, .05); uu = np.array([u[0] * math.cos(w_) - u[1] * math.sin(w_), u[0] * math.sin(w_) + u[1] * math.cos(w_)]); headstone(s, q, uu, np.array([-uu[1], uu[0]]) * (1 if v @ np.array([-u[1], u[0]]) > 0 else -1), k, rr.uniform(.75, 1.35) if old else rr.uniform(.7, 1.0), col, rr); n += 1
+        n and print('tile', s.I, s.J, 'headstones', n)
+# yellow box junctions seen in the street pictures: middle, the way the road runs, half its length and half its width
+YBOX = [((627.2, 111.), (.215, .977), 7.4, 2.85), ((532.9, 851.), (.285, .958), 7.0, 3.3)]
+def yboxes(s):
+    for c, u, a, b in YBOX:
+        if NIGHT or not s.box.buffer(12).contains(Point(c)): continue
+        c = np.array(c); u = np.array(u); v = np.array([-u[1], u[0]]); R_ = [c + u * x * a + v * y * b for x, y in ((-1, -1), (1, -1), (1, 1), (-1, 1))]; Q = Polygon(R_); L_ = [(R_[i], R_[(i + 1) % 4]) for i in range(4)]
+        for sg in (1, -1):
+            for k in np.arange(-(a + b), a + b, 1.55):
+                p = c + u * (k - sg * b) - v * b; q = c + u * (k + sg * b) + v * b; g = LineString([p, q]).intersection(Q); not g.is_empty and g.length > .3 and L_.append((np.array(g.coords[0]), np.array(g.coords[-1])))
+        for p, q in L_:
+            n = np.array([-(q - p)[1], (q - p)[0]]) / np.linalg.norm(q - p) * .07; m = max(1, int(np.linalg.norm(q - p) / 1.2)); [paint(s, [p + (q - p) * i / m - n, p + (q - p) * (i + 1) / m - n, p + (q - p) * (i + 1) / m + n, p + (q - p) * i / m + n], YEL, .45) for i in range(m)]
+def cbstuff(s): s.stops, s.sig = [], []; s.water = waters(s); cbays(s); playgrounds(s); hardground(s); barriers(s); graves(s); yboxes(s); bridges(s); water(s); railway(s); platforms(s); canalside(s); erskine(s)
 # ---- canal, docks and river
 _WB = [(q, (lv - 57.5) * S, kd) for q, lv, kd in CWATER]; _WT = STRtree([q for q, _, _ in _WB]); RYL = (WLV - 57.5) * S
 def waters(s):

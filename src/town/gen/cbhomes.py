@@ -1,4 +1,5 @@
 # ================================================= Clydebank. Every size here is read off the laser survey as the house is built; colours and habits come from the street photographs
+import cbtown
 import lid as LID
 SG2 = _json.load(open(TMP + 'signs2.json')) if os.path.exists(TMP + 'signs2.json') else {}
 import signs2 as _S2; from scipy.spatial import cKDTree as _KD; _PK = _KD(np.array([(q[2], q[3]) for q in _S2.POI] or [(1e6, 1e6)]))
@@ -21,9 +22,9 @@ CB = {      # wall, its colours, window sizes, porches ... for each kind of two-
  'cvilla': dict(mat='harl', pal=[WHT_, (.63, .60, .53), (.68, .67, .64), (.56, .50, .41)], unit=9.5, wf=2.3, wt=('win4', 'win2'), rm='slate', rc=[SLT, TBR], porch=.25, can=.4, cm='brick', cc=(.28, .16, .11), base=(.13, .13, .135)),
  'cstone': dict(mat='rubble', pal=[(.40, .335, .235), (.36, .20, .13), (.33, .27, .18)], unit=7.6, wf=1.25, wt=('wins', 'wins'), rm='slate', rc=[SLT], porch=.0, can=.05, cm='rubble', cc=(.27, .22, .15), base=(.22, .18, .12)) }
 def k_cb2(c, a0, a1, t0, t1, m, q=None):
-    r = c.r; b = c.b; T_ = CB[b['kind']] if b['kind'] in CB else CB['cpost']; q = q or meas(c, a0, a1, t0, t1); L, D_ = a1 - a0, t1 - t0; col = V(pick(b, T_['pal']) if r.random() < .8 else r.choice(T_['pal']), r, .05); e = min(6.6, max(4.7, q['e'] - .15)); rise = min(min(L, D_) * .55 if not q['along'] else D_ * .55, max(.7, q['rise'] + .1)); fr = r.choice(T_.get('fr', [UP, UP, UP, UP, BRF])); cc = T_['cc'] and V(T_['cc'], r); low = T_.get('low'); mat = T_['mat']
+    r = c.r; b = c.b; T_ = CB[b['kind']] if b['kind'] in CB else CB['cpost']; lk = cbtown.look(b) if b.get('cb') else {}; T_ = {**T_, **lk} if lk and not lk.get('one') else T_; T_ = {**T_, 'fr': [BRF]} if T_.get('fr') == ['BRF'] else T_; q = q or meas(c, a0, a1, t0, t1); L, D_ = a1 - a0, t1 - t0; col = V(pick(b, T_['pal']) if r.random() < .8 else r.choice(T_['pal']), r, .05); e = min(6.6, max(4.7, q['e'] - .15)); rise = min(min(L, D_) * .55 if not q['along'] else D_ * .55, max(.7, q['rise'] + .1)); fr = r.choice(T_.get('fr', [UP, UP, UP, UP, BRF])); cc = T_['cc'] and V(T_['cc'], r); low = T_.get('low'); mat = T_['mat']
     if b['kind'] == 'cnewb' and col[0] > col[2] * 2: mat = 'brick'
-    if low is None and b['kind'] in ('cpost', 'cnewb') and pick(b, [0, 0, 0, 1]): low = ('brick', V((.34, .17, .11), r), .7)
+    if low is None and not lk and b['kind'] in ('cpost', 'cnewb') and pick(b, [0, 0, 0, 1]): low = ('brick', V((.34, .17, .11), r), .7)
     if q['flat']: return k_cbflat2(c, a0, a1, t0, t1, m, q, mat, col, fr)
     pm = T_.get('pm'); gab = (not q['along']) if (L < 15 or not q['along']) else False
     f, lo, e_, rs = two_storey(c, a0, a1, t0, t1, m, mat=mat, col=col, unit=T_['unit'] if L > T_['unit'] * 1.35 else L, eaves=e, rise=rise if q['along'] else None, pitch=rise / (L / 2) if not q['along'] else rise / (D_ / 2), roofmat=T_['rm'], roofc=V(r.choice(T_['rc']), r, .08), hip=q['hip'] > .3 and q['along'], chim=('party' if L > 12 else 'one') if T_['cm'] and r.random() < .92 else None, chmat=T_['cm'] or 'brick', chcol=cc or BRND, wfront=T_['wf'], wtype=T_['wt'], low=low, porchp=T_['porch'] if m else 0, canopyp=T_['can'], frame=fr, gab=gab, base=T_['base'])
@@ -42,10 +43,10 @@ def k_cb1(c, a0, a1, t0, t1, m, q=None):
     r = c.r; b = c.b; q = q or meas(c, a0, a1, t0, t1); L, D_ = a1 - a0, t1 - t0; k = b['kind']; jan = k == 'cjan'
     if (a1 - a0) * (t1 - t0) < 16 and not m: return lean(c, a0, a1, t0, t1)
     if q['flat']: return lean(c, a0, a1, t0, t1)
-    pal = [WHT_, (.68, .67, .64), WHT_, (.58, .50, .36)] if jan else [WHT_, (.60, .58, .53), (.50, .47, .42), (.55, .42, .30)]; col = V(r.choice(pal), r); bk = V((.33, .18, .12), r); rise = max(1.0, min(4.6, q['rise'] + .15))
+    pal = [WHT_, (.68, .67, .64), WHT_, (.58, .50, .36)] if jan else [WHT_, (.60, .58, .53), (.50, .47, .42), (.55, .42, .30)]; col = V(r.choice(pal), r); bk = V((.33, .18, .12), r); rise = max(1.0, min(4.6, q['rise'] + .15)); lk = cbtown.look(b) if b.get('cb') else {}; lk = lk if lk.get('one') else {}; col = V(pick(b, lk['col']), r, .04) if lk else col
     if not q['along'] or (jan and L < 11.5 and m):
         return gabled1(c, a0, a1, t0, t1, m, q, col, rise, jan)
-    f, lo, e, rs = one_storey(c, a0, a1, t0, t1, m, mat='harl' if jan else 'dash', col=col, roofmat='slate' if jan else 'tile', roofc=V(SLT if jan else r.choice([TBR, TGR, TRD]), r, .1), hip=q['hip'] > .3, pitch=rise / (D_ / 2), bay=jan and r.random() < .7, dorm=rise > 2.7 and r.random() < (.75 if jan else .3), low=('brick', bk, .75) if not jan and r.random() < .4 else ('plain', (.035, .036, .04), .45) if jan else None, unit=11 if L < 17 else 9.5, frame=UP if r.random() < .8 else BKF)
+    f, lo, e, rs = one_storey(c, a0, a1, t0, t1, m, mat='harl' if jan else 'dash', col=col, roofmat=lk.get('roofmat') or ('slate' if jan else 'tile'), roofc=V(pick(b, lk['roofc']) if lk else SLT if jan else r.choice([TBR, TGR, TRD]), r, .1), hip=q['hip'] > .3, pitch=rise / (D_ / 2), bay=bool(lk['bay']) if lk else jan and r.random() < .7, dorm=rise > 2.4 and r.random() < (lk['dorm'] if lk else .75 if jan else .3), low=lk['low'] if lk and (lk.get('low') is None or lk['low'][2] > .1) else ('brick', bk, .75) if not jan and r.random() < .4 else ('plain', (.035, .036, .04), .45) if jan else None, unit=11 if L < 17 else 9.5, frame=UP if r.random() < .8 else BKF)
 def gabled1(c, a0, a1, t0, t1, m, q, col, rise, jan):
     """a bungalow that turns its gable to the street; the old ones have it hung with slates and a wee attic window in it"""
     r = c.r; L, D_ = a1 - a0, t1 - t0; mat = 'harl' if jan else 'dash'; f, y, lo = c.box4(a0, a1, t0, t1, 2.8, mat, col); F, Rr, B, Lf = f; g = lo + .18; e = lo + 2.8; fr = BKF if jan and r.random() < .6 else UP; rc = V(SLT if jan else r.choice([TRD, TBR]), r, .1); c.wall = col; c.splits += [(a0, a1)]
@@ -92,13 +93,16 @@ def k_ctene(c, a0, a1, t0, t1, m):
     if q['st'] < 2 or A < 30: return lean(c, a0, a1, t0, t1) if q['st'] < 2 else back_wing(c, a0, a1, t0, t1, q)
     r = c.r; b = c.b; W = c.w; L, D_ = a1 - a0, t1 - t0
     if D_ > L * 1.5 and not m: return back_wing(c, a0, a1, t0, t1, q)
-    n = q['st']; H_ = min(4 * 3.6, max(n * 2.9, q['e'] - .1)); fh = (H_ - .5) / n; tn_ = b.get('tn') or {}; ST = V(tn_.get('col') or pick(b, [(.345, .155, .095), (.36, .17, .105), (.44, .36, .245), (.41, .33, .22)]), r, .03); DR = tuple(min(.6, x * 1.10) for x in ST); f, y, lo = c.box4(a0, a1, t0, t1, H_, 'ashlar', ST, dens=(9, 5, 5, 5)); F, Rr, B, Lf = f; c.wall = ST; k = split(L, 15.5); w = L / k; c.splits += [(a0 + i * w, a0 + (i + 1) * w) for i in range(k)]; bays = tn_['bays'] if tn_ else pick(b, [1, 1, 0]); sh_ = tn_.get('shops') and m; FR = r.choice([UP, UP, (.10, .055, .035)]); bk_ = ('brick', (.36, .24, .17)) if ST[0] > ST[2] * 2 else ('rubble', tuple(x * .85 for x in ST))
-    for z in (Rr, B, Lf): z.zone(0, 0, z.W, lo + H_, *bk_)
-    if sh_: tshops(c, F, lo, fh, w, k, DR)
+    n = q['st']; H_ = min(4 * 3.6, max(n * 2.9, q['e'] - .1)); fh = (H_ - .5) / n; tn_ = b.get('tn') or {}; ST = V(tn_.get('col') or pick(b, [(.345, .155, .095), (.36, .17, .105), (.44, .36, .245), (.41, .33, .22)]), r, .03); DR = tuple(min(.6, x * 1.10) for x in ST); f, y, lo = c.box4(a0, a1, t0, t1, H_, 'ashlar', ST, dens=(9, 5, 5, 5)); F, Rr, B, Lf = f; c.wall = ST; k = split(L, 15.5); w = L / k; c.splits += [(a0 + i * w, a0 + (i + 1) * w) for i in range(k)]; bays = tn_['bays'] if tn_ else pick(b, [1, 1, 0]); sh_ = (tn_.get('shops') or b['id'] in TNU) and m; FR = r.choice([UP, UP, (.10, .055, .035)]); bk_ = ('brick', (.36, .24, .17)) if ST[0] > ST[2] * 2 else ('rubble', tuple(x * .85 for x in ST))
+    side_ = TSIDE.get(b['id']) if m else None; SD = max((Rr, Lf, B), key=lambda z: z.N[0] * side_[0][0] + z.N[2] * side_[0][1]) if side_ else None
+    for z in (Rr, B, Lf): z is SD or z.zone(0, 0, z.W, lo + H_, *bk_)
+    if SD is not None: tside(c, SD, lo, fh, n, H_, DR, FR, side_[1])
+    if m and b['id'] in TNU: tshops3(c, F, lo, fh, w, k, DR, TNU[b['id']])
+    elif sh_: tshops(c, F, lo, fh, w, k, DR)
     for i in range(k):
         if tn_ and w <= 11.5:                                                 # half a close: one bay, and the door or another pair of windows
             u = i * w; g = lo + .35; odd = (b['id'] + i) % 2; xb, xd = (u + w * .30, u + w * .76) if odd else (u + w * .70, u + w * .24)
-            if bays: tbay(c, F, xb - 1.45, 2.9, .85, lo, g, n, fh, H_, ST, DR, FR, 1) if not sh_ else [swin(c, F, xb - 1.3 + z, g + j * fh + .8, 1.05, min(1.95, fh * .62), DR, .14, .02, 'wins', 'live', FR, sill=.05) for j in range(1, n) for z in (0, 1.55)]
+            if bays: tbay(c, F, xb - 1.45, 2.9, .85, lo, g, n, fh, H_, ST, DR, FR, 1, 1 if sh_ else 0) if n > 1 or not sh_ else [swin(c, F, xb - 1.3 + z, g + j * fh + .8, 1.05, min(1.95, fh * .62), DR, .14, .02, 'wins', 'live', FR, sill=.05) for j in range(1, n) for z in (0, 1.55)]
             else: [swin(c, F, xb - 1.3 + z, g + j * fh + .8, 1.05, min(1.95, fh * .62), DR, .14, .02, 'wins', 'live', FR, sill=.05) for j in range(1 if sh_ else 0, n) for z in (0, 1.55)]
             if odd and not sh_: dc = r.choice([(.30, .03, .03), (.05, .09, .06), (.04, .05, .12), (.16, .06, .03)]); slabdoor(c, F, xd - .7, g - .2, 1.4, 2.35, dc, 2, .3); F.box('plain', xd - 1.1, xd + 1.1, g + 2.35, g + 2.75, 0, .2, DR, .4, 'flrtu', dens=8); [swin(c, F, xd - .5, g + j * fh + .95, 1.0, min(1.9, fh * .6), DR, .14, .02, 'wins', 'stair', FR, sill=.05) for j in range(1, n)]
             else: [swin(c, F, xd - .5, g + j * fh + .8, 1.0, min(1.95, fh * .62), DR, .14, .02, 'wins', 'bed', FR, sill=.05) for j in range(1 if sh_ else 0, n)]
@@ -108,7 +112,7 @@ def k_ctene(c, a0, a1, t0, t1, m):
         [swin(c, F, m_ - .5, g + j * fh + .95, 1.0, min(1.9, fh * .6), DR, .14, .02, 'wins', 'stair', FR, sill=.05) for j in range(1, n)]
         for s in (-1, 1):
             x0 = u + (w * .22 if s < 0 else w * .78)
-            if bays and w > 11: tbay(c, F, x0 - 1.45, 2.9, .85, lo, g, n, fh, H_, ST, DR, FR, 1)
+            if bays and w > 11: tbay(c, F, x0 - 1.45, 2.9, .85, lo, g, n, fh, H_, ST, DR, FR, 1, 1 if sh_ else 0)
             else: [swin(c, F, x0 - 1.45 + z, g + j * fh + .8, 1.05, min(1.95, fh * .62), DR, .14, .02, 'wins', 'live', FR, sill=.05) for j in range(1 if sh_ else 0, n) for z in (0, 1.75)]
             x1 = u + (w * .39 if s < 0 else w * .61); w > 13 and [swin(c, F, x1 - .5, g + j * fh + .8, 1.0, min(1.95, fh * .62), DR, .14, .02, 'wins', 'bed', FR, sill=.05) for j in range(1 if sh_ else 0, n)]
         for j in range(n): [window(c, B, L - (u + w * x) - .55, g + j * fh + .9, 1.1, min(1.7, fh * .55), 'wins', us, FR) for x, us in ((.12, 'kit'), (.32, 'bath'), (.68, 'bath'), (.88, 'kit'))]
@@ -138,13 +142,14 @@ def tshops(c, F, lo, fh, w, k, DR):
                 F.box('trim', x0 - .1, x1 + .1, lo + h + .08, lo + h + .92, 0, .2, col, .3, 'flrtu', dens=6); nm and shopname(c, F, nm, x0, x1, lo + h + .16, .68, .22)
             [F.box('ashlar', x - .16, x + .16, lo - .2, lo + h + 1.0, 0, .14, DR, .5, 'flr', dens=6) for x in (a + .06, e - .06)]
     F.box('plain', 0, F.W, lo + h + .98, lo + h + 1.14, 0, .28, DR, .5, 'ftu', dens=6)
-def tbay(c, F, u, w, d, lo, g, n, fh, H_, ST, DR, FR, base=1):
+def tbay(c, F, u, w, d, lo, g, n, fh, H_, ST, DR, FR, base=1, first=0):
     """a stone bay rising through every floor"""
-    W = c.w; P = F.P; k = .75; pts = [P(u, 0, 0), P(u + k, 0, d), P(u + w - k, 0, d), P(u + w, 0, 0)]; F.holes.append((u + .02, 0, u + w - .02, lo + H_ - .36)); y = P(0, 0, 0)[1]
+    W = c.w; P = F.P; k = .75; pts = [P(u, 0, 0), P(u + k, 0, d), P(u + w - k, 0, d), P(u + w, 0, 0)]; zb = g + first * fh + .30 if first else 0; F.holes.append((u + .02, zb, u + w - .02, lo + H_ - .36)); y = P(0, 0, 0)[1]
     for i in range(3):
-        z = Frame(W, pts[i][[0, 2]], pts[i + 1][[0, 2]], y, lo + H_ - .36, 'ashlar', ST, .4, 9); z.lo = lo; ww = z.W - .36
-        for j in range(n): v = g + j * fh + .8; h = min(1.95, fh * .62); window(c, z, .18, v, ww, h, 'wins', 'live', FR, DR); z.box('plain', 0, z.W, v - .16, v - .02, 0, .07, DR, .4, 'ftu', dens=6); z.box('plain', 0, z.W, v + h + .04, v + h + .22, 0, .05, DR, .4, 'ftu', dens=6)
+        z = Frame(W, pts[i][[0, 2]], pts[i + 1][[0, 2]], y, lo + H_ - .36, 'ashlar', ST, .4, 9); z.lo = lo; ww = z.W - .36; first and (z.holes.append((0, 0, z.W, zb)), z.box('plain', -.06, z.W + .06, zb - .05, zb + .2, 0, .10, DR, .4, 'flrtu', dens=6))
+        for j in range(first, n): v = g + j * fh + .8; h = min(1.95, fh * .62); window(c, z, .18, v, ww, h, 'wins', 'live', FR, DR); z.box('plain', 0, z.W, v - .16, v - .02, 0, .07, DR, .4, 'ftu', dens=6); z.box('plain', 0, z.W, v + h + .04, v + h + .22, 0, .05, DR, .4, 'ftu', dens=6)
         z.finish(); z.box('plain', -.04, z.W + .04, lo + H_ - .36, lo + H_ - .02, 0, .16, DR, .4, 'flrtu', dens=6)
+    if first: b_ = [P(u, zb, 0), P(u + k, zb, d), P(u + w - k, zb, d), P(u + w, zb, 0)]; q_ = [P(u + .35, zb - .55, 0), P(u + w - .35, zb - .55, 0)]; W.poly('plain', [q_[0], q_[1], b_[2], b_[1]], DR, dirt=.4, dens=6, two=True); W.poly('plain', [q_[0], b_[1], b_[0]], DR, dirt=.4, dens=6, two=True); W.poly('plain', [q_[1], b_[3], b_[2]], DR, dirt=.4, dens=6, two=True)
     e = lo + H_ - .04; W.poly('felt', [P(u, e, .0), P(u + k, e, d + .1), P(u + w - k, e, d + .1), P(u + w, e, .0)], (.09, .09, .095), dens=5)
 def back_wing(c, a0, a1, t0, t1, q):
     r = c.r; H_ = q['e']; f, y, lo = c.box4(a0, a1, t0, t1, H_, 'brick', (.34, .22, .16), dens=(5, 5, 5, 5)); n = max(1, q['st'])

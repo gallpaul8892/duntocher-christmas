@@ -5,7 +5,8 @@ from shapely.strtree import STRtree
 BL, PK, RD = (.44, .375, .265), (.43, .315, .225), (.36, .17, .105)
 tn = lambda col=BL, shops=0, bays=0: dict(kind='ctene', tn=dict(col=col, shops=shops, bays=bays))
 use = lambda u, k='cblock': dict(kind=k, use=u)
-T = {235515085: tn(), 235515081: tn(), 235515086: tn(), 235515090: tn(BL, 0, 1), 235511610: tn(), 235511619: tn(), 235515082: tn(), 235511631: tn(PK, 1), 235511614: tn(PK, 1), 235511626: tn(PK, 1),
+WBL = (.33, .285, .205)
+T = {1355932728: dict(kind='cmcg'), 208048463: tn(RD, 1, 0), 208048494: tn(RD, 1, 1), 208048484: tn(RD, 0, 1), 1385089194: tn(WBL, 1, 1), 1385089195: tn(WBL, 1, 1), 1385089196: dict(kind='cblock', use='rflats'), 235515085: tn(), 235515081: tn(), 235515086: tn(), 235515090: tn(BL, 0, 1), 235511610: tn(), 235511619: tn(), 235515082: tn(), 235511631: tn(PK, 1), 235511614: tn(PK, 1), 235511626: tn(PK, 1),
      1390458495: use('civic'), 1390458496: use('civic'),
      1222020925: dict(kind='cretail', use='wshop', tn=dict(col=(.27, .195, .135))), 1385089192: use('wshop', 'cretail'), 647044878: use('civic'), 123757593: use('civic'), 207951283: use('office'), 235026070: use('civic'), 508162207: use('shop'), 508699607: use('civic'), 1232794123: use('work', 'cwork'),
      229203321: use('wshop', 'cretail'), 802304582: use('gflats'), 229203403: use('gflats'), 229203401: use('gflats'), 229203329: use('gflats'), 229203324: use('gflats'), 229203291: use('gflats'),
@@ -17,12 +18,44 @@ def tenement(b):
     """tall, narrow and slated: a stone tenement, whatever the map calls it"""
     q = b['cb']; x, z = b['cen']; return b['kind'] in ('cmod', 'cflat', 'ctene') and q['e'] >= 10.4 and q['rise'] >= 1.75 and 6.6 <= b['W'] <= 13.6 and b['L'] >= 7.5 and (not b.get('rc') or b['rc'][0] - b['rc'][2] < .035) and (x < -70 and z > 780 or x > 1040)
 SHOPS_ = {229203393: 1, 478251215: 1, 229203389: 1}
+ADD = {9100000001: ([(830, 1506), (825.3, 1492.7), (813.6, 1496.6), (818, 1510)], (.96, -.29), 'Kilbowie Road', 'ctene', dict(st=4, flat=False, al=True, e=10.9, rise=2.7, hip=0., med=12., name='', use=None))}      # buildings that stand there but aren't on the map: corners in metres, which way it faces
+def extra(BLD):
+    import base; from shapely.geometry import Polygon
+    for i, (q, d, st, k, cb) in ADD.items():
+        if any(b['id'] == i for b in BLD): continue
+        p = Polygon([(x * base.S, z * base.S) for x, z in q]); c = np.array(p.centroid.coords[0]); d = np.array(d) / np.linalg.norm(d); u = np.array([-d[1], d[0]]); e = np.array(p.exterior.coords) - c; L, W = np.ptp(e @ u), np.ptp(e @ d); BLD.append(dict(id=i, poly=p, cen=c, u=u, L=L, W=W, d=d, ext=W / 2, wide=L, street=st, kind=k, tag={'building': 'yes'}, fill=.95, rc=None, st=None, cb=cb, new=1)); base.P['BL'] = base.P['BL'].union(p)
+OPEN = (9100000001, 1158268921, 1357617750, 1385089192, 1222020925, 235511606, 235515077, 235515083, 235515076, 511990754, 235515084, 508162207, 208048463, 208048494, 478251215, 478251218)      # doors straight on to the pavement: no garden, no fence
+FSTY = {208048488: ('brickrail', .9)}
+_W, _CR = (.70, .695, .67), (.62, .585, .49)
+LOOKS = {      # how a stretch of houses really looks, from the street pictures
+ 'av2': dict(mat='dash', pal=[(.335, .305, .25), (.37, .34, .28)], low=('brick', (.27, .080, .052), 2.75), rm='tile', rc=[(.15, .11, .085), (.13, .095, .075)], cm='brick', cc=(.26, .085, .055), wt=('win3', 'win3'), wf=2.0, base=(.21, .075, .05), porch=0., can=.05, fence=('none', .9)),
+ 'k90': dict(pal=[(.66, .65, .62), (.63, .62, .585)], mat='harl', low=('brick', (.33, .12, .08), 2.6), rc=[(.15, .10, .08), (.17, .11, .085)], fr=['BRF'], porch=.8, fence=('none', .9)),
+ 'mbl': dict(pal=[_CR, (.64, .61, .52)], mat='dash', rc=[(.12, .10, .085), (.15, .115, .09)], cm='brick', cc=(.14, .10, .085), wt=('win4', 'win3'), wf=2.4, fence=('rail', .95)),
+ 'dryN': dict(one=1, col=[_W, (.60, .53, .43), (.66, .64, .59)], roofmat='tile', roofc=[(.30, .085, .05), (.26, .085, .052), (.29, .10, .06)], hip=1, bay=1, dorm=.5, low=('plain', (.35, .245, .165), .7), dash=(.33, .28, .22)),
+ 'dryS': dict(one=1, col=[_W, _W, (.66, .65, .62)], roofmat='tile', roofc=[(.15, .105, .08), (.10, .098, .096), (.17, .11, .085)], hip=1, bay=1, dorm=.45, low=None, dash=(.66, .655, .63)),
+ 'cled': dict(one=1, col=[_W, (.68, .67, .64), (.48, .315, .20)], roofmat='tile', roofc=[(.20, .145, .11), (.17, .125, .10), (.15, .115, .095)], bay=0, dorm=.12, low=None, dash=(.50, .47, .42)),
+ 'kilb': dict(one=1, col=[(.50, .44, .345), (.52, .47, .385)], roofmat='tile', roofc=[(.13, .098, .080)], bay=0, dorm=.0, low=('clad', (.17, .10, .065), .0), dash=(.42, .37, .30)) }
+AV2 = (1368102744, 1368102745, 1368102699)
+def look(b):
+    """the stretch of road a house belongs to"""
+    x, z = b['cen']; st = b.get('street'); d = b['d']
+    if b['id'] in AV2: return LOOKS['av2']
+    if st == 'Second Avenue' and -20 < x < 130 and z < 1100 and d[1] > .5 and b['cb']['e'] > 6.5: return LOOKS['av2']
+    if st == 'Kilbowie Road' and x > 508 and 590 < z < 760 and b['kind'] == 'cnewb': return LOOKS['k90']
+    if st == 'Dumbarton Road' and -1445 < x < -1170 and d[1] > .3: return LOOKS['mbl']
+    if st == 'Drumry Road' and 700 < x < 1290 and b['kind'] in ('cjan', 'cbung', 'cvilla', 'cpost', 'cpark'): return LOOKS['dryN' if d[1] > 0 else 'dryS']
+    if st in ('Cleddans Crescent', 'Stewart Drive') and x > 625 and b['kind'] == 'cbung': return LOOKS['kilb' if st == 'Kilbowie Road' else 'cled']
+    if st == 'Kilbowie Road' and x > 620 and 60 < z < 260 and b['kind'] == 'cbung': return LOOKS['kilb']
+    return {}
 def patch(BLD, ROADS):
+    extra(BLD); [b.update(tn=dict(dict(col=BL, bays=0), **(b.get('tn') or {}), shops=1)) for b in BLD if b['id'] in OPEN and not T.get(b['id'])]
     main = [r for r in ROADS if r['hw'] in ('primary', 'secondary', 'tertiary') and not r['tun']]; MT = STRtree([r['line'] for r in main]); BT = STRtree([b['poly'] for b in BLD]); n = 0
     for i, b in enumerate(BLD):
         if not b.get('new'): continue
         t = T.get(b['id'])
         if t is None and (tenement(b) or b['id'] in SHOPS_): t = tn(PINK if b['cen'][0] < -430 else BL if int(b['cen'][0] + b['cen'][1]) // 160 % 2 else RD, SHOPS_.get(b['id'], 0), 1 if b['cen'][0] < -430 or int(b['cen'][0]) // 120 % 2 else 0)
+        if t and b['id'] in OPEN: t = dict(t, tn=dict(t.get('tn') or dict(col=BL, bays=0), shops=1))
+        if b['id'] in AV2: b['kind'] = 'cpost'
         if t: b['kind'] = t['kind']; b['cb'] = dict(b['cb'], use=t.get('use', b['cb'].get('use'))); b['tn'] = t.get('tn')
         x, z = b['cen']
         if z < 945 and x > -400 or b['cb']['e'] < 6.5 and b['kind'] not in ('ctene',) or b['kind'] in ('cchurch', 'ctank', 'croof', 'ctower'): continue

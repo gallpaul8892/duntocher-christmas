@@ -42,7 +42,15 @@ def bridge(s, b):
             a, c = p0 + n0 * hw * .97 * g, p1 + n1 * hw * .97 * g; LL = np.linalg.norm(c - a)
             if LL < .05 or max(y0 - under(*a), y1 - under(*c)) < .55 * S: continue
             u = (c - a) / LL; q = (a + c) / 2
-            if foot or k == 'road' and not b['g'].get('stone'):
+            if k == 'road' and any(o[1] == 'rail' for o in b['low']):                         # over the wires: a solid concrete parapet with a cope, brick piers at the ends
+                N_ = np.array([-u[1], u[0]]); N_ = N_ if N_ @ (n0 * g) > 0 else -N_; h = 1.55 * S; t_ = .20 * S; PC = (.33, .32, .295); fl = np.cross([u[0], 0, u[1]], [0, 1, 0]) @ np.array([N_[0], 0, N_[1]]) > 0; V4 = lambda o, z0, z1: [(a[0] + N_[0] * o, y0 + z0, a[1] + N_[1] * o), (c[0] + N_[0] * o, y1 + z0, c[1] + N_[1] * o), (c[0] + N_[0] * o, y1 + z1, c[1] + N_[1] * o), (a[0] + N_[0] * o, y0 + z1, a[1] + N_[1] * o)]
+                q1, q0 = V4(t_, -.1, h), V4(0, 0, h); W.poly('plain', q1 if fl else q1[::-1], PC, None, .6, dens=5); W.poly('plain', q0[::-1] if fl else q0, PC, None, .6, dens=5); e0, e1 = V4(-.05, h, h + .09 * S), V4(t_ + .05, h, h + .09 * S); W.poly('plain', e1 if fl else e1[::-1], (.40, .39, .36), None, .4, dens=5); W.poly('plain', e0[::-1] if fl else e0, (.40, .39, .36), None, .4, dens=5); tp = [e0[3], e0[2], e1[2], e1[3]]; W.poly('plain', tp if np.cross(np.subtract(tp[1], tp[0]), np.subtract(tp[2], tp[0]))[1] > 0 else tp[::-1], (.40, .39, .36), None, .4, dens=5)
+                for z, y_, on in ((a, y0, p0 is Q[0][1]), (c, y1, p1 is Q[-1][1])):
+                    if not on: continue
+                    m = np.array(z) + N_ * t_ * .5; r_ = .42 * S; cr = [m + u * i * r_ + N_ * j * r_ for i, j in ((-1, -1), (1, -1), (1, 1), (-1, 1))]; cr = cr if np.cross([*(cr[1] - cr[0]), 0], [*(cr[2] - cr[0]), 0])[2] < 0 else cr[::-1]
+                    for i in range(4): p_, q_ = cr[i], cr[(i + 1) % 4]; W.poly('brick', [(p_[0], y_ - .4, p_[1]), (q_[0], y_ - .4, q_[1]), (q_[0], y_ + 1.9 * S, q_[1]), (p_[0], y_ + 1.9 * S, p_[1])], (.20, .085, .055), None, .5, dens=6, two=True)
+                    W.poly('plain', [(p_[0], y_ + 1.9 * S, p_[1]) for p_ in cr], (.38, .37, .34), None, .4, dens=5, two=True)
+            elif foot or k == 'road' and not b['g'].get('stone'):
                 m_ = max(1, round(LL / (2.0 * S)))
                 for i in range(m_): e0, e1 = a + (c - a) * i / m_, a + (c - a) * (i + 1) / m_; f0, f1 = y0 + (y1 - y0) * i / m_, y0 + (y1 - y0) * (i + 1) / m_; z = (e0 + e1) / 2; W.put('rail', (z[0], (f0 + f1) / 2 + .05, z[1]), u, LL / m_, 1.2 * S, (1, 1, 1), r.random(), sh=(f1 - f0) / (LL / m_), n=0.)
             else:

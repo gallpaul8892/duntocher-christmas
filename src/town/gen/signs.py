@@ -75,7 +75,7 @@ simple('nursery', 460, 50, '#e8f0dc', '#d9e4ca', 'Auchnacraig Early Learning Cen
 simple('exchange', 300, 40, '#dfe1e2', '#cfd2d3', 'Telephone Exchange', '#29323a', 'Poppins', 22)
 def board(n, title, a, col):
     def f(c, w, h):
-        bg(c, w, h, a); text(c, title, w / 2, 26, 22, col, 'Lora', w * .92, bold=True); rect(c, 12, 46, w - 24, h - 58, '#f3efe2'); text(c, 'Sunday 11 am', w / 2, 70, 22, '#2a2a2a', 'Lora', w * .8, bold=True); rect(c, 60, 86, w - 120, 1.5, '#b8ad92'); text(c, 'Christmas Eve', w / 2, 106, 21, '#8a1420', 'Lora', w * .8, bold=True); text(c, 'Watchnight 11.30 pm', w / 2, 131, 17, '#2a2a2a', 'Lora', w * .8); text(c, 'All welcome', w / 2, 160, 17, '#1d5a34', 'Lora', w * .8, it=True)
+        bg(c, w, h, a); text(c, title, w / 2, 26, 22, col, 'Lora', w * .92, bold=True); rect(c, 12, 46, w - 24, h - 58, '#f3efe2'); text(c, 'Sunday 11 am', w / 2, 70, 22, '#2a2a2a', 'Lora', w * .8, bold=True); rect(c, 60, 86, w - 120, 1.5, '#b8ad92'); text(c, 'Wednesday', w / 2, 106, 21, '#8a1420', 'Lora', w * .8, bold=True); text(c, 'Coffee from 10 am', w / 2, 131, 17, '#2a2a2a', 'Lora', w * .8); text(c, 'All welcome', w / 2, 160, 17, '#1d5a34', 'Lora', w * .8, it=True)
     art.items.append((n, 240, 184, f))
 board('bstmary', "St Mary's RC Church", '#3a1420', '#f1dfae'); board('bpfc', 'Faifley Parish Church', '#17305a', '#e9eef8'); board('bstj', "St Joseph's RC Church", '#4a2a1c', '#f1dfae')
 @item('dirs', 330, 190)
@@ -89,7 +89,7 @@ def f(c, w, h):
 @item('busflag', 90, 120)
 def f(c, w, h): bg(c, w, h, '#f3f3ef'); disc(c, 45, 38, 28, '#c4222b'); text(c, 'BUS', 45, 38, 20, '#fff', 'Archivo Black'); text(c, 'Bus Stop', 45, 82, 15, '#222', 'Poppins'); text(c, '1B · 1C · 118', 45, 102, 12, '#222', 'Poppins')
 @item('busposter', 180, 260)
-def f(c, w, h): bg(c, w, h, '#0f3a2a', '#0a251b'); [disc(c, random.Random(i).uniform(0, w), random.Random(i + 99).uniform(0, h), 1.6, '#ffffff', .7) for i in range(60)]; pol(c, [(90, 40), (38, 170), (142, 170)], '#2e8a55'); pol(c, [(90, 30), (56, 110), (124, 110)], '#379c62'); rect(c, 82, 170, 16, 22, '#6a4326'); [disc(c, 60 + (i * 37) % 62, 90 + (i * 23) % 76, 4, ['#ffd45a', '#ff6a5a', '#7ab8ff'][i % 3]) for i in range(11)]; text(c, 'Merry Christmas', 90, 222, 24, '#f7e6b0', 'Pacifico', 160)
+def f(c, w, h): bg(c, w, h, '#8cc4e0', '#dcecf0'); disc(c, 132, 58, 20, '#fbe08a'); pol(c, [(0, 150), (34, 118), (70, 134), (112, 96), (150, 122), (180, 104), (180, 260), (0, 260)], '#6f9a6a'); pol(c, [(0, 178), (60, 150), (120, 172), (180, 146), (180, 260), (0, 260)], '#4d8452'); pol(c, [(70, 260), (84, 200), (96, 170), (104, 170), (104, 200), (112, 260)], '#d9c79a'); rect(c, 0, 206, w, 54, '#1f3b2c'); text(c, 'Walk the Wall', 90, 224, 22, '#f7efd2', 'Poppins', 160, bold=True); text(c, 'The Antonine Wall, right here', 90, 246, 11, '#cfe0c8', 'Poppins', 160); text(c, 'Get out', 90, 28, 22, '#1f3b2c', 'Poppins', 160, bold=True)
 @item('timetable', 60, 90)
 def f(c, w, h): bg(c, w, h, '#f4f3ee'); rect(c, 0, 0, w, 14, '#24508c'); [rect(c, 5, 20 + i * 6, 50 - (i * 7) % 16, 2, '#666666') for i in range(11)]
 # -------------------------------------------------- what is behind the glass
@@ -188,8 +188,8 @@ def f(c, w, h): bg(c, w, h, '#878d95', '#767c84'); edge(c, w, h, '#30343a', 5); 
 def f(c, w, h): bg(c, w, h, '#16171a', '#0e0f11'); edge(c, w, h, '#74573a', 3); text(c, 'FUNCTION SUITE', w / 2, h / 2, 26, '#e8e6de', 'Oswald SemiBold', w * .88)
 @item('ghboard', 90, 220)
 def f(c, w, h):
-    rr = random.Random(4); bg(c, w, h, '#17191a', '#101213'); edge(c, w, h, '#3a3f45', 4); text(c, 'Christmas', w / 2, 24, 17, '#e9e6da', 'Comic Relief', w * .86); text(c, 'at the Hill', w / 2, 44, 14, '#e8c45a', 'Comic Relief', w * .8)
-    for i, t in enumerate(('Hot pies', 'Mulled wine', 'Quiz 7pm', 'Karaoke', 'Darts', 'All welcome')): text(c, t, w / 2, 70 + i * 24, 13, ['#e9e6da', '#9fd0c0', '#e8a0a0'][i % 3], 'Comic Relief', w * .84)
+    rr = random.Random(4); bg(c, w, h, '#17191a', '#101213'); edge(c, w, h, '#3a3f45', 4); text(c, 'Tonight', w / 2, 24, 17, '#e9e6da', 'Comic Relief', w * .86); text(c, 'at the Hill', w / 2, 44, 14, '#e8c45a', 'Comic Relief', w * .8)
+    for i, t in enumerate(('Hot pies', 'Pie & pint', 'Quiz 7pm', 'Karaoke', 'Darts', 'All welcome')): text(c, t, w / 2, 70 + i * 24, 13, ['#e9e6da', '#9fd0c0', '#e8a0a0'][i % 3], 'Comic Relief', w * .84)
 @item('vicplace', 190, 30)
 def f(c, w, h): bg(c, w, h, '#23262c', '#1b1e23'); edge(c, w, h, '#c9cbd0', 2); text(c, 'VICTORIA PLACE', w / 2, h / 2, 17, '#e6e6e2', 'Fira Sans SemiBold', w * .88)
 @item('ghhang', 120, 170)

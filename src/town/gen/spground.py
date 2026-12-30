@@ -165,6 +165,19 @@ def plates(s):
                 h = random.Random(f"{r['name']}{int(q[0])}{int(q[1])}")
                 if h.random() < .12: continue
                 f = -inw * .75 + n * sd * -.66; f /= np.linalg.norm(f); right = np.array([-f[1], f[0]]); right = right if np.cross([right[0], 0, right[1]], [0, 1, 0]) @ np.array([f[0], 0, f[1]]) > 0 else -right; panel(s, q, right, 'st:' + r['name'], 1.12, .42, .185, (.55, .55, .54), True, .02, True, .016); break
+def totem3(s, e, U, dn, name, w, h, col, dep=.42):
+    """a tall sign slab standing on the ground, lettered on both faces"""
+    import json as js; a = js.load(open(TMP + 'signs3.json'))[name]; W = s.W if hasattr(s, 'W') else s.w; y = s.gy(*e) - .12; U = np.array(U, float); N = np.array([dn[0], dn[1]], float); P = lambda u, v, d: (e[0] + (U[0] * u + N[0] * d) * S, y + v * S, e[1] + (U[1] * u + N[1] * d) * S); k = (.55,) * 3 if NIGHT else (0, 0, 0)
+    for sg in (1, -1):
+        q = [(-w / 2, .1), (w / 2, .1), (w / 2, h), (-w / 2, h)]; up = np.cross([U[0], 0, U[1]], [0, 1, 0]) @ np.array([N[0], 0, N[1]]) * sg > 0; q = q if up else [(-u, v) for u, v in q]; d = sg * dep / 2; W.poly('trim', [P(u, v, d) for u, v in q], col, dirt=.3, dens=5); W.poly('sign3', [P(u * .98, v if v < 1 else v - .05, d + sg * .012) for u, v in ((q[0][0], .1), (q[1][0], .1), (q[2][0], h), (q[3][0], h))], k, uv=[(a[0], a[1]), (a[2], a[1]), (a[2], a[3]), (a[0], a[3])], dens=9)
+        z = [P(sg * w / 2, .1, dep / 2), P(sg * w / 2, .1, -dep / 2), P(sg * w / 2, h, -dep / 2), P(sg * w / 2, h, dep / 2)]; W.poly('trim', z, col, dens=4, two=True)
+    W.poly('trim', [P(-w / 2, h, -dep / 2), P(w / 2, h, -dep / 2), P(w / 2, h, dep / 2), P(-w / 2, h, dep / 2)], col, dens=4, two=True); W.solids.append([[float(x) for x in P(u, 0, d)[::2]] for u, d in ((-w / 2, -dep / 2), (w / 2, -dep / 2), (w / 2, dep / 2), (-w / 2, dep / 2))])
+def feather(s, q, U, k):
+    """a feather flag on a bent pole"""
+    W = s.W if hasattr(s, 'W') else s.w; y = s.gy(*q); P = lambda u, v: (q[0] + U[0] * u * S, y + v * S, q[1] + U[1] * u * S); col = ((.62, .47, .03), (.014, .022, .07))[k]; L = [(0, .9), (0, 3.0), (.05, 3.6), (.22, 4.0), (.5, 4.2)]; R = [(.62, 1.05), (.70, 3.0), (.72, 3.5), (.66, 3.95), (.5, 4.2)]
+    W.cyl('metal', P(0, -.05), P(0, 3.0), .02 * S, .016 * S, (.5, .5, .51), 5, dens=4)
+    for a, b, c_, d in zip(L, L[1:], R, R[1:]): W.poly('cloth', [P(*a), P(*c_), P(*d), P(*b)] if b != d else [P(*a), P(*c_), P(*b)], col, dens=6, two=True)
+    W.poly('cloth', [P(.16, 1.5), P(.5, 1.5), P(.54, 2.9), P(.16, 2.9)], tuple(min(.7, 2.2 * v + .03) for v in col) if k else (.014, .022, .07), dens=5, two=True) if 0 else None
 def special_ground(s):
     W = s.w; near = lambda p, k=0: s.box.buffer(k).contains(Point(p))
     for i, pk in enumerate(PARK): pk.intersects(s.big) and FULL.intersects(pk) and carpark(s, pk, i)
@@ -209,7 +222,7 @@ def special_ground(s):
         for t, dr, a0, a1 in ((20.0, 1, -17, 17), (14.6, 1, -13, 4)):
             for a in np.arange(a0, a1, 2.75): q = T_(a, t); hp.contains(Point(q).buffer(.9)) and r.random() < .92 and s.car(q, b['d'] * dr, random.Random(int(a * 10 + t * 1000)))
         for t in np.arange(-8, 9, 2.9): q = T_(-18.2, t); hp.contains(Point(q).buffer(.9)) and s.car(q, -U, random.Random(int(t * 10 + 5000)))
-        q = T_(12.5, 24.5); e = min((T_(a, t) for a in (-19, 19) for t in (22.5, 23.5)), key=lambda q: PAVEP.distance(Point(q)) if not ROADP.buffer(.5).contains(Point(q)) else 99); near(e) and (panel(s, e, U if np.cross([U[0], 0, U[1]], [0, 1, 0]) @ np.array([b['d'][0], 0, b['d'][1]]) > 0 else -U, 'ptotem', 1.6, .3, 3.95, (.012, .014, .018), False, .75, True, .13))
+        q = T_(12.5, 24.5); e = min((T_(a, t) for a in (-19, 19) for t in (22.5, 23.5)), key=lambda q: PAVEP.distance(Point(q)) if not ROADP.buffer(.5).contains(Point(q)) else 99); near(e) and totem3(s, e, U, b['d'], 'peugv', 1.7, 5.3, (.012, .018, .048)); [feather(s, T_(a, 22.6), U, k) for a, k in ((-15, 0), (-9, 1), (-3, 0), (3, 1), (9, 0)) if near(T_(a, 22.6)) and hp.contains(Point(T_(a, 22.6)))]
         NIGHT and [W.lamps.append(np.array([*(T_(a, 17.3)[:1]), s.gy(*T_(a, 17.3)) + 5.4 * S, T_(a, 17.3)[1]])) for a in (-9, 6) if near(T_(a, 17.3))]; [(lambda q: near(q) and (W.cyl('metal', (q[0], s.gy(*q) - .1, q[1]), (q[0], s.gy(*q) + 5.6 * S, q[1]), .07 * S, .045 * S, (.27, .275, .28), 8), W.cyl('glow', (q[0], s.gy(*q) + 5.5 * S, q[1]), (q[0], s.gy(*q) + 5.6 * S, q[1]), .22 * S, .22 * S, (.95, .82, .62), 10, True, occ=False), W.solids.append([[float(q[0] + x), float(q[1] + z)] for x, z in ((-.07, -.07), (.07, -.07), (.07, .07), (-.07, .07))])))(T_(a, 17.3)) for a in (-9, 6)]
     b = SPB.get('esso')
     if b is not None and near(b['cen'], 26):
