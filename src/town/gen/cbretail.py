@@ -268,3 +268,60 @@ def l_murd(c):
             if dirF(F, c.b['d']) > .5: (F.box('trim', u + .9, u + w - .9, lo, lo + 3.1, 0, .35, RDF, .2, 'flrtu', dens=6), F.holes.append((u + 1.2, 0, u + w - 1.2, lo + 2.8)), glaze(c, F, u + 1.3, lo + .08, w - 2.6, 2.6, 4, 'ioff', .6, (.05, .053, .058), -.36, door=1, lc=COOL, span=3)) if i % 3 == 1 else shutterb(c, F, u + 1.6, lo + .05, min(4., w - 3.), 3.6, (.30, .31, .32)) if i % 3 == 2 else glaze(c, F, u + 1.2, lo + .9, w - 2.4, 1.6, 4, 'ioff', .5, (.05, .053, .058), .08, lc=COOL, span=4)
         F.box('trim', -.4, L + .4, top - .3, top + .05, 0, .8, (.12, .125, .13), .2, 'flrtu', dens=4)
     blockwork(c, dict(mat='plain', col=LG, face=face, par=.3, cope=(.12, .125, .13), roof=lambda c, h, t, a: ('metal', (.36, .37, .375))))
+# ------------------------------------------------- three schools
+@landm(189710230)
+def l_chs(c):
+    """Clydebank High School: buff brick below, two floors of grey panels and long windows above, sea-green panels between them, pale bands at each floor"""
+    BUF, GRY, TEA, PAL, FRG = (.43, .275, .145), (.165, .17, .178), (.085, .27, .235), (.58, .59, .59), (.20, .21, .22)
+    def face(c, F, lo, top, outer, main):
+        L = F.W
+        if L < 2.5: F.zone(0, 0, L, top, 'plain', TEA); return
+        nf = max(1, round((top - lo) / 3.55)); fh = (top - lo) / nf; F.zone(0, 0, L, lo + fh, 'brick', BUF); nf > 1 and F.zone(0, lo + fh, L, top, 'plain', GRY)
+        n = max(1, round(L / 3.9)); w = L / n
+        for j in range(nf):
+            v = lo + j * fh
+            if j: F.box('trim', 0, L, v - .22, v + .18, 0, .10, PAL, .25, 'flrtu', dens=5)
+            for i in range(n):
+                u = i * w
+                if j == 0:
+                    if outer and i % 9 == 4: slabdoor(c, F, u + w / 2 - .8, v + .05, 1.6, 2.2, (.09, .10, .115), 2, .08, enter=False)
+                    else: glaze(c, F, u + .7, v + 1.0, w - 1.5, 1.55, 3, 'iclass', .5, FRG, .10, lc=COOL, span=3)
+                else: glaze(c, F, u + .1, v + .95, w - 1.15, 1.7, 4, 'iclass', .55, FRG, .08, lc=COOL, span=4); F.box('trim', u + w - .95, u + w - .05, v + .20, v + fh - .24, 0, .05, TEA, .15, 'flr', dens=5)
+        F.box('trim', -.1, L + .1, top - .35, top + .12, 0, .45 if outer else .1, PAL, .25, 'flrtu', dens=4)
+        if outer and L > 24: [pipe(c, F, x, lo, top - .4, UP) if 'pipe' in globals() else None for x in np.arange(w * 3, L - 2, w * 4)]
+    blockwork(c, dict(mat='brick', col=BUF, face=face, par=.3, cope=(.30, .31, .31), roof=lambda c, h, t, a: ('metal', (.26, .265, .27))))
+@landm(1334603279)
+def l_goldp(c):
+    """the primary school on Stewart Drive: a drum in long silver strips of three shades, and pavilions in weathered boards with a stone end"""
+    SS = [(.40, .43, .445), (.29, .325, .34), (.47, .49, .50), (.34, .375, .39)]; TM = (.285, .235, .185); FRG = (.16, .17, .175)
+    def face(c, F, lo, top, outer, main):
+        L = F.W; k = int(F.O[0] * 7 + F.O[2] * 13)
+        if L < 4.6 and top - lo > 5:                                             # a piece of the drum
+            n = max(3, round((top - lo) / .52)); h = (top - lo) / n
+            for j in range(n): q = SS[(k // 3 * 5 + j * 7 + (j * j) % 5) % 4]; F.zone(0, lo + j * h, L, lo + (j + 1) * h, 'plain', q); F.box('trim', 0, L, lo + (j + 1) * h - .02, lo + (j + 1) * h, 0, .015, tuple(.6 * v for v in q), 0, 'f', dens=4, occ=False)
+            return
+        F.zone(0, 0, L, lo + .35, 'brick', (.09, .09, .095)); r_ = c.r
+        if L < 5: F.zone(0, lo, L, top, 'rubble', (.36, .30, .215)); return
+        n = max(1, round(L / 6.2)); w = L / n
+        for i in range(int(L / .28)):
+            x = i * .28 + .135; q = int(x / w); in_ = outer and q * w + 1.1 < x < (q + 1) * w - 1.1; v0, v1 = (lo + .1, lo + 2.4) if q % 3 == 1 else (lo + .95, lo + 2.45); cl = V(TM, r_, .14)
+            for a_, b_ in (((lo + .35, v0), (v1, top - .05)) if in_ else ((lo + .35, top - .05),)):
+                if b_ - a_ > .06: F.box('trim', i * .28 + .015, i * .28 + .255, a_, b_, 0, .045, cl, .4, 'flrtu' if in_ else 'flr', dens=6, occ=False)
+        for i in range(n):
+            if outer: glaze(c, F, i * w + 1.2, lo + (.1 if i % 3 == 1 else .95), w - 2.4, 2.3 if i % 3 == 1 else 1.5, 4, 'iclass', .6, FRG, .02, door=1 if i % 3 == 1 else None, lc=WRM, span=4)
+        F.box('trim', -.5, L + .5, top - .12, top + .18, 0, .9 if outer else .1, (.40, .41, .41), .25, 'flrtu', dens=4)
+    blockwork(c, dict(mat='plain', col=SS[0], face=face, par=.12, cope=(.42, .43, .43), roof=lambda c, h, t, a: ('metal', (.40, .41, .42))))
+@landm(116581683)
+def l_whitp(c):
+    """the 1960s school on Cochno Street: brown roughcast and brown brick, long blue-framed windows"""
+    DSH, BRN, BLU = (.265, .225, .165), (.20, .095, .06), (.10, .24, .42)
+    def face(c, F, lo, top, outer, main):
+        L = F.W; nf = 2 if top - lo > 5.6 else 1; fh = (top - lo - .3) / nf; F.zone(0, 0, L, lo + .55, 'brick', BRN)
+        if L < 3: return
+        if L < 9 and nf == 2: F.zone(0, 0, L, top, 'brick', BRN)
+        n = max(1, round(L / 3.4)); w = L / n
+        for j in range(nf):
+            for i in range(n):
+                if L > 16 or i % 2 == 0: glaze(c, F, i * w + .2, lo + j * fh + .75, w - .4, min(2.0, fh - 1.2), 3, 'iclass', .55, BLU, .08, lc=COOL, span=3); F.zone(i * w + .2, lo + j * fh + .2, (i + 1) * w - .2, lo + j * fh + .72, 'plain', (.20, .33, .46)) if L > 16 else None
+        outer and L > 12 and slabdoor(c, F, L * .5 - .8, lo + .05, 1.6, 2.2, BLU, 2, .1, enter=False) if nf == 1 else None; F.box('trim', -.1, L + .1, top - .3, top + .05, 0, .25, (.30, .28, .25), .3, 'flrtu', dens=4)
+    blockwork(c, dict(mat='dash', col=DSH, face=face, par=.2, cope=(.20, .19, .17), roof=lambda c, h, t, a: ('felt', (.11, .11, .115))))
