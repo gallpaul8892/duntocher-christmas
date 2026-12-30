@@ -127,7 +127,15 @@ def _medians():
         if not m.is_empty: out.append((m, LineString([((a.x + b.x) / 2, (a.y + b.y) / 2) for a, b in q])))
     return out
 MEDIANS = cached('medians', _medians); MEDP = unary_union([m for m, l in MEDIANS] or [Polygon()])
-def ground_polys(): g = dict(cached('ground', _merge)); g['ROAD'] = g['ROAD'].difference(MEDP); return g
+DECKF = pickle.load(open(TMP + 'deckfoot.pkl', 'rb')) if os.path.exists(TMP + 'deckfoot.pkl') else None      # mkfoot.py
+_GP = {}
+def _ground2():
+    g = dict(cached('ground', _merge)); g['ROAD'] = g['ROAD'].difference(MEDP)
+    if DECKF: g['ROAD'] = g['ROAD'].union(DECKF['R'].difference(P['BL'])).buffer(.03).buffer(-.03); g['PAVE'] = g['PAVE'].union(DECKF['P'].difference(P['BL'])).difference(g['ROAD']).buffer(-.05).buffer(.05); g['PATH'] = g['PATH'].difference(DECKF['P']); g['TRAIL'] = g['TRAIL'].difference(DECKF['P'])
+    return g
+def ground_polys():
+    if not _GP: _GP.update(cached('ground2', _ground2))
+    return dict(_GP)
 # ------------------------------------------------ water, woods, open land
 def _nature():
     burns, woods, green, pitch, play = [], [], [], [], []

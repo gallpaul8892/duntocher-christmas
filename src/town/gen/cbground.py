@@ -226,7 +226,7 @@ def medians(s):
             continue
         while d < l.length - 2:
             p = l.interpolate(d); h = r.uniform(5.2, 7.8); kd = r.choice([2, 2, 3, 6]); ok_ = r.random() < .9; d += r.uniform(5.2, 6.8)
-            if ok_ and s.big.contains(p) and m.contains(p.buffer(.35)) and all(math.hypot(t[1] - p.x, t[2] - p.y) > 3.4 for t in s.trees): s.trees.append((kd, p.x, p.y, h))
+            if ok_ and s.big.contains(p) and not (DECKF and DECKF['H'].distance(p) < .9) and m.contains(p.buffer(.35)) and all(math.hypot(t[1] - p.x, t[2] - p.y) > 3.4 for t in s.trees): s.trees.append((kd, p.x, p.y, h))
 SOLW = ((409.6, 1784.2), (420.6, 1793.8)); SOLAWN = Polygon([(396.6, 1777.4), (403., 1779.8), (406.4, 1783.2), (402.4, 1787.4), (399., 1785.4), (396.4, 1782.2)]).buffer(.8).buffer(-.4)
 def solidarity(s):
     """Solidarity Plaza: a white wall with its name on it, a tall grey stone, and four trees on a lawn inside a low black edge"""

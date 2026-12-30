@@ -34,7 +34,7 @@ def bridge(s, b):
     if b['id'] == 1201366131: return renfrew(s, b)
     if b['id'] in cbdeck.TWIN: return twindeck(s) if b['id'] == cbdeck.TWIN[0] else None
     W = s.w; Q = _sect(b); k = b['k']; foot = k == 'foot'; hw = min(b['half'], 1.0) if foot else b['half']; th = (.28 if foot else .9 if k == 'road' else 1.1) * S; CO = (.36, .35, .33); red = k == 'rail' and any(q[1] == 'road' for q in b['low']); RED = (.36, .030, .026); ST = (.13, .17, .20) if foot or k == 'rail' else (.30, .29, .27); r = random.Random(b['id']); wr = b['w']; steps = b['g'].get('highway') == 'steps'
-    JA, JB = JOIN.get(b['id'], (Polygon(), Polygon())); JA, JB = JA.buffer(.12), JB.buffer(-.05)
+    JA, JB = JOIN.get(b['id'], (Polygon(), Polygon())); JW = JA.buffer(.55); JA, JB = JA.buffer(.12), JB.buffer(-.05)
     low = unary_union([l.buffer(w + (.6 if kk != 'rail' else 1.3), cap_style=2) for i, kk, l, w, sd in b['low']]) if b['low'] else Polygon(); under = lambda x, z: hgt.h1(x, z)
     for (t0, p0, n0, y0), (t1, p1, n1, y1) in zip(Q, Q[1:]):
         m = (p0 + p1) / 2
@@ -51,7 +51,7 @@ def bridge(s, b):
             sd = b['side']; top(-wr, wr, 'road', GCOL['road'], .03)
             for g in (1, -1):
                 a, c = (wr, hw) if g > 0 else (-hw, -wr)
-                if not JA.is_empty and JA.contains(Point(m + (n0 + n1) / 2 * (wr + hw) / 2 * g)): top(a, c, 'road', GCOL['road'], .03); continue
+                if not JW.is_empty and JW.contains(Point(m + (n0 + n1) / 2 * (wr + hw) / 2 * g)): top(a, c, 'road', GCOL['road'], .03); continue
                 top(a, c, 'pave2', GCOL['pave'], .03 + KH); v = [P3(p0, n0, wr * g, y0 + .03), P3(p1, n1, wr * g, y1 + .03), P3(p1, n1, wr * g, y1 + .03 + KH), P3(p0, n0, wr * g, y0 + .03 + KH)]; W.poly('plain', v if g < 0 else v[::-1], (.23, .225, .215), None, .4, dens=4)
         else: top(-hw, hw, 'chips', (.13, .12, .11))
         # edge beams and the underside
@@ -82,6 +82,7 @@ def bridge(s, b):
                 for i in range(m_): e0, e1 = a + (c - a) * i / m_, a + (c - a) * (i + 1) / m_; f0, f1 = y0 + (y1 - y0) * i / m_, y0 + (y1 - y0) * (i + 1) / m_; z = (e0 + e1) / 2; W.put('rail', (z[0], (f0 + f1) / 2 + .05, z[1]), u, LL / m_, 1.2 * S, (1, 1, 1), r.random(), sh=(f1 - f0) / (LL / m_), n=0.)
             else:
                 h = 1.15 * S; v = [(a[0], y0, a[1]), (c[0], y1, c[1]), (c[0], y1 + h, c[1]), (a[0], y0 + h, a[1])]; pc = (.05, .052, .056) if red else ST; W.poly('plain', v, pc, None, .5, dens=5); W.poly('plain', v[::-1], pc, None, .5, dens=5)
+    for e in (0, 1): apron(s, b, Q, e)
     # piers, kept out of the way beneath
     LN = Q[-1][0]; gap = 9.5 if foot else 13.; n = max(0, int(LN / gap)); at = [LN * (i + 1) / (n + 1) for i in range(n)]
     for t in at:
@@ -98,6 +99,28 @@ def bridge(s, b):
         for t, p, n, y in (Q[0], Q[-1]):
             if not s.inside(*p) or JA.contains(Point(p)): continue
             g = min(under(*(p + n * o)) for o in (-hw, 0, hw)) - .8; a, c = p - n * hw, p + n * hw; v = [(a[0], g, a[1]), (c[0], g, c[1]), (c[0], y, c[1]), (a[0], y, a[1])]; W.poly('rubble2' if r.random() < .5 else 'brick', v, (.22, .18, .135), None, .7, dens=5); W.poly('plain', v[::-1], CO, None, .7, dens=3)
+def apron(s, b, Q, e):
+    """where the deck meets the street: a skin over the last few steps of one and the first few of the other, so there's no lip between them"""
+    W = s.w; foot = b['k'] == 'foot'; hw = min(b['half'], 1.) if foot else b['half']; wr = b['w']; l = b['l']; L = l.length; q0 = Q[0] if e == 0 else Q[-1]; q1 = Q[1] if e == 0 else Q[-2]; p = q0[1]; u = p - q1[1]; u = u / (np.linalg.norm(u) + 1e-9); n = np.array([-u[1], u[0]]); dd, yy = zip(*deck_of(b))
+    if not s.inside(*p) or JOIN.get(b['id'], (Polygon(),))[0].buffer(.3).contains(Point(p)): return
+    if abs(float(hgt.h1(*(p + u * 2.))) - q0[3]) > 1.2: return                    # it runs on to another bridge
+    TT = [t for t in (-2.6, -1.7, -.9, -.3, 0., .5, 1.1, 1.8, 2.6) if -t < L * .45]
+    def lev(o, t, up):
+        x = p + u * t + n * o; g = float(hgt.h1(*x)) + up + .016
+        if t <= 0: return x, max(float(np.interp(L + t if e else -t, dd, yy)) + .034 + (0 if foot else up), g)
+        f = t / TT[-1]; f = f * f * (3 - 2 * f); d = q0[3] + .034 + (0 if foot else up); return x, max(d * (1 - f) + g * f, g)
+    bands = [(np.linspace(-hw, hw, 4), 'pave2', 'pave', 0.)] if foot else [(np.linspace(-wr, wr, 6), 'road', 'road', 0.), (np.linspace(-hw, -wr, 3), 'pave2', 'pave', KH), (np.linspace(wr, hw, 3), 'pave2', 'pave', KH)]
+    JW = JOIN.get(b['id'], (Polygon(),))[0].buffer(.55); inn = [g for g in (1, -1) if any(JW.contains(Point(p + u * t + n * g * (wr + hw) / 2)) for t in (0., 1.4))] if not JW.is_empty else []; bands = [(o, 'road', 'road', 0.) if m_ == 'pave2' and not foot and np.sign(o.mean()) in inn else (o, m_, c_, z_) for o, m_, c_, z_ in bands]
+    for OO, mt, cl, up in bands:
+        if OO[-1] - OO[0] < .08: continue
+        for a, c in zip(OO, OO[1:]):
+            for t0, t1 in zip(TT, TT[1:]):
+                v = [lev(o, t, up) for o, t in ((a, t0), (a, t1), (c, t1), (c, t0))]; _decktop(W, np.array([(x[0], y, x[1]) for x, y in v]), mt, GCOL[cl])
+    if not foot:
+        for g in (1, -1):
+            if g in inn: continue
+            for t0, t1 in zip(TT, TT[1:]):
+                (x0, y0), (x1, y1) = lev(wr * g, t0, 0.), lev(wr * g, t1, 0.); (_, Y0), (_, Y1) = lev(wr * g, t0, KH), lev(wr * g, t1, KH); v = [(x0[0], y0, x0[1]), (x1[0], y1, x1[1]), (x1[0], Y1, x1[1]), (x0[0], Y0, x0[1])]; [W.poly('plain', z, (.23, .225, .215), None, .4, dens=4) for z in (v, v[::-1])]
 def twindeck(s):
     """the sloping bit of Dock Street over the Yoker Burn"""
     W = s.w; L = [cbdeck.twin(n) for n in range(cbdeck.TWN + 1)]; n_ = cbdeck.TWN; r = random.Random(5); th = .8 * S; ST = (.30, .29, .27)

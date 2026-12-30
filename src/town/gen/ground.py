@@ -185,7 +185,7 @@ def kerbs(s):
                 nf = nrm(np.cross(v[1] - v[0], v[2] - v[0])); m.add(v, nf, T_, col, .5, 'g', [[0, 1, 2], [0, 2, 3]])
             o += d
 def nature(s):
-    W = s.w; r = s.r; hard = unary_union([s.roadb, s.pavb, PATHP.intersection(s.big), TRAILP.intersection(s.big).buffer(.9)]).buffer(.8); bl = P['BL'].intersection(s.big.buffer(6)); plots = unary_union([p['poly'] for b, p, q in s.plots if p['poly'] is not None]) if s.plots else Polygon(); no = prep(unary_union([hard, bl.buffer(2.0), PITCH.intersection(s.big)] + s.clear)); wood = WOOD.intersection(s.big); wp = prep(wood); bw = unary_union([LineString(q).buffer(b * .75 + .5) for q, w, b, n in hgt.BURNS if LineString(q).intersects(s.big)]) if hgt.BURNS else Polygon(); bp = prep(bw); fp = FULL.contains(s.box) or FULL.intersects(s.box)
+    W = s.w; r = s.r; hard = unary_union([s.roadb, s.pavb, PATHP.intersection(s.big), TRAILP.intersection(s.big).buffer(.9)] + ([DECKF['H'].intersection(s.big)] if DECKF else [])).buffer(.8); bl = P['BL'].intersection(s.big.buffer(6)); plots = unary_union([p['poly'] for b, p, q in s.plots if p['poly'] is not None]) if s.plots else Polygon(); no = prep(unary_union([hard, bl.buffer(2.0), PITCH.intersection(s.big)] + s.clear)); wood = WOOD.intersection(s.big); wp = prep(wood); bw = unary_union([LineString(q).buffer(b * .75 + .5) for q, w, b, n in hgt.BURNS if LineString(q).intersects(s.big)]) if hgt.BURNS else Polygon(); bp = prep(bw); fp = FULL.contains(s.box) or FULL.intersects(s.box)
     g = 4.7; keep = []
     for i in range(int(TS / g) + 1):
         for j in range(int(TS / g) + 1):

@@ -47,7 +47,12 @@ class Tile:
     def inside(s, x, z): return s.x0 <= x < s.x0 + TS and s.z0 <= z < s.z0 + TS
     # ---- kit pieces laid along a line on the ground
     def panels(s, name, pts, h, bay, A=(1, 1, 1), B=(1, 1, 1), lift=0, end=None):
-        for p, q in zip(pts, pts[1:]):
+        dh = None
+        if DECKF and name in ('palis', 'tim', 'pal'):                                # no fence across the way on to a bridge
+            dh = s.__dict__.get('_dh'); dh = dh if dh is not None else DECKF['H'].intersection(s.big.buffer(8)); s._dh = dh
+        seg = list(zip(pts, pts[1:]))
+        if dh is not None and not dh.is_empty: seg = [(z.coords[0], z.coords[-1]) for p, q in seg for z in (lambda g: getattr(g, 'geoms', [g]))(LineString([p, q]).difference(dh)) if z.geom_type == 'LineString' and z.length > .25] if any(LineString([p, q]).intersects(dh) for p, q in seg) else seg
+        for p, q in seg:
             p, q = np.array(p, float), np.array(q, float); L = np.linalg.norm(q - p)
             if L < .25: continue
             n = max(1, round(L / (bay * S))); u = (q - p) / L
