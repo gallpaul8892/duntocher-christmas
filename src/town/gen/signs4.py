@@ -41,7 +41,7 @@ board('kane', 3.4, .8, '#3a2338', ('Hair by Kane', .5, .5, .54, '#f0dfe6', LO, d
 board('rollsh', 5.0, .95, '#f0efea', ('The Great Wee', .5, .28, .32, '#b3262c', PO, dict(max=.7, bold=1)), ('ROLL SHOP', .5, .70, .44, '#1f2226', AB, dict(max=.86)), dark=1.)
 board('omni', 5.0, 1.2, '#24262b', ('OMNIPLEX', .5, .38, .52, '#ee5a4a', PO, dict(gap=.08, bold=1)), ('CINEMAS', .5, .80, .24, '#e9e7e2', PO, dict(gap=.4)), dark=.95)
 board('stpeter', 7.0, 1.0, '#e9eaea', ('St Peter the Apostle High School', .5, .5, .44, '#2a3a6c', PO, dict(max=.92)), dark=1.)
-# ---- from Paul's pictures of 30 December: Chalmers Street, the foot of Kilbowie Road, the canal, Montrose Street
+# ---- from the pictures of 30 December: Chalmers Street, the foot of Kilbowie Road, the canal, Montrose Street
 def chequer(c, X, Y, x, y, w, h, nx, ny, a='#f3f4f6', b='#16306e'):
     [rect(c, X * x + X * w * i / nx, Y * y + Y * h * j / ny, X * w / nx + .4, Y * h / ny + .4, a if (i + j) % 2 else b) for i in range(nx) for j in range(ny)]
 board('coopfa', 17.6, .80, '#e2d2ae', ('CLYDEBANK CO-OPERATIVE SOCIETY LIMITED', .5, .5, .50, '#a03324', LO, dict(gap=.13)), dark=.94)

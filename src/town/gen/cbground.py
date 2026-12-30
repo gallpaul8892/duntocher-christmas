@@ -391,7 +391,7 @@ def _up(q): return q if np.cross(np.subtract(q[1], q[0]), np.subtract(q[2], q[0]
 def canalside(s):
     W = s.w; r = random.Random(7)
     for rd in ROADS:                                                       # the bar railing along Kilbowie Road, above the shopping centre's yard
-        if rd['name'] != 'Kilbowie Road' or not rd['new'] or not rd['line'].intersects(s.big): continue
+        if 1 or rd['name'] != 'Kilbowie Road' or not rd['new'] or not rd['line'].intersects(s.big): continue      # now in cbpaulg2.py
         c = np.array(rd['line'].coords)[:, :2]; c = c if c[-1][1] > c[0][1] else c[::-1]; l = LineString(c).intersection(sbox(500, 1392, 600, 1640))
         for q in parts(l):
             if q.length < 4: continue

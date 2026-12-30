@@ -64,3 +64,87 @@ def firethings(s):
 _paulpre, _paulthings = paulpre, paulthings
 def paulpre(s): _paulpre(s); FIREZ.intersects(s.big) and firepre(s); 'kilbpre' in globals() and KILZ.intersects(s.big) and kilbpre(s)
 def paulthings(s): _paulthings(s); FIREZ.intersects(s.big) and firethings(s); 'kilbthings' in globals() and KILZ.intersects(s.big) and kilbthings(s)
+# ---------------------------------------- Kilbowie Road from the canal up to Montrose Street
+KILZ = sbox(470, 1238, 640, 1640); _KB = [r for r in ROADS if r['name'] == 'Kilbowie Road' and r['line'].intersects(sbox(500, 1240, 600, 1640)) and r['w'] > 2.8]
+def _kbx(z):
+    """the middle of Kilbowie Road at a given latitude, and which way it runs (southwards)"""
+    l = LineString([(400, z), (700, z)]); q = [r['line'].intersection(l) for r in _KB]; x = [g.x for p in q if not p.is_empty for g in getattr(p, 'geoms', [p]) if g.geom_type == 'Point' and 480 < g.x < 610]; return float(np.mean(x)) if x else None
+_KZ = [z for z in np.arange(1244., 1639., 4.) if _kbx(z) is not None]; _KX = [_kbx(z) for z in _KZ]
+def kbp(z, o):
+    """a point o units east (+) or west (-) of the middle of the road"""
+    x = float(np.interp(z, _KZ, _KX)); d = np.array([float(np.interp(z + 3, _KZ, _KX)) - float(np.interp(z - 3, _KZ, _KX)), 6.]); d = d / np.linalg.norm(d); n = np.array([d[1], -d[0]]); return np.array([x, z]) + n * o
+kbl = lambda z0, z1, o, st=8.: [kbp(z, o if np.isscalar(o) else np.interp(z, [z0, z1], o)) for z in np.linspace(z0, z1, max(2, int(abs(z1 - z0) / st) + 1))]
+def kilbpre(s):
+    W = s.w; E0 = 4.75; r = random.Random(s.I * 5 + s.J)
+    # the strip between the main road and the service road: rough grass, then the ground falls away behind a wall
+    g = Polygon([tuple(p) for p in kbl(1533, 1622, 4.65)] + [tuple(p) for p in kbl(1622, 1533, (8.6, 7.4))]); s.surf.append(('grass', g, (.105, .110, .044), 1)); g2 = Polygon([tuple(p) for p in kbl(1410, 1530, 5.0)] + [tuple(p) for p in kbl(1530, 1410, (7.4, 9.0))]); s.surf.append(('grass', g2, (.085, .092, .040), 1))
+    s.panels('guard', kbl(1579.5, 1620, 4.95), 1.15, 2.)
+    BW, BC = (.082, .064, .052), (.20, .19, .17); wl = kbl(1533.4, 1577.5, 5.0); s.wall(wl, 1.35, .40, 'brick', BW, BC, dirt=.9); s.pier(wl[0], np.array([.1, 1.]), 1.6, 'brick', BW, .62); s.pier(wl[-1], np.array([.1, 1.]), 1.45, 'brick', BW, .5)
+    # a concrete upstand and bronze bars above the lower car park
+    BZ = (.62, .55, .46)
+    for z0, z1 in ((1416.5, 1474.0), (1479.5, 1528.8), (1337.0, 1406.6)): s.wall(kbl(z0, z1, 5.05), .34, .34, 'plain', (.25, .24, .22), (.28, .27, .25), dirt=.8); s.panels('rail', kbl(z0, z1, 5.05), 1.45, 2.4, BZ, BZ)
+    s.pier(kbp(1408.4, 5.4), np.array([.2, 1.]), 1.35, 'brick', (.115, .062, .050), 1.6); s.pier(kbp(1415.6, 5.2), np.array([.2, 1.]), 1.2, 'brick', (.115, .062, .050), .6)
+    # west side: brick wall by Spectrum House, blue palisade, the care home's blue railings on a dwarf wall
+    s.wall(kbl(1336, 1390, -5.0), 1.75, .36, 'brick', (.265, .095, .060), (.15, .12, .10), dirt=.7); s.panels('palis', kbl(1392.5, 1438, -5.4), 2.1, 2.4, (.10, .20, .55), (.10, .20, .55)); s.panels('guard', kbl(1346, 1388, -3.55), 1.1, 2.); s.panels('guard', kbl(1348, 1405, 3.55), 1.1, 2.)
+    cw = kbl(1508.5, 1531, -5.0); s.wall(cw, .72, .30, 'brick', (.115, .075, .055), (.20, .185, .165), dirt=.8); s.panels('rail', cw, 1.75, 2., (.6, 1.6, 5.5), (.6, 1.6, 5.5))
+    for z in (1531.6, 1535.4):
+        p = kbp(z, -5.0); s.pier(p, np.array([.1, 1.]), 2.3, 'plain', (.030, .075, .27), .72); y = s.gy(*p); s.inside(*p) and [W.cyl('trim', (p[0], y + a * S, p[1]), (p[0], y + b * S, p[1]), ra * S, rb * S, (.035, .10, .38), 14, dens=5) for a, b, ra, rb in ((2.34, 2.5, .22, .33), (2.5, 2.72, .33, .36), (2.72, 2.94, .36, .26), (2.94, 3.05, .26, .02))]
+    for z0, z1, o, h in ((1552, 1562, -7.6, 2.0), (1564, 1572, -7.4, 1.8), (1574.5, 1580, -7.2, 1.9), (1583, 1594, -8.2, 2.3)): s.hedge([np.array(p) for p in kbl(z0, z1, o, 4.)], h, random.Random(int(z0)))
+    # the round beds at the business park's gate
+    for c_, rad in (((521.6, 1476.6), 4.4), ((519.0, 1501.4), 4.2)): s.surf += [('slab', Point(c_).buffer(rad + 1.5), (.19, .185, .17), 1), ('grass', Point(c_).buffer(rad), (.070, .098, .032), 0)]; s.clear.append(Point(c_).buffer(rad + 1.5)); [s.bush.append((k % 2, c_[0] + (rad - .9) * math.cos(k * .52), c_[1] + (rad - .9) * math.sin(k * .52), .62 + .22 * (k * 7 % 5) / 5)) for k in range(12) if s.inside(c_[0] + (rad - .9) * math.cos(k * .52), c_[1] + (rad - .9) * math.sin(k * .52))]
+    # the office block's front: a low dark wall with bars, lawn behind
+    ow = kbl(1259, 1291, -5.1); s.wall(ow, .55, .30, 'brick', (.075, .055, .045), (.15, .14, .125), dirt=.8); s.panels('rail', ow, 1.35, 2.); s.surf.append(('grass', Polygon([tuple(p) for p in kbl(1276, 1291, -5.3)] + [(558.4, 1291), (559.4, 1284), (561, 1276)]), (.074, .102, .034), 1))
+def kilbthings(s):
+    W = s.w; r = random.Random(s.I * 3 + s.J * 11); WHM = (.60, .61, .59)
+    yellows(s, 'Kilbowie Road', sbox(500, 1240, 600, 1342))
+    # the Clyde totem: two blue posts, a board of shop names, the oval sign on top
+    p = np.array([525.2, 1583.6])
+    if s.inside(*p):
+        v = np.array([.12, .993]); u = np.array([v[1], -v[0]]); y = s.gy(*p); BLU = (.020, .052, .30)
+        for sg in (1, -1): f = Frame(W, p - u * sg * 1.05 * S, p + u * sg * 1.05 * S, y, 1, 'trim', BLU); obox(s, f, 0, 2.1, .2, 10.4, 0, .22, 'trim', BLU) if sg > 0 else f.box('trim', 0, 2.1, .2, 10.4, .0, .001, BLU, .2, 'f', dens=5); [f.box('trim', a, a + .30, 0, 10.7, .0, .34, BLU, .2, 'flrt', dens=5) for a in (0, 1.8)]; sign3(None, f, 'clydn', .32, 1.5, 1.46, 6.2, .24, .8)
+        for sg in (1, -1):
+            f = Frame(W, p - u * sg * 1.6 * S, p + u * sg * 1.6 * S, y, 1, 'trim', (.62, .64, .66)); A_ = np.linspace(0, 2 * math.pi, 25)[:-1]; e = [(1.6 + 1.62 * math.cos(t), 9.1 + .92 * math.sin(t)) for t in A_]; a_ = SG4['clydh']; mu, mv, ru, rv = (a_[0] + a_[2]) / 2, (a_[1] + a_[3]) / 2, (a_[2] - a_[0]) / 2, (a_[3] - a_[1]) / 2; W.poly('sign4', [f.P(q, h, .52) for q, h in e], (.5,) * 3 if NIGHT else (0, 0, 0), uv=[(mu + ru * .97 * math.cos(t), mv + rv * .505 * math.sin(t)) for t in A_], dens=12)
+            for (q, h), (q1, h1) in zip(e, e[1:] + e[:1]): W.poly('trim', [f.P(q, h, 0), f.P(q1, h1, 0), f.P(q1, h1, .52), f.P(q, h, .52)][::-1], (.42, .43, .44), dens=5, two=True)
+        W.solids.append([list(map(float, p + u * a + v * b)) for a, b in ((-.75, -.2), (.75, -.2), (.75, .2), (-.75, .2))]); NIGHT and W.pts.append((np.array([p[0], y + 6.4 * S, p[1]]), (.7, .8, 1.), 1.6))
+    # cars along the back of the centre and in the lower car park
+    for z0, z1, o, st in ((1518, 1589, 5.6, 1.95), (1596, 1622, 5.2, 2.3), (1434, 1470, 6.2, 2.1)):
+        z = z0
+        while z < z1:
+            if random.Random(int(z * 10)).random() < .50:
+                wx_ = float(np.interp(z, [1431, 1474.4, 1474.5, 1514, 1514.1, 1593, 1594, 1626], [565.4, 558.5, 553.4, 546.8, 548.9, 535.8, 540.6, 535.3])); q = np.array([wx_ - o * .62, z]); s.inside(*q) and s.car(q, np.array([.987, .16]) * (1 if r.random() < .7 else -1), random.Random(int(z * 31)))
+            z += st
+    # skips and bins at the doors
+    for x, z in ((547.8, 1521), (543.9, 1545), (541.0, 1562.4), (537.3, 1599.0), (536.4, 1604.6), (535.0, 1613.5), (549.4, 1489)):
+        if s.inside(x, z): y = s.gy(x, z); f = bframe(s, (x, z), (.16, -.987), y, 'trim', (.03, .12, .06), 1.4); obox(s, f, 0, 1.4, .1, 1.3, -.5, .5, 'trim', (.03, .12, .06) if int(z) % 2 else (.05, .055, .06)); solid(s, f, 0, 1.4, -.5, .5)
+    # white masts either side of the footbridge to the doors
+    b = next((q for q in SP.BRIDGES if q['id'] == 188983084), None)
+    if b is not None:
+        dd, yy = zip(*deck_of(b)); l = b['l']
+        for t in (4.5, 9.0, 13.5, 18.0):
+            a, ua, na = off(l, min(t, l.length - .1))
+            for sg in (1, -1):
+                q = a + na * sg * (b['half'] + .45); y = float(np.interp(t, dd, yy))
+                if s.inside(*q): g_ = min(s.gy(*q), y) - .2; [W.cyl('trim', (q[0], c0, q[1]), (q[0], c1, q[1]), ra * S, rb * S, WHM, 9, dens=4) for c0, c1, ra, rb in ((g_, y + .6 * S, .16, .16), (y + .6 * S, y + 6.2 * S, .115, .10), (y + 6.2 * S, y + 6.4 * S, .15, .15))]; W.solids.append([[float(q[0] + a_), float(q[1] + b_)] for a_, b_ in ((-.12, -.12), (.12, -.12), (.12, .12), (-.12, .12))])
+    # banners along the fence at the corner of the business park, the judo club's by Spectrum House
+    for k in range(3):
+        p, q = np.array([507.6, 1492.6]) + np.array([6.4, 1.85]) * k, np.array([507.6, 1492.6]) + np.array([6.4, 1.85]) * (k + .93); m = (p + q) / 2
+        if s.inside(*m): y = s.gy(*m); f = Frame(W, q, p, y, 1, 'trim', (.4, .4, .4)); f = f if f.N[2] < 0 else Frame(W, p, q, y, 1, 'trim', (.4, .4, .4)); L_ = f.W; f.box('trim', 0, L_, .45, .45 + L_ / 10, 0, .03, (.5, .5, .5), .2, 'flrtu', dens=6); W.poly('trim', [f.P(L_, .45, -.005), f.P(0, .45, -.005), f.P(0, .45 + L_ / 10, -.005), f.P(L_, .45 + L_ / 10, -.005)], (.45, .45, .44), dens=5); sign3(None, f, 'banns', 0, .45, L_, L_ / 10, .035, .25); [W.cyl('trim', f.P(x, -.1, -.05), f.P(x, 1.5, -.05), .04 * S, .04 * S, (.06, .10, .07), 5, dens=4) for x in np.linspace(.1, L_ - .1, 4)]
+    p, q = kbp(1398.6, -5.25), kbp(1402.8, -5.25); m = (p + q) / 2
+    if s.inside(*m): f = Frame(W, p, q, s.gy(*m), 1, 'trim', (.5, .5, .5)); f = f if f.N[0] > 0 else Frame(W, q, p, s.gy(*m), 1, 'trim', (.5, .5, .5)); f.box('trim', .1, 3.3, .35, 1.95, .0, .04, (.6, .6, .6), .2, 'flrtu', dens=6); sign3(None, f, 'judo', .12, .37, 3.1, 1.55, .045, .25)
+    signon(s, tuple(kbp(1505.4, -6.3)), (.95, -.3), 'cctsig', 2.0, 1.6, 1.2, (.05, .10, .30), posts=2, back=(.05, .10, .34)); [flagpole(s, q, 8.5) for q in ((516.2, 1508.6), (512.4, 1511.6), (508.6, 1514.6))]
+    # danger boards on the parapets of the railway bridge
+    for z, sg in ((1315.4, 1), (1322.6, 1), (1316.4, -1), (1325.4, -1)):
+        p = kbp(z, sg * 4.36); d = kbp(z + 1, sg * 4.36) - p; d = d / np.linalg.norm(d); n = np.array([d[1], -d[0]]) * -sg
+        if s.inside(*p): y = float(s.gy(*kbp(z, sg * 2.5))) + .15; f = Frame(W, p + d * .32 * S, p - d * .32 * S, y, 1, 'trim', (.5, .4, .02)); f = f if f.N[[0, 2]] @ n > 0 else Frame(W, p - d * .32 * S, p + d * .32 * S, y, 1, 'trim', (.5, .4, .02)); f.box('trim', 0, .64, .35, 1.31, 0, .03, (.55, .45, .02), .2, 'flrtu', dens=7); sign3(None, f, 'danger', 0, .35, .64, .96, .035, .15)
+    # the tan hatched middle of the road above the shops, edged in white zigzag
+    for z in np.arange(1352., 1392., 1.6):
+        a, b_ = kbp(z, 0), kbp(z + 1.6, 0); m = (a + b_) / 2
+        if not s.big.contains(Point(m)): continue
+        d = (b_ - a) / np.linalg.norm(b_ - a); n = np.array([d[1], -d[0]]); k = int(round((z - 1352) / 1.6)); w0, w1 = (.62, .92) if k % 2 else (.92, .62); paint(s, [a + n * w0, b_ + n * w1, b_ - n * w1, a - n * w0], (.300, .235, .160), .55, .010); [paint(s, [a + n * e * w0 * 1.0, b_ + n * e * w1, b_ + n * e * (w1 - .11), a + n * e * (w0 - .11)], WHT, .4, .015) for e in (1, -1)]
+    # the wood on the east side, taller than the road is high, and the planting round Spectrum House
+    rr = random.Random(31)
+    for k in range(15): z = 1318 + k * 3.9; q = kbp(z, 8.6 + 3.2 * rr.random()); s.free_tree(tuple(q), rr.choice([0, 0, 1, 3]) if k else 1, 14.5 + 3.5 * rr.random())
+    for k in range(9): q = kbp(1340 + k * 5.6, -9.4 - 3. * rr.random()); s.free_tree(tuple(q), rr.choice([0, 1, 2]), 7.5 + 3 * rr.random())
+    for k in range(10): q = kbp(1393 + k * 4.6, -8.4 - 2. * rr.random()); s.inside(*q) and s.bush.append((k % 2, float(q[0]), float(q[1]), rr.uniform(1.2, 2.2)))
+    for (x, z), k_, h in (((511.2, 1553.8), 0, 10.5), ((509.6, 1562.6), 1, 11.5), ((507.2, 1572.4), 0, 12.), ((503.8, 1585.0), 0, 11.), ((515.8, 1541.5), 0, 11.5), ((513.4, 1546.6), 0, 12.5), ((563.6, 1286.4), 2, 12.0), ((560.2, 1291.6), 2, 9.5)): s.free_tree((x, z), k_, h)
+    for k in range(8): z = 1262 + k * 2.6; q = (float(kbp(z, -7.0)[0]), z); s.inside(*q) and not 1266 < z < 1272 and s.bush.append((k % 2, *q, .75 + .3 * rr.random()))

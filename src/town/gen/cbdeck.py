@@ -4,6 +4,7 @@ KH = .082
 def footprof(b):
     """a footbridge's own ups and downs, as the survey measured them"""
     l = b['l']; n = max(4, int(l.length / 1.5)); d = np.linspace(0, l.length, n + 1); p = np.array([l.interpolate(t).coords[0][:2] for t in d]); g = SP.gd(p); h = np.nan_to_num(SP.nd(p)); h = np.where(h < 11, h, np.nan); y = g + h; k = np.arange(len(y)); ok = np.isfinite(y); y = np.interp(k, k[ok], y[ok]); from scipy.ndimage import median_filter, gaussian_filter1d; y = median_filter(y, 5, mode='nearest'); y = gaussian_filter1d(y, 1.4, mode='nearest'); return d, y
+UPEND = {188983084: -41.3 * S, 1393943727: -41.3 * S}
 def deck_of(b):
     """[(distance, world height)] along the deck"""
     if b.get('prof'): return b['prof']
@@ -20,6 +21,7 @@ def deck_of(b):
             o = next((q for q in own if q['l'].distance(Point(end)) < 1.2), None)
             if o is not None and o['id'] < b['id']: dd, yy = zip(*deck_of(o)); e = float(np.interp(o['l'].project(Point(end)), dd, yy))
             i = 0 if k == 0 else -1; t = np.clip((d if k == 0 else l.length - d) / min(7., l.length * .4), 0, 1); y = y * t + e * (1 - t)
+        if b['id'] in UPEND: o = next((q for q in own if q['l'].distance(Point(l.coords[-1])) < 1.2 and q['id'] < b['id']), None); e1 = e1 if o is None else float(np.interp(o['l'].project(Point(l.coords[-1])), *zip(*deck_of(o)))); y = UPEND[b['id']] + (e1 - UPEND[b['id']]) * d / l.length      # it lands at an upstairs door
         lo = np.array([hgt.h1(*l.interpolate(t).coords[0][:2]) + KH + .02 for t in d]); y = np.maximum(y, lo); b['prof'] = [(float(a), float(c)) for a, c in zip(d, y)]
     else:
         n = max(4, int(l.length / 3)); d = np.linspace(0, l.length, n + 1); b['prof'] = [(float(t), float(SP.deckh(b, *l.interpolate(t).coords[0][:2]))) for t in d]
