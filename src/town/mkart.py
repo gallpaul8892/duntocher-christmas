@@ -1,6 +1,6 @@
 """the copy that lives inside Claude: the same game with its small street files packed nine to a file. python3 town/mkart.py outdir"""
 import os, re, sys, json, shutil
-R = '/home/claude/duntocher-christmas'; O = sys.argv[1]; shutil.rmtree(O, ignore_errors=True); os.makedirs(O + '/real'); G = {}; I = {}; n = 0
+R = '/home/claude/bankies-world'; O = sys.argv[1]; shutil.rmtree(O, ignore_errors=True); os.makedirs(O + '/real'); G = {}; I = {}; n = 0
 for f in sorted(os.listdir(R + '/real')):
     p = f'{R}/real/{f}'; m = re.match(r'([tf])_(-?\d+)_(-?\d+)_([dn])\.bin$', f)
     if m: k = 3 if m[1] == 't' else 4; G.setdefault((m[1], m[4], int(m[2]) // k, int(m[3]) // k), []).append(f)
