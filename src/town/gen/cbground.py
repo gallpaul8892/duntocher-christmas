@@ -227,7 +227,34 @@ def medians(s):
         while d < l.length - 2:
             p = l.interpolate(d); h = r.uniform(5.2, 7.8); kd = r.choice([2, 2, 3, 6]); ok_ = r.random() < .9; d += r.uniform(5.2, 6.8)
             if ok_ and s.big.contains(p) and m.contains(p.buffer(.35)) and all(math.hypot(t[1] - p.x, t[2] - p.y) > 3.4 for t in s.trees): s.trees.append((kd, p.x, p.y, h))
-def cbstuff(s): s.stops, s.sig = [], []; s.water = waters(s); cbays(s); playgrounds(s); hardground(s); barriers(s); graves(s); yboxes(s); medians(s); bridges(s); water(s); railway(s); platforms(s); canalside(s); erskine(s)
+SOLW = ((409.6, 1784.2), (420.6, 1793.8)); SOLAWN = Polygon([(396.6, 1777.4), (403., 1779.8), (406.4, 1783.2), (402.4, 1787.4), (399., 1785.4), (396.4, 1782.2)]).buffer(.8).buffer(-.4)
+def solidarity(s):
+    """Solidarity Plaza: a white wall with its name on it, a tall grey stone, and four trees on a lawn inside a low black edge"""
+    W = s.w; a, b = (np.array(p) for p in SOLW); u = (b - a) / np.linalg.norm(b - a); n = np.array([-u[1], u[0]]); L = np.linalg.norm(b - a) / S
+    if s.inside(*((a + b) / 2)) or s.inside(*a):
+        y = min(float(s.yoff(*(a + u * L * S * k))) for k in (0, .5, 1)) - .15; F = Frame(W, a, b, y, .01, 'harl', (.64, .64, .62)); F = F if F.N[0] * -.65 + F.N[2] * .76 > 0 else Frame(W, b, a, y, .01, 'harl', (.64, .64, .62))
+        if s.inside(*((a + b) / 2)):
+            for x0, x1, h in ((0., L * .74, 2.35), (L * .80, L, 1.9)): F.box('harl', x0, x1, 0, h, -.2, .2, (.64, .64, .62), .5, 'flrt', dens=7); F.box('harl', x0, x1, 0, h, -.21, -.2, (.6, .6, .58), .5, 'f', dens=4); W.poly('harl', [F.P(x1, 0, -.2), F.P(x0, 0, -.2), F.P(x0, h, -.2), F.P(x1, h, -.2)], (.62, .62, .60), dirt=.5, dens=5); W.solids.append([[float(v[0]), float(v[2])] for v in (F.P(x0, 0, -.2), F.P(x1, 0, -.2), F.P(x1, 0, .2), F.P(x0, 0, .2))])
+            sign3(type('Q', (), dict(w=W))(), F, 'solid', .4, .55, L * .74 - .8, 1.5, .205, .4)
+        if s.inside(*a): p = a - u * 1.5 * S if F.P(0, 0, 0)[0] < F.P(1, 0, 0)[0] else a - u * 1.5 * S; y1 = float(s.yoff(*p)) - .15; G = Frame(W, p - u * .5 * S, p + u * .5 * S, y1, .01, 'plain', (.17, .172, .18)); [Q_.box('plain', 0, 1., 0, 7.0, -.6, .0, (.17, .172, .18), .4, 'flrt', dens=6) for Q_ in (G, Frame(W, p + u * .5 * S, p - u * .5 * S, y1, .01, 'plain', (.17, .172, .18)))]; W.solids.append([[float(p[0] + e), float(p[1] + f)] for e, f in ((-.45, -.45), (.45, -.45), (.45, .45), (-.45, .45))])
+    if s.inside(*SOLAWN.centroid.coords[0]):
+        c = np.array(SOLAWN.exterior.coords); i_ = np.array(SOLAWN.buffer(-.28).exterior.coords); st = lambda q, h: (float(q[0]), float(s.yoff(*q)) + h * S, float(q[1])); BK = (.045, .047, .052)
+        for p, q in zip(c, c[1:]): W.poly('plain', [st(p, -.1), st(q, -.1), st(q, .42), st(p, .42)], BK, dirt=.3, dens=7, two=True); z = [SOLAWN.buffer(-.28).exterior.interpolate(SOLAWN.buffer(-.28).exterior.project(Point(k))).coords[0] for k in (p, q)]; W.poly('plain', [st(p, .42), st(q, .42), st(z[1], .42), st(z[0], .42)], BK, dirt=.3, dens=7, two=True); W.poly('plain', [st(z[0], -.1), st(z[1], -.1), st(z[1], .42), st(z[0], .42)], BK, dirt=.3, dens=5, two=True)
+        e_ = np.array(SOLAWN.simplify(.25).exterior.coords); [s.w.solids.append([[float(v[0]), float(v[1])] for v in LineString([p, q]).buffer(.10, cap_style=2).exterior.coords[:-1]]) for p, q in zip(e_, e_[1:])]; s.trees[:] = [t for t in s.trees if not SOLAWN.buffer(3).contains(Point(t[1], t[2]))]; s.trees += [(1, 398.6, 1780.4, 8.6), (1, 402.2, 1781.8, 9.4), (1, 401.2, 1785.0, 8.8), (1, 404.6, 1783.6, 8.2)]
+def lightpoles(s):
+    """the light columns down the middle of the road by the Town Hall: three to an island, grey below and white above"""
+    W = s.w; L_ = [r for r in ROADS if r['name'] in ('Dumbarton Road', 'Glasgow Road')]; CN = (.40, .39, .365)
+    for p in ((404.6, 1798.8), (420.2, 1810.4), (435.6, 1822.), (451., 1833.4)):
+        P_ = Point(p); r = min(L_, key=lambda q: q['line'].distance(P_)); l = r['line']; d = l.project(P_); q = l.interpolate(d); a, b = l.interpolate(max(0, d - 1)), l.interpolate(min(l.length, d + 1)); c = np.array([q.x, q.y])
+        if not s.inside(*c): continue
+        u = np.array([b.x - a.x, b.y - a.y]); u /= np.linalg.norm(u); v = np.array([-u[1], u[0]]); hl, hw = 4.6 * S, .52 * S; F = Frame(W, c - u * hl + v * hw, c + u * hl + v * hw, s.yoff(*c) - .1, .01, 'plain', CN) if 0 else None
+        y0 = min(float(s.yoff(*(c + u * k * hl))) for k in (-1, 0, 1)) - .12; at = lambda a_, b_, y: (*(c + u * a_ + v * b_),) and (float((c + u * a_ + v * b_)[0]), y, float((c + u * a_ + v * b_)[1])); y_ = lambda a_: float(s.yoff(*(c + u * a_)))
+        for x0, x1, h in ((-hl, -hl + .8 * S, .34), (-hl + .8 * S, hl - .8 * S, .17), (hl - .8 * S, hl, .34)):
+            t0, t1 = y_(x0) + h * S, y_(x1) + h * S; k = [at(x0, -hw, t0), at(x1, -hw, t1), at(x1, hw, t1), at(x0, hw, t0)]; g = [(e[0], y0, e[2]) for e in k]; mt = 'plain'
+            W.poly(mt, k[::-1] if np.cross(np.subtract(k[1], k[0]), np.subtract(k[2], k[0]))[1] < 0 else k, CN if h > .2 else (.22, .185, .15), dirt=.4, dens=7); [W.poly(mt, [g[i], g[(i + 1) % 4], k[(i + 1) % 4], k[i]], CN, dirt=.6, dens=6, two=True) for i in range(4)]
+        for a_ in (-2.6, 0, 2.6): z = c + u * a_ * S; b0 = y_(a_ * S) + .1; f = lambda h: (float(z[0]), b0 + h * S, float(z[1])); W.cyl('trim', f(0), f(5.0), .125 * S, .115 * S, (.085, .09, .10), 12, dens=7); W.cyl('trim', f(5.0), f(7.7), .112 * S, .10 * S, (.70, .71, .72) if not NIGHT else (.9, .92, 1.), 12, dens=7); W.cyl('trim', f(7.7), f(7.74), .10 * S, .02 * S, (.6, .6, .6), 10, dens=4); NIGHT and W.pts.append((np.array(f(6.5)), (.85, .92, 1.), .9))
+        s.w.solids.append([[float(v_) for v_ in c + u * a_ + v * b_] for a_, b_ in ((-hl, -hw), (hl, -hw), (hl, hw), (-hl, hw))])
+def cbstuff(s): s.stops, s.sig = [], []; s.water = waters(s); cbays(s); hallst(s); playgrounds(s); hardground(s); barriers(s); graves(s); yboxes(s); medians(s); lightpoles(s); solidarity(s); bridges(s); water(s); railway(s); platforms(s); canalside(s); erskine(s)
 # ---- canal, docks and river
 _WB = [(q, (lv - 57.5) * S, kd) for q, lv, kd in CWATER]; _WT = STRtree([q for q, _, _ in _WB]); RYL = (WLV - 57.5) * S
 def waters(s):
@@ -406,12 +433,12 @@ def nearest(g, p):
 # ---- lit paths and the pedestrian streets in the centre
 LITP = [(LineString(W2(p)), g.get('highway')) for t, i, g, p in cbmap.RAW if t == 'w' and len(p) > 1 and g.get('highway') in ('footway', 'path', 'cycleway', 'pedestrian', 'service', 'steps') and (g.get('lit') == 'yes' or g['highway'] == 'pedestrian') and g.get('tunnel') != 'yes' and g.get('bridge') != 'yes' and g.get('footway') not in ('crossing',)]
 _LPT = STRtree([l for l, _ in LITP])
-CPK = [Polygon(W2(p)).buffer(0) for t, i, g, p in cbmap.RAW if t == 'w' and len(p) > 3 and g.get('amenity') == 'parking' and g.get('parking') not in ('multi-storey', 'underground', 'street_side', 'lane')]; CPK = [q for q in CPK if q.area > 900]; _CKT = STRtree(CPK)
+CPKS = [Polygon(W2(p)).buffer(0) for t, i, g, p in cbmap.RAW if t == 'w' and len(p) > 3 and g.get('amenity') == 'parking' and g.get('parking') not in ('multi-storey', 'underground', 'street_side', 'lane')]; CPKS = [q for q in CPKS if q.area > 900]; _CKT = STRtree(CPKS)
 def parklamps(s):
     """tall twin-headed masts over the big car parks"""
     W = s.w; CL = s.CL; put = [np.array([l[0], l[2]]) for l in W.lamps]
     for k in sorted(int(i) for i in _CKT.query(s.big, predicate='intersects')):
-        g = CPK[k]; x0, z0, x1, z1 = g.bounds; nx, nz = max(1, round((x1 - x0) / 30)), max(1, round((z1 - z0) / 30))
+        g = CPKS[k]; x0, z0, x1, z1 = g.bounds; nx, nz = max(1, round((x1 - x0) / 30)), max(1, round((z1 - z0) / 30))
         for i in range(nx):
             for j in range(nz):
                 c = np.array([x0 + (x1 - x0) * (i + .5) / nx, z0 + (z1 - z0) * (j + .5) / nz])
@@ -437,22 +464,31 @@ def pathlamps(s):
 
 # ---- paving: stone slabs at the town cross, the square by the canal, and the ground in front of shops
 SLABC = (.335, .285, .225)
-CROSS_ = LineString([(382, 1764), (474, 1858), (600, 1954), (700, 2042)]).buffer(21, cap_style=2).union(LineString([(476, 1868), (492, 1794)]).buffer(16, cap_style=2))
-PLAZA = [(Polygon([(566, 1657.5), (606, 1664.5), (600, 1704), (590, 1716), (562, 1700), (540, 1668), (545, 1655)]), (.30, .285, .255)), (Polygon([(571, 1630), (617, 1639), (641, 1641), (638.5, 1658), (607, 1652), (572, 1643)]), (.33, .305, .265))]
+CROSS_ = LineString([(331, 1724), (382, 1764), (474, 1858), (600, 1954), (700, 2042)]).buffer(21, cap_style=2).union(LineString([(476, 1868), (492, 1794)]).buffer(16, cap_style=2))
+PLAZA = [(Polygon([(393.5, 1774.6), (404, 1778), (409.5, 1781.2), (427, 1796.6), (427, 1803), (421.5, 1807), (402, 1791), (393.5, 1784)]).difference(Polygon([(396.6, 1777.4), (403., 1779.8), (406.4, 1783.2), (402.4, 1787.4), (399., 1785.4), (396.4, 1782.2)]).buffer(.35)), (.335, .285, .225)), (Polygon([(566, 1657.5), (606, 1664.5), (600, 1704), (590, 1716), (562, 1700), (540, 1668), (545, 1655)]), (.30, .285, .255)), (Polygon([(571, 1630), (617, 1639), (641, 1641), (638.5, 1658), (607, 1652), (572, 1643)]), (.33, .305, .265))]
 def _aprons():
     o = []
     for b in bld.BLD:
         if not b.get('new'): continue
         u = b['cb'].get('use'); a = b['poly'].area / S / S; t = b.get('tn') or {}
         if t.get('shops') or u == 'wshop': o.append((b['poly'].buffer(6.5), 'slab' if CROSS_.distance(b['poly']) < 6 else 'pave', SLABC if CROSS_.distance(b['poly']) < 6 else GCOL['pave']))
-        elif b['id'] in (1093253443, 401027701, 1200330579): o.append((b['poly'].buffer(5.5), 'mono' if b['id'] == 401027701 else 'pave', (.22, .105, .08) if b['id'] == 401027701 else GCOL['pave']))
+        elif b['id'] in (1093253443, 401027701, 1200330579, 229203385): o.append((b['poly'].buffer(5.5), 'mono' if b['id'] == 401027701 else 'pave', (.22, .105, .08) if b['id'] == 401027701 else GCOL['pave']))
         elif b['id'] in (897327718, 118929633): o.append((b['poly'].buffer(8.), 'tar', GCOL['tar']))
         elif b['kind'] == 'cretail': o.append((b['poly'].buffer(4. if a > 900 else 5.), 'pave', GCOL['pave']))
         elif b['id'] in PUBS: o.append((b['poly'].buffer(3.5), 'pave', GCOL['pave']))
     return o
 APR = _aprons(); _APT = STRtree([q[0] for q in APR])
+_HB = next((b['poly'] for b in bld.BLD if b['id'] == 235515072), None); _HL = unary_union([r['line'] for r in ROADS if r['name'] == 'Hall Street' and _HB is not None and r['line'].distance(_HB) < 20] or [Polygon()])
+HALLP = _HL.buffer(13.).intersection(_HB.buffer(12.5)).difference(unary_union([P['BL'], ROADP])).buffer(-.02) if _HB is not None else Polygon(); HALLR = ROADP.intersection(_HL.buffer(4.)).intersection(_HB.buffer(17.)) if _HB is not None else Polygon()
+CROSSP = unary_union([b['poly'].buffer(6.8 if b['id'] == 235515075 else 5.) for b in bld.BLD if b['id'] in (235515075, 235515084, 235515079)] or [Polygon()]).difference(unary_union([P['BL'], ROADP, HALLP.buffer(.02)]))
+JUNCP = LineString([(381, 1778), (396, 1789.6)]).buffer(10., cap_style=2).intersection(ROADP)
+HALLK = _HL.buffer(13.).intersection(_HB.buffer(15.)) if _HB is not None else Polygon()
+def hallst(s):
+    """Hall Street beside the Town Hall: flags to the walls, no trees"""
+    for z, k in ((HALLP, (.285, .245, .195)), (CROSSP, SLABC)):
+        g = z.intersection(s.box.buffer(12)); g.is_empty or s.surf.append(('slab', g, k, 5))
 def paving(s, cl):
     """[(before the roads)], [(after the footpaths)] as (surface, outline, colour)"""
     if not s.big.intersects(NEWR): return [], [], []
-    a = [('slab', cl(g), c) for g, c in PLAZA if g.intersects(s.big)]; m = [('slab', cl(s.pavb.intersection(CROSS_)), SLABC)] if CROSS_.intersects(s.big) else []
+    a = [('slab', cl(g), c) for g, c in PLAZA if g.intersects(s.big)] + ([('mono', cl(HALLR), (.265, .225, .185))] if HALLR.intersects(s.big) else []) + ([('mono', cl(JUNCP.difference(HALLR)), (.285, .215, .165))] if JUNCP.intersects(s.big) else []); m = [('slab', cl(s.pavb.intersection(CROSS_)), SLABC)] if CROSS_.intersects(s.big) else []; HALLP.intersects(s.big) and m.append(('slab', cl(s.pavb.intersection(HALLK)), (.285, .245, .195)))
     return a, m, [(APR[i][1], cl(APR[i][0]).difference(RAILP.intersection(s.big).buffer(1.3)), APR[i][2]) for i in sorted(int(k) for k in _APT.query(s.big))]

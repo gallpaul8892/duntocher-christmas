@@ -215,7 +215,7 @@ def nature(s):
                 e = p + n * sg * b * r.uniform(.25, .95)
                 if s.inside(*e) and r.random() < .8 and not s.rp.contains(Point(e)) and not s.pp.contains(Point(e)): k = r.uniform(.10, .30) * (1.8 if r.random() < .12 else 1); W.put('rock', (e[0], hgt.h1(*e) + .02, e[1]), (math.cos(d), math.sin(d)), k, k, V((.14, .13, .115), r, .2), r.random(), n=0.)
     # every tree the photographs from the air show: where it stands and how wide its crown is
-    done = cKDTree(np.array([(t[1], t[2]) for t in s.trees if t[0] != 8] or [(1e6, 1e6)])); hd = prep(unary_union([q for m_, q, c, o in s.surf if m_ in ('tar', 'mono', 'slab', 'chips', 'bed')] + [hard]) if s.surf else hard); b1 = prep(bl.buffer(.75)); pit = prep(PITCH.intersection(s.big)); old_ = ZONE.buffer(9); pv = PRIV.intersection(s.big)
+    done = cKDTree(np.array([(t[1], t[2]) for t in s.trees if t[0] != 8] or [(1e6, 1e6)])); hd = prep(unary_union([(q if hasattr(q, 'buffer') else unary_union(list(q))).buffer(0) for m_, q, c, o in s.surf if m_ in ('tar', 'mono', 'slab', 'chips', 'bed')] + [hard]) if s.surf else hard); b1 = prep(bl.buffer(.75)); pit = prep(PITCH.intersection(s.big)); old_ = ZONE.buffer(9); pv = PRIV.intersection(s.big)
     for x, z, w, h_ in (TREES_[i] for i in TT_.query(s.box)):
         p = Point(x, z)
         if not s.inside(x, z) or hd.contains(p) or b1.contains(p) or pit.contains(p) or bp.contains(p) or old_.contains(p) or pv.contains(p) or any(c_.contains(p) for c_ in s.clear) or done.query((x, z))[0] < 3: continue

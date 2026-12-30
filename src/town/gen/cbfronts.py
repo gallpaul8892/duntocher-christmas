@@ -36,6 +36,7 @@ def rowof(c, F, u0, u1, lo, units, gap=.22, **kw):
     for w, sg, *o in units:
         o = dict(kw, **(o[0] if o else {})); e = u + (u1 - u0) * w / t
         if sg == '|': m = (u + e) / 2; slabdoor(c, F, m - .55, lo + .1, 1.1, o.get('dh', 2.3), o.get('dc', (.10, .055, .035)), 1, .3, 1); o.get('pc') and F.zone(u, 0, e, lo + o.get('h', 2.55) + o.get('fh', .85) + .2, 'plain', o['pc'])
+        elif sg == '=': [swin(c, F, (u + e) / 2 - 1.3 + z_, lo + 1.15, 1.0, 1.75, tuple(min(.6, x * 1.10) for x in F.col), .14, .02, 'wins', 'live', UP, sill=.05) for z_ in (0, 1.6)]
         elif sg != '': unit(c, F, u + gap / 2, e - gap / 2, lo, sg if sg != '-' else None, **{k: v for k, v in o.items() if k not in ('dh', 'dc', 'pc')})
         u = e
 def ledge(F, v, d=.22, col=None, t=.16): F.box(F.mat if F.mat in ('ashlar', 'plain') else 'plain', -.03, F.W + .03, v, v + t, 0, d, col or tuple(min(.6, x * 1.1) for x in F.col), .4, 'flrtu', dens=6)
@@ -549,10 +550,11 @@ def tshops3(c, F, lo, fh, w, k, DR, U_):
         while j < len(q) - 1 and out[j] and sum(v[0] for v in out[j]) + z[0] * .72 > room[j]: j += 1
         out[j].append(z)
     for (a, b), L_ in zip(q, out):
+        if L_ and all(z[1] == '=' for z in L_): rowof(c, F, a, b, lo, L_, gap=.3); continue
         if L_: rowof(c, F, a, b, lo, L_, gap=.3, h=h, fh=.85)
         else: unit(c, F, a + .1, b - .1, lo, None, h=h, fh=.85, shut='all', col=c.r.choice([(.30, .31, .32), (.05, .055, .07), (.40, .38, .33)]))
         [F.box('ashlar', x - .16, x + .16, lo - .2, lo + h + 1.0, 0, .14, DR, .5, 'flr', dens=6) for x in (a - .1, b + .1)]
-    F.box('plain', 0, F.W, lo + h + .98, lo + h + 1.14, 0, .28, DR, .5, 'ftu', dens=6)
+    F.box('plain', 0, F.W, lo + h + .98, lo + h + 1.14, 0, .28 if all(any(z[1] != '=' for z in L_) for L_ in out if L_) else .12, DR, .5, 'ftu', dens=6)
 @landm(235511633)
 def l_lucky(c):
     """the Lucky Break: a two-storey front of cream glazed tile, with brick behind"""

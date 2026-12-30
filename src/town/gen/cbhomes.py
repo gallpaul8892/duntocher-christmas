@@ -64,7 +64,8 @@ def gabled1(c, a0, a1, t0, t1, m, q, col, rise, jan):
     pipe(c, F, .2, lo, e - .2); c.xm and c.rn.random() < .6 and eaves_lights(c, F, .3, L - .3, e - .05, .05)
 def piece_kind(fn1, fn2):
     def f(c, a0, a1, t0, t1, m):
-        q = meas(c, a0, a1, t0, t1); A = (a1 - a0) * (t1 - t0)
+        q = meas(c, a0, a1, t0, t1); A = (a1 - a0) * (t1 - t0); fq = (cbtown.look(c.b) if c.b.get('cb') else {}).get('q')
+        if fq and m: q.update({k_: v_ for k_, v_ in fq.items() if k_ != 'emin'}); q['e'] = max(q['e'], fq.get('emin', 0))
         if not m and A < 14: return lean(c, a0, a1, t0, t1)
         if m and c.b['kind'] not in ('cbung', 'cjan') and q['st'] < 2: q['st'] = 2; q['e'] = max(q['e'], 4.8)
         cb = c.b['cb']
@@ -94,7 +95,7 @@ def k_ctene(c, a0, a1, t0, t1, m):
     if q['st'] < 2 or A < 30: return lean(c, a0, a1, t0, t1) if q['st'] < 2 else back_wing(c, a0, a1, t0, t1, q)
     r = c.r; b = c.b; W = c.w; L, D_ = a1 - a0, t1 - t0
     if D_ > L * 1.5 and not m: return back_wing(c, a0, a1, t0, t1, q)
-    n = q['st']; H_ = min(4 * 3.6, max(n * 2.9, q['e'] - .1)); fh = (H_ - .5) / n; tn_ = b.get('tn') or {}; ST = V(tn_.get('col') or pick(b, [(.345, .155, .095), (.36, .17, .105), (.44, .36, .245), (.41, .33, .22)]), r, .03); DR = tuple(min(.6, x * 1.10) for x in ST); f, y, lo = c.box4(a0, a1, t0, t1, H_, 'ashlar', ST, dens=(9, 5, 5, 5)); F, Rr, B, Lf = f; c.wall = ST; k = split(L, 15.5); w = L / k; c.splits += [(a0 + i * w, a0 + (i + 1) * w) for i in range(k)]; bays = tn_['bays'] if tn_ else pick(b, [1, 1, 0]); sh_ = (tn_.get('shops') or b['id'] in TNU) and m; FR = r.choice([UP, UP, (.10, .055, .035)]); bk_ = ('brick', (.36, .24, .17)) if ST[0] > ST[2] * 2 else ('rubble', tuple(x * .85 for x in ST))
+    n = (b.get('tn') or {}).get('n') or q['st']; H_ = min(4 * 3.6, max(n * 2.9, q['e'] - .1)); fh = (H_ - .5) / n; tn_ = b.get('tn') or {}; ST = V(tn_.get('col') or pick(b, [(.345, .155, .095), (.36, .17, .105), (.44, .36, .245), (.41, .33, .22)]), r, .03); DR = tuple(min(.6, x * 1.10) for x in ST); f, y, lo = c.box4(a0, a1, t0, t1, H_, 'ashlar', ST, dens=(9, 5, 5, 5)); F, Rr, B, Lf = f; c.wall = ST; k = split(L, 15.5); w = L / k; c.splits += [(a0 + i * w, a0 + (i + 1) * w) for i in range(k)]; bays = tn_['bays'] if tn_ else pick(b, [1, 1, 0]); sh_ = (tn_.get('shops') or b['id'] in TNU) and m; FR = tn_.get('fr') or r.choice([UP, UP, (.10, .055, .035)]); bk_ = ('brick', (.36, .24, .17)) if ST[0] > ST[2] * 2 else ('rubble', tuple(x * .85 for x in ST))
     side_ = TSIDE.get(b['id']) if m else None; SD = max((Rr, Lf, B), key=lambda z: z.N[0] * side_[0][0] + z.N[2] * side_[0][1]) if side_ else None
     for z in (Rr, B, Lf): z is SD or z.zone(0, 0, z.W, lo + H_, *bk_)
     if SD is not None: tside(c, SD, lo, fh, n, H_, DR, FR, side_[1])

@@ -50,6 +50,19 @@ def _grow():
             else: L = pr[-1][0]; c = c + [z]; pr = pr + [(L + t, h_) for t, h_ in more]
         if max(got) > 0: b['l'] = LineString(c); b['prof'] = [(float(a), float(h_)) for a, h_ in pr]; b['grown'] = got
 _grow()
+# ---- Dock Street, Yoker: two one-way bridges that meet over the burn. The street is one sloping surface there, so it's laid as strips side by side
+TWIN = (1539800056, 1539800057); _TW = np.array([(1143.2, 2637.6), (1136.4, 2650.4)]); _TE = np.array([(1149.4, 2641.1), (1144.3, 2651.7)]); TWN = 9
+def twin(n, k=6):
+    """line n of the surface, 0 the north edge to TWN the south: [(x, y, z)] from west to east"""
+    f = n / TWN; a, e = _TW[0] * (1 - f) + _TW[1] * f, _TE[0] * (1 - f) + _TE[1] * f; ya, ye = float(hgt.h1(*a)) + .02, float(hgt.h1(*e)) + .02; o = []
+    for i in range(k + 1): t = i / k; p = a * (1 - t) + e * t; o.append((float(p[0]), max(ya + (ye - ya) * t, float(hgt.h1(*p)) + .02 if i in (0, k) else -1e9), float(p[1])))
+    return o
+def _twinprof():
+    from scipy.interpolate import LinearNDInterpolator, NearestNDInterpolator
+    q = np.array([v for n in range(TWN + 1) for v in twin(n)]); f, g = LinearNDInterpolator(q[:, [0, 2]], q[:, 1]), NearestNDInterpolator(q[:, [0, 2]], q[:, 1])
+    for b in SP.BRIDGES:
+        if b['id'] in TWIN: l = b['l']; d = np.linspace(0, l.length, 7); p = np.array([l.interpolate(t).coords[0][:2] for t in d]); y = f(p); y = np.where(np.isfinite(y), y, g(p)); b['prof'] = [(float(a), float(c)) for a, c in zip(d, y)]
+if any(b['id'] in TWIN for b in SP.BRIDGES): _twinprof()
 _RB = [b for b in SP.BRIDGES if b['k'] == 'rail' and max(b.get('grown', [0])) > 0]; _RBT = STRtree([b['l'] for b in _RB]) if _RB else None
 def rail_y(x, z):
     """the bed of the track at a spot that is not on a bridge of its own: the ground, or the end of a deck that has run on to meet it"""

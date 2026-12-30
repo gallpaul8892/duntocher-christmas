@@ -1,8 +1,28 @@
 # ================================================= bridges: deck, parapets, piers and the walls they land on. The ground beneath already runs at the lower way's level
 import cbspan as SP, cbdeck; from cbdeck import deck_of, rail_y
+def _joins():
+    """decks that run into one another at the same level: neither may put a parapet, a pier or a second road surface across the other. {bridge: (where others are, where a bigger one is)}"""
+    R_ = [b for b in SP.BRIDGES if b['k'] == 'road' and b['id'] not in cbdeck.TWIN]; o = {}
+    for i, b in enumerate(R_):
+        for c in R_[i + 1:]:
+            if b['l'].distance(c['l']) > b['half'] + c['half'] + .5: continue
+            pb, pc = (q['l'].buffer(q['half'], cap_style=2) for q in (b, c)); A = pb.intersection(pc)
+            if A.area < .5: continue
+            z = A.representative_point(); hb, hc = (float(np.interp(q['l'].project(z), *zip(*deck_of(q)))) for q in (b, c))
+            if abs(hb - hc) > .9: continue
+            big = b if b['l'].length * b['half'] >= c['l'].length * c['half'] else c
+            for q, pq, r_ in ((b, pc, c), (c, pb, b)): e = o.setdefault(q['id'], [Polygon(), Polygon()]); e[0] = e[0].union(pq); e[1] = e[1].union(pq) if big is r_ else e[1]
+    return o
+JOIN = _joins()
+def _cuts(b):
+    """where the sides and the middle of a deck go in and out of the ones it joins"""
+    if b['id'] not in JOIN: return set()
+    from shapely import contains_xy; l = b['l']; J = JOIN[b['id']][0].buffer(.12); t = np.arange(.05, l.length - .04, .1); p = np.array([l.interpolate(v).coords[0][:2] for v in t]); q = np.array([l.interpolate(min(l.length, v + .05)).coords[0][:2] for v in t]) - np.array([l.interpolate(max(0, v - .05)).coords[0][:2] for v in t]); q /= np.linalg.norm(q, axis=1)[:, None]; n = np.stack([-q[:, 1], q[:, 0]], 1); o = set()
+    for k in (0, .97 * b['half'], -.97 * b['half']): e = p + n * k; f = contains_xy(J, e[:, 0], e[:, 1]); o |= {round(float(t[i] + .05), 3) for i in np.nonzero(f[1:] != f[:-1])[0]}
+    return o
 def _sect(b):
     """cross-sections along the deck: distance, centre, sideways direction (mitred), height"""
-    l = b['l']; pr = deck_of(b); c = np.array(l.coords)[:, :2]; cd = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(c, axis=0), axis=1))]); D_ = sorted({round(t, 3) for t, _ in pr} | {round(float(t), 3) for t in cd}); D_ = [t for i, t in enumerate(D_) if i == 0 or t - D_[i - 1] > .02 or i == len(D_) - 1]; dd, yy = zip(*pr); out = []
+    l = b['l']; pr = deck_of(b); c = np.array(l.coords)[:, :2]; cd = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(c, axis=0), axis=1))]); D_ = sorted({round(t, 3) for t, _ in pr} | {round(float(t), 3) for t in cd} | _cuts(b)); D_ = [t for i, t in enumerate(D_) if i == 0 or t - D_[i - 1] > .02 or i == len(D_) - 1]; dd, yy = zip(*pr); out = []
     for t in D_:
         p = np.array(l.interpolate(t).coords[0][:2]); a, e = np.array(l.interpolate(max(0, t - .05)).coords[0][:2]), np.array(l.interpolate(min(l.length, t + .05)).coords[0][:2]); u0 = (p - a) if t > .06 else (e - p); u1 = (e - p) if t < l.length - .06 else u0; u0 = u0 / (np.linalg.norm(u0) + 1e-9); u1 = u1 / (np.linalg.norm(u1) + 1e-9); m = u0 + u1; m = m / (np.linalg.norm(m) + 1e-9); k = 1 / max(.5, float(m @ u0)); out.append((t, p, np.array([-m[1], m[0]]) * k, float(np.interp(t, dd, yy))))
     return out
@@ -12,7 +32,9 @@ def _decktop(W, v, mat, col, dens=3.5):
 def bridge(s, b):
     if not b['l'].buffer(b['half'] + 3).intersects(s.box): return
     if b['id'] == 1201366131: return renfrew(s, b)
+    if b['id'] in cbdeck.TWIN: return twindeck(s) if b['id'] == cbdeck.TWIN[0] else None
     W = s.w; Q = _sect(b); k = b['k']; foot = k == 'foot'; hw = min(b['half'], 1.0) if foot else b['half']; th = (.28 if foot else .9 if k == 'road' else 1.1) * S; CO = (.36, .35, .33); red = k == 'rail' and any(q[1] == 'road' for q in b['low']); RED = (.36, .030, .026); ST = (.13, .17, .20) if foot or k == 'rail' else (.30, .29, .27); r = random.Random(b['id']); wr = b['w']; steps = b['g'].get('highway') == 'steps'
+    JA, JB = JOIN.get(b['id'], (Polygon(), Polygon())); JA, JB = JA.buffer(.12), JB.buffer(-.05)
     low = unary_union([l.buffer(w + (.6 if kk != 'rail' else 1.3), cap_style=2) for i, kk, l, w, sd in b['low']]) if b['low'] else Polygon(); under = lambda x, z: hgt.h1(x, z)
     for (t0, p0, n0, y0), (t1, p1, n1, y1) in zip(Q, Q[1:]):
         m = (p0 + p1) / 2
@@ -25,9 +47,12 @@ def bridge(s, b):
                 _decktop(W, np.array([P3(a_, na, -hw, hi), P3(e_, ne, -hw, hi), P3(e_, ne, hw, hi), P3(a_, na, hw, hi)]), 'pave2', GCOL['pave']); v = [P3(pl_, ln, -hw, lo_), P3(pl_, ln, hw, lo_), P3(pl_, ln, hw, hi), P3(pl_, ln, -hw, hi)]; W.poly('plain', v, (.30, .29, .27), None, .5, dens=4); W.poly('plain', v[::-1], (.30, .29, .27), None, .5, dens=4)
         elif foot: top(-hw, hw, 'pave2', GCOL['pave'])
         elif k == 'road':
+            if JB.contains(Point(m)): continue
             sd = b['side']; top(-wr, wr, 'road', GCOL['road'], .03)
             for g in (1, -1):
-                a, c = (wr, hw) if g > 0 else (-hw, -wr); top(a, c, 'pave2', GCOL['pave'], .03 + KH); v = [P3(p0, n0, wr * g, y0 + .03), P3(p1, n1, wr * g, y1 + .03), P3(p1, n1, wr * g, y1 + .03 + KH), P3(p0, n0, wr * g, y0 + .03 + KH)]; W.poly('plain', v if g < 0 else v[::-1], (.23, .225, .215), None, .4, dens=4)
+                a, c = (wr, hw) if g > 0 else (-hw, -wr)
+                if not JA.is_empty and JA.contains(Point(m + (n0 + n1) / 2 * (wr + hw) / 2 * g)): top(a, c, 'road', GCOL['road'], .03); continue
+                top(a, c, 'pave2', GCOL['pave'], .03 + KH); v = [P3(p0, n0, wr * g, y0 + .03), P3(p1, n1, wr * g, y1 + .03), P3(p1, n1, wr * g, y1 + .03 + KH), P3(p0, n0, wr * g, y0 + .03 + KH)]; W.poly('plain', v if g < 0 else v[::-1], (.23, .225, .215), None, .4, dens=4)
         else: top(-hw, hw, 'chips', (.13, .12, .11))
         # edge beams and the underside
         for g in (1, -1):
@@ -42,12 +67,13 @@ def bridge(s, b):
             a, c = p0 + n0 * hw * .97 * g, p1 + n1 * hw * .97 * g; LL = np.linalg.norm(c - a)
             if LL < .05 or max(y0 - under(*a), y1 - under(*c)) < .55 * S: continue
             u = (c - a) / LL; q = (a + c) / 2
+            if JA.contains(Point(q)): continue
             if k == 'road' and any(o[1] == 'rail' for o in b['low']):                         # over the wires: a solid concrete parapet with a cope, brick piers at the ends
                 N_ = np.array([-u[1], u[0]]); N_ = N_ if N_ @ (n0 * g) > 0 else -N_; h = 1.55 * S; t_ = .20 * S; PC = (.33, .32, .295); fl = np.cross([u[0], 0, u[1]], [0, 1, 0]) @ np.array([N_[0], 0, N_[1]]) > 0; V4 = lambda o, z0, z1: [(a[0] + N_[0] * o, y0 + z0, a[1] + N_[1] * o), (c[0] + N_[0] * o, y1 + z0, c[1] + N_[1] * o), (c[0] + N_[0] * o, y1 + z1, c[1] + N_[1] * o), (a[0] + N_[0] * o, y0 + z1, a[1] + N_[1] * o)]
                 q1, q0 = V4(t_, -.1, h), V4(0, 0, h); W.poly('plain', q1 if fl else q1[::-1], PC, None, .6, dens=5); W.poly('plain', q0[::-1] if fl else q0, PC, None, .6, dens=5); e0, e1 = V4(-.05, h, h + .09 * S), V4(t_ + .05, h, h + .09 * S); W.poly('plain', e1 if fl else e1[::-1], (.40, .39, .36), None, .4, dens=5); W.poly('plain', e0[::-1] if fl else e0, (.40, .39, .36), None, .4, dens=5); tp = [e0[3], e0[2], e1[2], e1[3]]; W.poly('plain', tp if np.cross(np.subtract(tp[1], tp[0]), np.subtract(tp[2], tp[0]))[1] > 0 else tp[::-1], (.40, .39, .36), None, .4, dens=5)
                 hi_ = [max(Y0 - under(*(P0 + N0 * hw * .97 * g)), Y1 - under(*(P1 + N1 * hw * .97 * g))) >= .55 * S for (T0, P0, N0, Y0), (T1, P1, N1, Y1) in zip(Q, Q[1:])]; j_ = next(j for j in range(len(Q)) if Q[j][1] is p0)
                 for z, y_, on in ((a, y0, j_ == 0 or not hi_[j_ - 1]), (c, y1, j_ == len(Q) - 2 or not hi_[j_ + 1])):
-                    if not on: continue
+                    if not on or JA.buffer(.4).contains(Point(z)): continue
                     m = np.array(z) + N_ * t_ * .5; r_ = .42 * S; cr = [m + u * i * r_ + N_ * j * r_ for i, j in ((-1, -1), (1, -1), (1, 1), (-1, 1))]; cr = cr if np.cross([*(cr[1] - cr[0]), 0], [*(cr[2] - cr[0]), 0])[2] < 0 else cr[::-1]
                     for i in range(4): p_, q_ = cr[i], cr[(i + 1) % 4]; W.poly('brick', [(p_[0], y_ - .4, p_[1]), (q_[0], y_ - .4, q_[1]), (q_[0], y_ + 1.9 * S, q_[1]), (p_[0], y_ + 1.9 * S, p_[1])], (.20, .085, .055), None, .5, dens=6, two=True)
                     W.poly('plain', [(p_[0], y_ + 1.9 * S, p_[1]) for p_ in cr], (.38, .37, .34), None, .4, dens=5, two=True)
@@ -70,10 +96,27 @@ def bridge(s, b):
     # where it lands: a wall from the lower ground up to the deck
     if not foot:
         for t, p, n, y in (Q[0], Q[-1]):
-            if not s.inside(*p): continue
+            if not s.inside(*p) or JA.contains(Point(p)): continue
             g = min(under(*(p + n * o)) for o in (-hw, 0, hw)) - .8; a, c = p - n * hw, p + n * hw; v = [(a[0], g, a[1]), (c[0], g, c[1]), (c[0], y, c[1]), (a[0], y, a[1])]; W.poly('rubble2' if r.random() < .5 else 'brick', v, (.22, .18, .135), None, .7, dens=5); W.poly('plain', v[::-1], CO, None, .7, dens=3)
+def twindeck(s):
+    """the sloping bit of Dock Street over the Yoker Burn"""
+    W = s.w; L = [cbdeck.twin(n) for n in range(cbdeck.TWN + 1)]; n_ = cbdeck.TWN; r = random.Random(5); th = .8 * S; ST = (.30, .29, .27)
+    if not s.inside(L[4][3][0], L[4][3][2]): return
+    for j, (a, c) in enumerate(zip(L, L[1:])):
+        pv = j in (0, n_ - 1); dy = .03 + (KH if pv else 0)
+        for i in range(len(a) - 1): _decktop(W, np.array([(q[0], q[1] + dy, q[2]) for q in (a[i], a[i + 1], c[i + 1], c[i])]), 'pave2' if pv else 'road', GCOL['pave' if pv else 'road'])
+        if pv:
+            k = c if j == 0 else a
+            for i in range(len(k) - 1): v = [(k[i][0], k[i][1] + .03, k[i][2]), (k[i + 1][0], k[i + 1][1] + .03, k[i + 1][2]), (k[i + 1][0], k[i + 1][1] + .03 + KH, k[i + 1][2]), (k[i][0], k[i][1] + .03 + KH, k[i][2])]; [W.poly('plain', q, (.23, .225, .215), None, .4, dens=4) for q in (v, v[::-1])]
+    for e in (L[0], L[-1]):
+        for p, q in zip(e, e[1:]):
+            v = [(p[0], p[1] - th, p[2]), (q[0], q[1] - th, q[2]), (q[0], q[1] + .06 + KH, q[2]), (p[0], p[1] + .06 + KH, p[2])]; [W.poly('plain', z, ST, None, .5, dens=4) for z in (v, v[::-1])]
+            a, c = np.array([p[0], p[2]]), np.array([q[0], q[2]]); LL = float(np.linalg.norm(c - a)); W.put('rail', ((a[0] + c[0]) / 2, (p[1] + q[1]) / 2 + .1, (a[1] + c[1]) / 2), (c - a) / LL, LL, 1.2 * S, (1, 1, 1), r.random(), sh=(q[1] - p[1]) / LL, n=0.)
+    for i in (0, 6): a, c = L[0][i], L[-1][i]; v = [(a[0], a[1] - 2.2, a[2]), (c[0], c[1] - 2.2, c[2]), (c[0], c[1], c[2]), (a[0], a[1], a[2])]; [W.poly('rubble2', z, (.22, .18, .135), None, .7, dens=4) for z in (v, v[::-1])]
+def _twindecks():
+    L = [cbdeck.twin(n) for n in range(cbdeck.TWN + 1)]; return [dict(p=[[round((u + v) / 2, 2) for u, v in zip(p, q)] for p, q in zip(a, c)], w=.95 if j in (0, cbdeck.TWN - 1) else 1.6, k='road', r=.8) for j, (a, c) in enumerate(zip(L, L[1:]))]
 def deckdata():
     """for the game: decks people and cars can go over"""
-    return [dict(p=[[round(float(p[0]), 2), round(float(y), 2), round(float(p[1]), 2)] for t, p, n, y in _sect(b)], w=round(min(b['half'], 1.0) if b['k'] == 'foot' else b['half'], 2), k=b['k'], r=round(float(b['w']), 2)) for b in SP.BRIDGES if b['k'] != 'rail']
+    return ([] if not any(b['id'] in cbdeck.TWIN for b in SP.BRIDGES) else _twindecks()) + [dict(p=[[round(float(p[0]), 2), round(float(y), 2), round(float(p[1]), 2)] for t, p, n, y in _sect(b)], w=round(min(b['half'], 1.0) if b['k'] == 'foot' else b['half'], 2), k=b['k'], r=round(float(b['w']), 2)) for b in SP.BRIDGES if b['k'] != 'rail' and b['id'] not in cbdeck.TWIN]
 BRT = STRtree([b['l'].buffer(b['half'] + 3) for b in SP.BRIDGES])
 def bridges(s): [bridge(s, SP.BRIDGES[i]) for i in BRT.query(s.box)]

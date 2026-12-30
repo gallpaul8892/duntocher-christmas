@@ -64,10 +64,16 @@ def mapimg(k=MAPK, nm='map', fine=False):
         c.set_fill_rule(C.FILL_RULE_EVEN_ODD); col(h); c.fill()
     bx = sbox(X, Z, X + W_, Z + H_); cl = lambda g: g.intersection(bx); col('#e6ecfc'); c.paint(); poly(cl(NAT['green']), '#d5e6df'); poly(cl(NAT['wood']), '#bcd6cb'); poly(cl(unary_union([p for p, s in NAT['pitch']])), '#c3e0d0')
     for q, w, b, n in hgt.BURNS: c.move_to(*q[0]); [c.line_to(*p) for p in q[1:]]; col('#86a6ea'); c.set_line_width(4.5); c.set_line_join(C.LINE_JOIN_ROUND); c.stroke()
+    poly(cl(unary_union([RIVER] + [q for q, _, _ in CWATER])), '#a9c1f2')
     poly(cl(unary_union([PAVEP, PATHP])), '#c3c9e4'); poly(cl(TRAILP), '#c9bfae'); poly(cl(ROADP), '#ffffff')
+    for r in RAIL:
+        if r['tun'] or not r['line'].intersects(bx): continue
+        for h, w, dash in (('#7d82a8', 2.2, []), ('#eef1fb', 1.3, [4.5, 4.5])): c.move_to(*r['line'].coords[0][:2]); [c.line_to(*p[:2]) for p in r['line'].coords[1:]]; col(h); c.set_line_width(w); c.set_line_cap(C.LINE_CAP_BUTT); c.set_dash(dash); c.stroke()
+    c.set_dash([])
     for r in ROADS:
         if r['hw'] in ('primary', 'secondary', 'tertiary') and r['line'].intersects(bx): c.move_to(*r['line'].coords[0]); [c.line_to(*p) for p in r['line'].coords[1:]]; col('#ffd98a'); c.set_line_width(r['w'] * 2 - .6); c.set_line_cap(C.LINE_CAP_ROUND); c.stroke()
     poly(cl(unary_union([b['poly'] for b in bld.BLD if not b['kind'].startswith('sp_')])), '#b3a4c4'); poly(cl(unary_union([b['poly'] for b in bld.BLD if b['kind'].startswith('sp_')] + [P['BL'].intersection(ZONE)])), '#8d1737')
+    poly(cl(unary_union([b['poly'] for b in bld.BLD if b['id'] in LANDM])), '#8d1737'); stage.NOW >= 6 and poly(cl(stage._e.buffer(-2.)), '#ffffff')
     poly(bx.buffer(5).difference(PLAY.buffer(3)), '#e6ecfc') if 0 else None; m = bx.buffer(5).difference(PLAY)                                   # what lies outside is paler
     for q in (m.geoms if hasattr(m, 'geoms') else [m]):
         for r in [q.exterior, *q.interiors]: c.move_to(*r.coords[0]); [c.line_to(*p) for p in r.coords[1:]]; c.close_path()

@@ -6,7 +6,7 @@ BL, PK, RD = (.44, .375, .265), (.43, .315, .225), (.36, .17, .105)
 tn = lambda col=BL, shops=0, bays=0: dict(kind='ctene', tn=dict(col=col, shops=shops, bays=bays))
 use = lambda u, k='cblock': dict(kind=k, use=u)
 WBL = (.33, .285, .205)
-T = {1355932728: dict(kind='cmcg'), 208048463: tn(RD, 1, 0), 187952710: tn((.27, .105, .072), 1, 1), 208048493: tn(RD, 1, 1), 208048490: tn(RD, 0, 1), 208048489: tn(RD, 0, 1), 208048500: tn(RD, 0, 1), 208048495: tn(RD, 0, 1), 208048486: tn(RD, 1, 1), 208048464: tn(RD, 1, 1), 208048478: tn(RD, 1, 1), 208048481: tn(RD, 0, 1), 208048494: tn(RD, 1, 1), 208048484: tn(RD, 0, 1), 1385089194: tn(WBL, 1, 1), 1385089195: tn(WBL, 1, 1), 1385089196: dict(kind='cblock', use='rflats'), 235515085: tn(), 235515081: tn(), 235515086: tn(), 235515090: tn(BL, 0, 1), 235511610: tn(), 235511619: tn(), 235515082: tn(), 235511631: tn(PK, 1), 235511614: tn(PK, 1), 235511626: tn(PK, 1),
+T = {1312813295: tn((.27, .115, .075), 1, 1), 1312813296: tn((.27, .115, .075), 1, 1), 1312813298: tn((.27, .115, .075), 1, 1), 235517781: dict(kind='ctene', tn=dict(col=(.40, .185, .11), shops=1, bays=0, n=3)), 207951232: dict(kind='ctene', tn=dict(col=(.475, .335, .225), shops=0, bays=0, fr=(.028, .095, .055))), 1197591361: dict(kind='cstone'), 1197591363: dict(kind='cstone'), 1355932728: dict(kind='cmcg'), 208048463: tn(RD, 1, 0), 187952710: tn((.27, .105, .072), 1, 1), 208048493: tn(RD, 1, 1), 208048490: tn(RD, 0, 1), 208048489: tn(RD, 0, 1), 208048500: tn(RD, 0, 1), 208048495: tn(RD, 0, 1), 208048486: tn(RD, 1, 1), 208048464: tn(RD, 1, 1), 208048478: tn(RD, 1, 1), 208048481: tn(RD, 0, 1), 208048494: tn(RD, 1, 1), 208048484: tn(RD, 0, 1), 1385089194: tn(WBL, 1, 1), 1385089195: tn(WBL, 1, 1), 1385089196: dict(kind='cblock', use='rflats'), 235515085: tn(), 235515081: tn(), 235515086: tn(), 235515090: tn(BL, 0, 1), 235511610: tn(), 235511619: tn(), 235515082: tn(), 235511631: tn(PK, 1), 235511614: tn(PK, 1), 235511626: tn(PK, 1),
      1390458495: use('civic'), 1390458496: use('civic'),
      1222020925: dict(kind='cretail', use='wshop', tn=dict(col=(.27, .195, .135))), 1385089192: use('wshop', 'cretail'), 647044878: use('civic'), 123757593: use('civic'), 207951283: use('office'), 235026070: use('civic'), 508162207: use('shop'), 508699607: use('civic'), 1232794123: use('work', 'cwork'),
      229203321: use('wshop', 'cretail'), 802304582: use('gflats'), 229203403: use('gflats'), 229203401: use('gflats'), 229203329: use('gflats'), 229203324: use('gflats'), 229203291: use('gflats'),
@@ -24,7 +24,7 @@ def extra(BLD):
     for i, (q, d, st, k, cb) in ADD.items():
         if any(b['id'] == i for b in BLD): continue
         p = Polygon([(x * base.S, z * base.S) for x, z in q]); c = np.array(p.centroid.coords[0]); d = np.array(d) / np.linalg.norm(d); u = np.array([-d[1], d[0]]); e = np.array(p.exterior.coords) - c; L, W = np.ptp(e @ u), np.ptp(e @ d); BLD.append(dict(id=i, poly=p, cen=c, u=u, L=L, W=W, d=d, ext=W / 2, wide=L, street=st, kind=k, tag={'building': 'yes'}, fill=.95, rc=None, st=None, cb=cb, new=1)); base.P['BL'] = base.P['BL'].union(p)
-OPEN = (187952710, 208048493, 208048486, 208048464, 208048478, 9100000001, 1158268921, 1357617750, 1385089192, 1222020925, 235511606, 235515077, 235515083, 235515076, 511990754, 235515084, 508162207, 208048463, 208048494, 478251215, 478251218)      # doors straight on to the pavement: no garden, no fence
+OPEN = (187952710, 208048493, 208048486, 208048464, 208048478, 9100000001, 1158268921, 1357617750, 1385089192, 1222020925, 235511606, 235515077, 235515083, 235515076, 511990754, 235515084, 508162207, 208048463, 208048494, 478251215, 478251218, 235517781, 1312813295, 1312813296, 1312813298)      # doors straight on to the pavement: no garden, no fence
 FSTY = {208048488: ('brickrail', .9)}
 _W, _CR = (.70, .695, .67), (.62, .585, .49)
 LOOKS = {      # how a stretch of houses really looks, from the street pictures
@@ -33,6 +33,9 @@ LOOKS = {      # how a stretch of houses really looks, from the street pictures
  'mbl': dict(pal=[_CR, (.64, .61, .52)], mat='dash', rc=[(.12, .10, .085), (.15, .115, .09)], cm='brick', cc=(.14, .10, .085), wt=('win4', 'win3'), wf=2.4, fence=('rail', .95)),
  'wcr': dict(pal=[(.40, .355, .29), (.43, .385, .32), (.47, .43, .365), (.40, .225, .12)], mat='dash', rc=[(.105, .085, .065), (.12, .095, .07), (.105, .085, .065), (.27, .10, .062)], cm='dash', cc=(.33, .29, .235), wt=('win3', 'win2'), wf=1.8, base=(.10, .10, .10), porch=.0, can=.75, low=None),
  'mtN': dict(pal=[(.70, .69, .66), (.66, .65, .60), (.64, .60, .52)], mat='harl', low=('dash', (.335, .265, .185), 2.7), rm='tile', rc=[(.135, .115, .10), (.12, .105, .095)], cm='dash', cc=(.33, .28, .21), wt=('win4', 'win2'), wf=2.0, fr=['BRF'], porch=0., can=.1, fence=('brickrail', .9)),
+ 'mont': dict(mat='harl', pal=[(.655, .60, .475), (.68, .635, .53), (.63, .575, .46)], rm='slate', rc=[(.085, .08, .078), (.10, .09, .083)], cm='harl', cc=(.42, .36, .27), wt=('win2', 'win2'), wf=1.5, base=(.10, .085, .07), porch=0., can=.05, low=None, fence=('brickrail', .8), q=dict(flat=False, along=False, hip=0., st=2, rise=2.5, emin=4.9)),
+ 'kirk': dict(mat='dash', pal=[(.42, .365, .305), (.45, .395, .33), (.40, .35, .295)], rm='tile', rc=[(.17, .155, .14), (.15, .135, .12)], wt=('win4', 'win3'), wf=2.0, base=(.22, .19, .165), porch=.0, can=.35, low=None, fence=('rail', .9)),
+ 'haw': dict(mat='harl', pal=[(.665, .61, .455), (.665, .61, .455), (.44, .44, .43), (.66, .65, .62)], rm='slate', rc=[(.12, .115, .11), (.105, .10, .10)], cm='harl', cc=(.13, .11, .09), wt=('win3', 'win2'), wf=1.8, base=(.27, .062, .040), porch=.0, can=.1, low=None),
  'dryN': dict(one=1, col=[_W, (.60, .53, .43), (.66, .64, .59)], roofmat='tile', roofc=[(.30, .085, .05), (.26, .085, .052), (.29, .10, .06)], hip=1, bay=1, dorm=.5, low=('plain', (.35, .245, .165), .7), dash=(.33, .28, .22)),
  'dryS': dict(one=1, col=[_W, _W, (.66, .65, .62)], roofmat='tile', roofc=[(.15, .105, .08), (.10, .098, .096), (.17, .11, .085)], hip=1, bay=1, dorm=.45, low=None, dash=(.66, .655, .63)),
  'cled': dict(one=1, col=[_W, (.68, .67, .64), (.48, .315, .20)], roofmat='tile', roofc=[(.20, .145, .11), (.17, .125, .10), (.15, .115, .095)], bay=0, dorm=.12, low=None, dash=(.50, .47, .42)),
@@ -42,6 +45,9 @@ def look(b):
     """the stretch of road a house belongs to"""
     x, z = b['cen']; st = b.get('street'); d = b['d']
     if b['id'] in AV2: return LOOKS['av2']
+    if st == 'Montrose Street' and 640 < x < 735 and 1236 < z < 1258 and b['kind'] == 'cpost': return LOOKS['mont']
+    if st in ('Kirkoswald Drive', 'Ellisland Avenue') and b['kind'] == 'cpost': return LOOKS['kirk']
+    if st == 'Hawthorn Street' and b['kind'] in ('cpark', 'cpost') and x > 300: return LOOKS['haw']
     if st == 'Second Avenue' and -20 < x < 130 and z < 1100 and d[1] > .5 and b['cb']['e'] > 6.5: return LOOKS['av2']
     if 508 < x < 625 and 575 < z < 730 and b['kind'] == 'cnewb': return LOOKS['k90']
     if st == 'Dumbarton Road' and -1120 < x < -840 and d[1] > .3 and b['kind'] in ('cpark', 'cpost', 'cbrown'): return LOOKS['mtN']
