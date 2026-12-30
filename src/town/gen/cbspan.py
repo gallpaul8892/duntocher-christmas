@@ -46,11 +46,17 @@ def _spans():
             U.append(dict(id=w['id'], k=w['k'], l=w['l'], half=(w['w'] + (1.2 if w['side'] else .3)) * S, w=w['w'] * S, side=w['side'], h=(a_, b_), name=w['name'], g=w['g']))
     return B, U
 BRIDGES, TUNNELS = cached('spans', _spans)
-FIXH = {118929627: (10.1, 10.55, 10.1)}                # the survey saw the canopy over the shopping centre's canal bridge, not its deck
+FIXH = {118929627: (10.1, 10.55, 10.1)}; GROWMIN = {133502061: (2.8, 0.)}                # the survey saw the canopy over the shopping centre's canal bridge, not its deck
 if not any(b['id'] == 1201366131 for b in BRIDGES):                    # the Renfrew Bridge swings, which the map marks differently
     _r = next((r for r in cbmap.RAW if r[1] == 1201366131), None)
     if _r: BRIDGES.append(dict(id=1201366131, k='road', l=LineString(W2(_r[3])[::-1]), half=6.6 * S, w=3.65 * S, side=1, h=(6.9, 8.3, 6.9), low=[], name='Renfrew Bridge', g={}))
 for _b in BRIDGES: _b['h'] = FIXH.get(_b['id'], _b['h'])
+STNFB = (188985285, 188985287, 188985291)                # the footbridge at Clydebank station: steps, the walkway over the lines, steps
+if not any(b['id'] == STNFB[2] for b in BRIDGES):
+    _r = next((r for r in cbmap.RAW if r[1] == STNFB[2]), None); _m = next((b for b in BRIDGES if b['id'] == STNFB[1]), None)
+    if _r and _m: BRIDGES.append(dict(_m, id=STNFB[2], l=LineString(W2(_r[3])), g=_r[2]))
+_rd = [b for b in BRIDGES if b['k'] == 'road' and b['side']]                        # a footbridge drawn right where a road bridge already has its pavement is the same thing twice
+TWICE = {b['id'] for b in BRIDGES if b['k'] == 'foot' and any(o['l'].buffer(o['half'] - .2, cap_style=2).intersection(b['l']).length > .6 * b['l'].length for o in _rd)}; BRIDGES = [b for b in BRIDGES if b['id'] not in TWICE]
 def deckh(b, x, z):
     """height of a deck (world units) at a point"""
     l = b['l']; t = l.project(Point(x, z)) / max(l.length, 1e-6); a, m, e = b['h']; return Y_(a + (m - a) * t * 2 if t < .5 else m + (e - m) * (t * 2 - 1))

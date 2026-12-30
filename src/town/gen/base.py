@@ -115,7 +115,19 @@ def _merge():
     road = road.difference(CARP).difference(sbox(-184, 15, -178.32, 25.4)); pave = unary_union([pave.difference(CARP), P['WALK'].intersection(sbox(-181.7, 15, -178.32, 25.4))]).difference(road); h = SHELF; far_ = h['hp'].buffer(4.0).intersection(sbox(463, -100, 510, -70)); a8 = h['line'].buffer(4.46); path_ = P['PATH'].buffer(.05); road = road.difference(h['pave']).difference(h['narrow']).difference(h['slot']).difference(h['wall'].buffer(.27)); road = road.difference(far_.difference(h['ter']).difference(a8))
     pave = unary_union([pave.difference(far_.difference(a8)), h['pave'], h['narrow'].difference(P['BL'])]).difference(h['wall'].buffer(.27)).difference(road)
     pave = pave.difference(hole.difference(Z)).buffer(-.12).buffer(.12); path = P['PATH'].difference(road).difference(pave).difference(hole); trail = P['TRAIL'].difference(road).difference(pave).difference(path).difference(hole); return dict(ROAD=road, PAVE=pave, PATH=path, TRAIL=trail)
-def ground_polys(): return cached('ground', _merge)
+_MEDP = ((4356308, 4356309), (4356309, 1421594702), (1421594702, 1421594703), (4830193, 45886533), (31725508, 31725509))
+def _medians():
+    """the planted strips down the middle of the dual carriageways, and the line along the middle of each"""
+    R = {r['id']: r for r in ROADS}; out = []; pr = {i for p in _MEDP for i in p}; T = STRtree([r['line'] for r in ROADS])
+    for i, k in _MEDP:
+        A, B = R[i]['line'], R[k]['line']; q = [(A.interpolate(d), B.interpolate(B.project(A.interpolate(d)))) for d in np.arange(0, A.length + .1, 5.) if 1 < B.project(A.interpolate(d)) < B.length - 1]
+        if len(q) < 3: continue
+        g = float(np.median([a.distance(b) for a, b in q])); m = A.buffer(g + .5).intersection(B.buffer(g + .5)).difference(A.buffer(2.65)).difference(B.buffer(2.65)); cut = [ROADS[j]['line'].buffer(ROADS[j]['w'] + 1.) for j in T.query(m) if ROADS[j]['id'] not in pr and not ROADS[j]['tun']]; m = m.difference(unary_union(cut or [Polygon()])).buffer(-.25).buffer(.25)
+        m = unary_union([z for z in getattr(m, 'geoms', [m]) if z.area > 5]) if not m.is_empty else m
+        if not m.is_empty: out.append((m, LineString([((a.x + b.x) / 2, (a.y + b.y) / 2) for a, b in q])))
+    return out
+MEDIANS = cached('medians', _medians); MEDP = unary_union([m for m, l in MEDIANS] or [Polygon()])
+def ground_polys(): g = dict(cached('ground', _merge)); g['ROAD'] = g['ROAD'].difference(MEDP); return g
 # ------------------------------------------------ water, woods, open land
 def _nature():
     burns, woods, green, pitch, play = [], [], [], [], []

@@ -98,7 +98,7 @@ def streets(s):
             if r['name'] == 'Faifley Road': pr = .10
             while d < L - 5:
                 p, u, n = off(l, d); sd = sd if rr.random() < .8 else -sd; q = p + n * sd * (w - .66)
-                if s.big.contains(Point(q)) and FULL.contains(Point(q)) and rr.random() < pr and free(p, 8) and XT.query(p)[0] > 7.5 and not Z.contains(Point(q)) and not any(np.hypot(*(np.array(z) - q)) < 3.0 for z in s.drv): s.car(q, u * (-sd if rr.random() < .85 else sd), random.Random(int(d * 7) + r['id']))
+                if s.big.contains(Point(q)) and FULL.contains(Point(q)) and rr.random() < pr and free(p, 8) and XT.query(p)[0] > 7.5 and not ondeck(q) and not Z.contains(Point(q)) and not any(np.hypot(*(np.array(z) - q)) < 3.0 for z in s.drv): s.car(q, u * (-sd if rr.random() < .85 else sd), random.Random(int(d * 7) + r['id']))
                 d += 3.9 + rr.random() * 1.6
         # iron covers, gullies at the kerb, and where the gas board has been
         d = 6. + rr.random() * 9; free2 = lambda c: s.inside(*c) and s.rp.contains(Point(c).buffer(.3)) and not Z.contains(Point(c)) and not r['loop']

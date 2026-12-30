@@ -92,6 +92,12 @@ def furniture(s):
         z = side_of(p)
         if z is None: continue
         r, d, a, u, n = z; t = max((np.array(p) - a) @ n, r['w'] + (.5 if kd != 'bench' else 1.1)); q = a + n * t; stand(s, {'post_box': 'postbox', 'waste_basket': 'litter', 'bench': 'bench'}[kd], q, -n, .22)
+def _into(r, g):
+    """where a road runs into a car park its way in stays clear"""
+    c = np.array(r['line'].coords)[:, :2]; o = []
+    for p, q in ((c[0], c[1]), (c[-1], c[-2])):
+        if g.distance(Point(p)) < 1.8: u = (p - q) / max(np.linalg.norm(p - q), 1e-6); o.append(LineString([p, p + u * 8.]).buffer(max(r['w'] * .85, 1.5), cap_style=2))
+    return unary_union(o) if o else Polygon()
 def cbays(s):
     """car parks: bays marked out along both sides of every aisle that fits, some of them taken"""
     W = s.w
@@ -102,7 +108,7 @@ def cbays(s):
             t = -D_ / 2 + .12
             while t + bl <= D_ / 2:
                 rows.append((t + bl / 2, 1 if len(rows) % 2 == 0 else -1, bl)); t += bl + (ai if len(rows) % 2 else .02)
-        inn = prep(g.buffer(.15)); lane = unary_union([ROADS[k]['line'].buffer(ROADS[k]['w'] * .8) for k in _RT.query(g)] or [Polygon()]); kerbd = g.length > 0
+        inn = prep(g.buffer(.15)); lane = unary_union([ROADS[k]['line'].buffer(ROADS[k]['w'] * .8) for k in _RT.query(g)] + [_into(ROADS[k], g) for k in _RT.query(g.buffer(2.))] or [Polygon()]); kerbd = g.length > 0
         for t, sd, bl_ in rows:
             n = int((L - .3) / bw); full = []
             for k in range(n):
@@ -128,14 +134,14 @@ def wayin(l):
     return unary_union([(g if g.geom_type == 'Point' else g.centroid).buffer(1.15) for q in H for g in getattr(q, 'geoms', [q])] or [Polygon()])
 def barriers(s):
     """walls, fences, hedges and railings on the map that no garden has already put up"""
-    pl = unary_union([p['poly'].buffer(.6) for b, p, q in s.plots if p['poly'] is not None]) if s.plots else Polygon(); r = random.Random(s.I * 77 + s.J); b0 = dict(id=5)
+    pl = unary_union([p['poly'].buffer(.6) for b, p, q in s.plots if p['poly'] is not None]) if s.plots else Polygon(); r = random.Random(s.I * 77 + s.J); b0 = dict(id=5); cuts = unary_union([q.buffer(.35) for b, p, ps in s.plots for q in ps if hasattr(q, 'buffer')] + [Point(z).buffer(1.9) for z in s.drv] or [Polygon()])
     for i in _BT.query(s.big):
-        kd, l, tg = BARS[i]; l = l.intersection(s.big).difference(unary_union([pl, s.roadb.buffer(.12), P['BL'].buffer(.15), wayin(l)])); ft = tg.get('fence_type', '')
+        kd, l, tg = BARS[i]; own_ = isinstance(tg.get('h'), float); l = l.intersection(s.big).difference(unary_union([cuts if own_ else pl, s.roadb.buffer(.12), P['BL'].buffer(.15), wayin(l)])); ft = tg.get('fence_type', '')
         for g in parts(l):
             if g.length < 1.2: continue
             c = [np.array(q) for q in g.simplify(.1).coords]
             if kd == 'hedge': s.hedge(c, float(np.clip(np.median(np.concatenate([VG.along(p, q) for p, q in zip(c, c[1:])])), .8, 2.2)), r)
-            elif kd in ('rbrick', 'obrick'): s.wall(c, tg['h'], .24, 'brick', (.33, .115, .068) if kd == 'rbrick' else (.42, .185, .085), (.25, .09, .055) if kd == 'rbrick' else (.05, .05, .055))
+            elif kd in ('rbrick', 'obrick'): s.wall(c, tg['h'], .24, 'brick', (.235, .088, .056) if kd == 'rbrick' else (.33, .150, .075), (.19, .075, .05) if kd == 'rbrick' else (.05, .05, .055))
             elif kd in ('wall', 'retaining_wall'): s.wall(c, tg['h'] if isinstance(tg.get('h'), float) else 1.1, .3, 'rubble2', V((.20, .165, .12), r), (.22, .19, .15))
             elif kd == 'guard_rail': s.panels('armco', c, S / S, 3.2)
             else: s.panels('palis' if ft not in ('wood', 'railing') else 'tim' if ft == 'wood' else 'rail', c, 1.9 if ft != 'railing' else 1.1, 2.75 if ft not in ('wood', 'railing') else 2., V((.05, .12, .07) if r.random() < .4 else (.33, .335, .34), r) if ft != 'wood' else (.16, .11, .07))
@@ -203,10 +209,25 @@ def yboxes(s):
         c = np.array(c); u = np.array(u); v = np.array([-u[1], u[0]]); R_ = [c + u * x * a + v * y * b for x, y in ((-1, -1), (1, -1), (1, 1), (-1, 1))]; Q = Polygon(R_); L_ = [(R_[i], R_[(i + 1) % 4]) for i in range(4)]
         for sg in (1, -1):
             for k in np.arange(-(a + b), a + b, 1.55):
-                p = c + u * (k - sg * b) - v * b; q = c + u * (k + sg * b) + v * b; g = LineString([p, q]).intersection(Q); not g.is_empty and g.length > .3 and L_.append((np.array(g.coords[0]), np.array(g.coords[-1])))
+                p = c + u * (k - sg * b) - v * b; q = c + u * (k + sg * b) + v * b; [L_.append((np.array(g.coords[0]), np.array(g.coords[-1]))) for g in parts(LineString([p, q]).intersection(Q)) if g.length > .3]
         for p, q in L_:
             n = np.array([-(q - p)[1], (q - p)[0]]) / np.linalg.norm(q - p) * .07; m = max(1, int(np.linalg.norm(q - p) / 1.2)); [paint(s, [p + (q - p) * i / m - n, p + (q - p) * (i + 1) / m - n, p + (q - p) * (i + 1) / m + n, p + (q - p) * i / m + n], YEL, .45) for i in range(m)]
-def cbstuff(s): s.stops, s.sig = [], []; s.water = waters(s); cbays(s); playgrounds(s); hardground(s); barriers(s); graves(s); yboxes(s); bridges(s); water(s); railway(s); platforms(s); canalside(s); erskine(s)
+def medians(s):
+    """young trees down the middle strips"""
+    for k, (m, l) in enumerate(MEDIANS):
+        if not m.intersects(s.big): continue
+        r = random.Random(k * 17 + 3); d = 3.
+        if k == 4:                                                             # out at Mountblow it is slabbed, with two-armed lamps along it
+            s.surf.append(('slab', m, (.33, .32, .295), 2)); d = 6.
+            while d < l.length - 3:
+                p = l.interpolate(d); q = l.interpolate(d + .5); d += 25.; u = np.array([q.x - p.x, q.y - p.y]) / .5; v = np.array([-u[1], u[0]]); z = np.array([p.x, p.y])
+                if not s.inside(*z) or not m.contains(p.buffer(.25)): continue
+                h, arm = KL['lamp10d']; y = s.yoff(*z); s.w.put('lamp10d', (z[0], y, z[1]), u, S, S, n=0.); [s.w.lamps.append(np.array([z[0] + v[0] * e * (arm + .28) * S, y + (h + .16) * S - .10, z[1] + v[1] * e * (arm + .28) * S])) for e in (-1, 1)]; s.w.solids.append([[float(z[0] + a), float(z[1] + b)] for a, b in ((-.1, -.1), (.1, -.1), (.1, .1), (-.1, .1))])
+            continue
+        while d < l.length - 2:
+            p = l.interpolate(d); h = r.uniform(5.2, 7.8); kd = r.choice([2, 2, 3, 6]); ok_ = r.random() < .9; d += r.uniform(5.2, 6.8)
+            if ok_ and s.big.contains(p) and m.contains(p.buffer(.35)) and all(math.hypot(t[1] - p.x, t[2] - p.y) > 3.4 for t in s.trees): s.trees.append((kd, p.x, p.y, h))
+def cbstuff(s): s.stops, s.sig = [], []; s.water = waters(s); cbays(s); playgrounds(s); hardground(s); barriers(s); graves(s); yboxes(s); medians(s); bridges(s); water(s); railway(s); platforms(s); canalside(s); erskine(s)
 # ---- canal, docks and river
 _WB = [(q, (lv - 57.5) * S, kd) for q, lv, kd in CWATER]; _WT = STRtree([q for q, _, _ in _WB]); RYL = (WLV - 57.5) * S
 def waters(s):
@@ -424,6 +445,7 @@ def _aprons():
         if not b.get('new'): continue
         u = b['cb'].get('use'); a = b['poly'].area / S / S; t = b.get('tn') or {}
         if t.get('shops') or u == 'wshop': o.append((b['poly'].buffer(6.5), 'slab' if CROSS_.distance(b['poly']) < 6 else 'pave', SLABC if CROSS_.distance(b['poly']) < 6 else GCOL['pave']))
+        elif b['id'] in (1093253443, 401027701, 1200330579): o.append((b['poly'].buffer(5.5), 'mono' if b['id'] == 401027701 else 'pave', (.22, .105, .08) if b['id'] == 401027701 else GCOL['pave']))
         elif b['id'] in (897327718, 118929633): o.append((b['poly'].buffer(8.), 'tar', GCOL['tar']))
         elif b['kind'] == 'cretail': o.append((b['poly'].buffer(4. if a > 900 else 5.), 'pave', GCOL['pave']))
         elif b['id'] in PUBS: o.append((b['poly'].buffer(3.5), 'pave', GCOL['pave']))

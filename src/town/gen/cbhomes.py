@@ -22,7 +22,7 @@ CB = {      # wall, its colours, window sizes, porches ... for each kind of two-
  'cvilla': dict(mat='harl', pal=[WHT_, (.63, .60, .53), (.68, .67, .64), (.56, .50, .41)], unit=9.5, wf=2.3, wt=('win4', 'win2'), rm='slate', rc=[SLT, TBR], porch=.25, can=.4, cm='brick', cc=(.28, .16, .11), base=(.13, .13, .135)),
  'cstone': dict(mat='rubble', pal=[(.40, .335, .235), (.36, .20, .13), (.33, .27, .18)], unit=7.6, wf=1.25, wt=('wins', 'wins'), rm='slate', rc=[SLT], porch=.0, can=.05, cm='rubble', cc=(.27, .22, .15), base=(.22, .18, .12)) }
 def k_cb2(c, a0, a1, t0, t1, m, q=None):
-    r = c.r; b = c.b; T_ = CB[b['kind']] if b['kind'] in CB else CB['cpost']; lk = cbtown.look(b) if b.get('cb') else {}; T_ = {**T_, **lk} if lk and not lk.get('one') else T_; T_ = {**T_, 'fr': [BRF]} if T_.get('fr') == ['BRF'] else T_; q = q or meas(c, a0, a1, t0, t1); L, D_ = a1 - a0, t1 - t0; col = V(pick(b, T_['pal']) if r.random() < .8 else r.choice(T_['pal']), r, .05); e = min(6.6, max(4.7, q['e'] - .15)); rise = min(min(L, D_) * .55 if not q['along'] else D_ * .55, max(.7, q['rise'] + .1)); fr = r.choice(T_.get('fr', [UP, UP, UP, UP, BRF])); cc = T_['cc'] and V(T_['cc'], r); low = T_.get('low'); mat = T_['mat']
+    r = c.r; b = c.b; T_ = CB[b['kind']] if b['kind'] in CB else CB['cpost']; lk = cbtown.look(b) if b.get('cb') else {}; T_ = {**T_, **lk} if lk and not lk.get('one') else T_; T_ = {**T_, 'fr': [BRF if T_['fr'] == ['BRF'] else UP]} if T_.get('fr') in (['BRF'], ['UP']) else T_; q = q or meas(c, a0, a1, t0, t1); L, D_ = a1 - a0, t1 - t0; col = V(pick(b, T_['pal']) if r.random() < .8 else r.choice(T_['pal']), r, .05); e = min(6.6, max(4.7, q['e'] - .15)); rise = min(min(L, D_) * .55 if not q['along'] else D_ * .55, max(.7, q['rise'] + .1)); fr = r.choice(T_.get('fr', [UP, UP, UP, UP, BRF])); cc = T_['cc'] and V(T_['cc'], r); low = T_.get('low'); mat = T_['mat']
     if b['kind'] == 'cnewb' and col[0] > col[2] * 2: mat = 'brick'
     if low is None and not lk and b['kind'] in ('cpost', 'cnewb') and pick(b, [0, 0, 0, 1]): low = ('brick', V((.34, .17, .11), r), .7)
     if q['flat']: return k_cbflat2(c, a0, a1, t0, t1, m, q, mat, col, fr)
@@ -43,6 +43,7 @@ def k_cb1(c, a0, a1, t0, t1, m, q=None):
     r = c.r; b = c.b; q = q or meas(c, a0, a1, t0, t1); L, D_ = a1 - a0, t1 - t0; k = b['kind']; jan = k == 'cjan'
     if (a1 - a0) * (t1 - t0) < 16 and not m: return lean(c, a0, a1, t0, t1)
     if q['flat']: return lean(c, a0, a1, t0, t1)
+    if b.get('cb') and m and cbtown.look(b).get('hip') and L > 6.5 and D_ > 6: q = dict(q, along=L >= D_ * .8, hip=1.)
     pal = [WHT_, (.68, .67, .64), WHT_, (.58, .50, .36)] if jan else [WHT_, (.60, .58, .53), (.50, .47, .42), (.55, .42, .30)]; col = V(r.choice(pal), r); bk = V((.33, .18, .12), r); rise = max(1.0, min(4.6, q['rise'] + .15)); lk = cbtown.look(b) if b.get('cb') else {}; lk = lk if lk.get('one') else {}; col = V(pick(b, lk['col']), r, .04) if lk else col
     if not q['along'] or (jan and L < 11.5 and m):
         return gabled1(c, a0, a1, t0, t1, m, q, col, rise, jan)

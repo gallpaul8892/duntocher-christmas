@@ -248,7 +248,7 @@ def tile(I, J):
         for P_, n, c in fq: FI += [(o, o + i, o + i + 1) for i in range(1, len(P_) - 1)]; o += len(P_)
     if it:
         for i in np.nonzero(np.char.startswith(nm, 'win'))[0]:
-            q = Q[i]; U_ = np.array([q[4], 0, q[5]]) * q[6] / 2 * .9; nn = np.array([-q[5], 0, q[4]]) * .035; p = q[:3] + nn; hh_ = np.array([0, q[7], 0]); FV.append(np.array([p - U_ + hh_ * .05, p + U_ + hh_ * .05, p + U_ + hh_ * .95, p - U_ + hh_ * .95])); b = int(round(q[15] * 255)); lv = b & 15; e = np.maximum(F[i, :, 3], 0); c = e * .10 + np.array([.004, .006, .010]) if NIGHT else np.array([.10, .125, .15]) + e * .05
+            q = Q[i]; U_ = np.array([q[4], 0, q[5]]) * q[6] / 2 * .9; nn = np.array([-q[5], 0, q[4]]) * .035; p = q[:3] + nn; hh_ = np.array([0, q[7], 0]); FV.append(np.array([p - U_ + hh_ * .05, p + U_ + hh_ * .05, p + U_ + hh_ * .95, p - U_ + hh_ * .95])); b = int(round(q[15] * 255)); lv = b & 15; e = np.maximum(F[i, :, 3], 0); c = e * .10 + np.array([.004, .006, .010]) if NIGHT else np.array([.040, .051, .063]) + e * .055
             if NIGHT and lv: c = c + np.array(WARM_[b >> 4]) * lv / 15 * [.62, .55, .45, .6, .30, .55, .5, .45, .55, .75, .5, .55, .4, .2, .28, .5][int(round(q[11] * 255)) % 16]
             FC.append(np.tile(c, (4, 1))); FI += [(o, o + 1, o + 2), (o, o + 2, o + 3)]; o += 4
     tr = [(int(n[1:]), *Q[i, :3], Q[i, 6], *np.maximum(F[i, :, 3] + F[i, :, 1] * .25, 0), *np.maximum(F[i, :, 3] - F[i, :, 1] * .35, 0), (R['b'][i, 3] / 255 if not NIGHT else 0)) for i, n in enumerate(nm) if n[0] == 't' and n[1:].isdigit() and Q[i, 6] > 2.2] if it else []

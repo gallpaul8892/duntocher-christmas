@@ -8,8 +8,14 @@ def deck_of(b):
     """[(distance, world height)] along the deck"""
     if b.get('prof'): return b['prof']
     l = b['l']
+    if b['id'] in SP.STNFB:
+        top = max(hgt.h1(*q[:2]) for q in l.coords) if 0 else max(float(hgt.h1(x, z)) for x, z in ((563.3, 1839.6), (560.6, 1841.0), (565.8, 1845.2))) + 5.35 * S; g0, g1 = (float(hgt.h1(*l.coords[e][:2])) + KH for e in (0, -1)); L = l.length; n = 8; ya, yb = {SP.STNFB[0]: (g0, top), SP.STNFB[1]: (top, top), SP.STNFB[2]: (g0, top)}[b['id']]
+        b['prof'] = [(L * i / n, ya + (yb - ya) * i / n) for i in range(n + 1)]; return b['prof']
     if b['k'] == 'foot':
         d, y = footprof(b); y = SP.Y_(y if b['id'] not in SP.FIXH else np.interp(d, [0, b['l'].length / 2, b['l'].length], SP.FIXH[b['id']])); e0, e1 = hgt.h1(*l.coords[0][:2]) + KH, hgt.h1(*l.coords[-1][:2]) + KH; own = [q for q in SP.BRIDGES if q is not b and q['k'] == 'foot']
+        lk = {o[1] for o in b['low']}                                                        # over water it goes nearly level: what the survey saw above it was the trees
+        if lk <= {'burn', 'canal'} and b['id'] not in SP.FIXH: t = d / max(l.length, 1e-6); y = np.minimum(y, e0 + (e1 - e0) * t + (min(.05 * l.length, .9 * S) if lk <= {'burn'} else min(.11 * l.length, 2.6 * S)) * (1 - (2 * t - 1) ** 2))
+        if 'rail' in lk and b['id'] not in SP.FIXH: y = np.minimum(y, max(e0, e1) + 6.3 * S)
         for k, (e, end) in enumerate(((e0, l.coords[0]), (e1, l.coords[-1]))):          # it meets the ground, or the deck of the next one along
             o = next((q for q in own if q['l'].distance(Point(end)) < 1.2), None)
             if o is not None and o['id'] < b['id']: dd, yy = zip(*deck_of(o)); e = float(np.interp(o['l'].project(Point(end)), dd, yy))
@@ -37,8 +43,9 @@ def _grow():
             low = lambda d: min([hgt.h1(*(p + u * d + n * o)) for o in (-w, 0, w)] + [hgt.h1(*(p + u * d + n * o)) + .12 for o in (-b['half'] + .25, b['half'] - .25)])
             if low(0.) > y - .14 and low(.8) > y - .16: continue
             d = next((d for d in np.arange(.3, 9.1, .3) if low(d) > y - .14 and low(d + .9) > y - .3), None)
+            if d is None and max(low(q) for q in np.arange(.3, 9.1, .6)) < y - 1.5: continue                 # it runs on to another bridge, not to the ground
             if d is None: d = max(np.arange(.3, 9.1, .3), key=low)
-            d += .25; got[e] = d; z = p + u * d; h = float(hgt.h1(*z)) + .01; k = max(2, int(d / 1.5)); more = [(d * i / k, y + (max(h, y - .5) - y) * i / k) for i in range(1, k + 1)]
+            d = max(d, SP.GROWMIN.get(b['id'], (0, 0))[e]); d += .25; got[e] = d; z = p + u * d; h = float(hgt.h1(*z)) + .01; k = max(2, int(d / 1.5)); more = [(d * i / k, y + (max(h, y - .5) - y) * i / k) for i in range(1, k + 1)]
             if e == 0: c = [z] + c; pr = [(d - t, h_) for t, h_ in more[::-1]] + [(t + d, h_) for t, h_ in pr]
             else: L = pr[-1][0]; c = c + [z]; pr = pr + [(L + t, h_) for t, h_ in more]
         if max(got) > 0: b['l'] = LineString(c); b['prof'] = [(float(a), float(h_)) for a, h_ in pr]; b['grown'] = got
