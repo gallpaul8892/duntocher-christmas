@@ -91,9 +91,25 @@ def _polys():
 P = cached('polys', _polys)
 # ---- streets that the pictures show wider between the kerbs than the map's lanes suggest: id -> half the width in metres, and points for the middle of the road between its two ends (None: as mapped)
 WIDER = {45392377: (4.75, [(881.2, 2131.9), (943.6, 2186.3)]), 97696451: (4.75, [(953.6, 2194.9), (1020.6, 2254.9)]), 85257414: (4.3, None), 28842300: (4.2, None), 45392376: (4.4, [(862.3, 2122.6), (848.7, 2138.4), (843.0, 2144.6)]), 45392378: (4.0, None)}
+# ---- kerb lines read off air pictures pulled out straight along the road: id -> (distance along in map units, left kerb, right kerb in metres off the mapped middle; left is the side of (-uz, ux) < 0)
+KERB = {199915286: [(0, 6.0, 6.0), (20, 6.0, 5.7), (135, 5.8, 5.6), (142, 6.7, 5.7), (148, 7.3, 7.6), (152, 7.4, 8.2), (167, 7.4, 8.2), (171, 5.2, 8.2), (190, 5.0, 8.0), (197, 4.8, 7.6), (203, 4.9, 7.2), (207, 5.0, 4.4), (212, 5.1, 4.3), (215.5, 7.6, 4.3), (228, 7.6, 4.5), (231, 5.1, 4.6), (256, 5.3, 4.6), (262, 6.1, 4.5), (281, 6.2, 4.5), (292, 5.0, 4.4)],
+ 199915288: [(0, 4.6, 4.6), (110, 4.7, 4.7), (128, 5.4, 5.4), (140, 6.2, 7.2), (275, 6.2, 7.2), (292, 6.0, 6.1)], 2408: [(0, 4.6, 4.3), (14, 3.3, 4.2), (308, 3.4, 4.1)], 349325051: [(0, 3.4, 4.0), (455, 3.8, 4.0), (620, 4.0, 4.0), (690, 4.4, 4.9)]}
+HATCH = {199915286: [(138, 186)]}                                          # where the middle of the road is hatched, so no dashes up it
+def kerbo(r, d, sg):
+    """how far the kerb is from the mapped middle at d along, on the side sg (+1 towards (-uz, ux))"""
+    k = KERB.get(r['id'])
+    if not k: return r['w']
+    q = np.array(k); return float(np.interp(d, q[:, 0], q[:, 2 if sg > 0 else 1])) * S
+def _between(r, extra=0.):
+    """the road between its two kerbs, or with the pavements when extra is given"""
+    l = r['line']; ds = sorted({float(v) for v in np.linspace(0, l.length, max(2, int(l.length / 1.5)))} | {min(l.length, float(q[0])) for q in KERB[r['id']]}); A, B = [], []
+    for d in ds:
+        p = np.array(l.interpolate(d).coords[0][:2]); u = np.array(l.interpolate(min(l.length, d + 1.5)).coords[0][:2]) - np.array(l.interpolate(max(0, d - 1.5)).coords[0][:2]); u = u / np.linalg.norm(u); n = np.array([-u[1], u[0]]); A.append(p - n * (kerbo(r, d, -1) + extra)); B.append(p + n * (kerbo(r, d, 1) + extra))
+    return unary_union([Polygon([A[i], A[i + 1], B[i + 1], B[i]]).buffer(.02) for i in range(len(A) - 1)]).buffer(.05).buffer(-.05)
 def _widen():
     add, wk = [], []
     for r in ROADS:
+        if r['id'] in KERB: r['w'] = float(np.mean([q[1] + q[2] for q in KERB[r['id']]]) / 2) * S; add.append(_between(r)); wk.append(_between(r, 1.95 * S)); continue
         if r['id'] not in WIDER: continue
         w, mid = WIDER[r['id']]; l = r['line']; r['w'] = w * S
         if mid: a, b = l.coords[0][:2], l.coords[-1][:2]; mid = mid if Point(a).distance(Point(mid[0])) < Point(a).distance(Point(mid[-1])) else mid[::-1]; r['line'] = LineString(chaikin([a, *mid, b], 2))

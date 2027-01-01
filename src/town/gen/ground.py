@@ -27,6 +27,13 @@ def _junctions():
 NEWR = FULL.difference(FULL0); JN = cached('junctions', _junctions); JPTS = np.array([list(r['line'].coords[0 if d == 0 else -1]) for i, r in enumerate(ROADS) for d, *_ in JN[i]])
 from scipy.spatial import cKDTree
 JT = cKDTree(JPTS)
+def mouth(r, d0, qw):
+    """how far back from the end of a side street the kerb of the road it meets is, where that has been measured"""
+    l = r['line']; p = Point(l.coords[0 if d0 == 0 else -1]); i = l.interpolate(min(6., l.length) if d0 == 0 else max(0, l.length - 6.)); v = np.array([i.x - p.x, i.y - p.y]); v = v / (np.linalg.norm(v) + 1e-9)
+    for k in _RT.query(p.buffer(1.2)):
+        q = ROADS[k]
+        if q['id'] in KERB and q['id'] != r['id'] and q['line'].distance(p) < .8: a, u, n = off(q['line'], q['line'].project(p)); c = float(v @ n); return kerbo(q, q['line'].project(p), 1 if c > 0 else -1) / max(.5, abs(c))
+    return qw
 def _crossings():
     """where one street meets or runs straight across another, whether or not either of them ends there"""
     out = []; D = [r for r in ROADS if r['side'] or r['hw'] not in ('footway', 'path', 'cycleway', 'steps')]; T = STRtree([r['line'] for r in D])
@@ -63,7 +70,7 @@ def streets(s):
         if r['side'] or r['hw'] in ('primary', 'tertiary', 'unclassified') and r['name']:
             step = 21. if r['hw'] in ('residential',) else 19.; d = 7. + rr.random() * 6; d_ = d; sd = rr.choice([1, -1])
             while d < L - 3:
-                p, u, n = off(l, d); sd = -sd; q = p + n * sd * (w + .27); o = s.inside(*q) and not Z.contains(Point(q)) and FULL.contains(Point(q)) and not LAMPX.contains(Point(q)) and not (r['id'] == 60184445 and -214 < q[0] < -178)
+                p, u, n = off(l, d); sd = -sd; q = p + n * sd * (kerbo(r, d, sd) + .27); o = s.inside(*q) and not Z.contains(Point(q)) and FULL.contains(Point(q)) and not LAMPX.contains(Point(q)) and not (r['id'] == 60184445 and -214 < q[0] < -178)
                 if o and any(np.hypot(*(np.array(z) - q)) < 1.4 for z in s.drv): d += 2.2; sd = -sd; continue
                 if o and CL.hit(Point(q).buffer(.12)) is not None and d - d_ < 9: d += 1.1; sd = -sd; continue
                 d_ = d
@@ -75,11 +82,11 @@ def streets(s):
             d = 2.
             while d < L - 3:
                 m = l.interpolate(d + 1.4)
-                if not Z.contains(m) and free((m.x, m.y), 6.5): stripe(s, l, d, d + 2.8, 0, .075, WHT, wear=.5)
+                if not Z.contains(m) and free((m.x, m.y), 6.5) and not any(a_ < d + 2.8 and d < b_ for a_, b_ in HATCH.get(r['id'], ())): stripe(s, l, d, d + 2.8, 0, .075, WHT, wear=.5)
                 d += 4.3
         for d0, qw, qh, lp in J:                                           # give way, or stop short of the bigger road
             if r['hw'] == 'service' and qh != 'primary': continue
-            d = qw + .32
+            d = mouth(r, d0, qw) + .32
             if d > L - 1: continue
             a = d if d0 == 0 else L - d; p, u, n = off(l, a); inward = u if d0 == 0 else -u; left = np.array([inward[1], -inward[0]]) * -1      # drivers come towards the junction on their left
             if Z.contains(Point(p)) or r['new'] and r['oneway'] and d0 == 0: continue
@@ -110,7 +117,7 @@ def streets(s):
             d = 5. + rr.random() * 6
             while d < L - 3:
                 for sd in (-1, 1):
-                    p, u, n = off(l, d + sd * .8); c = p + n * sd * (w - .19)
+                    p, u, n = off(l, d + sd * .8); c = p + n * sd * (kerbo(r, d + sd * .8, sd) - .19)
                     if free2(c) and free(p, 4): quad(s, c, u, n, .20, .155, (.070, .066, .061), 'grate', .006, .5, uv=[(0, 0), (1, 0), (1, 1), (0, 1)])
                 d += 22 + rr.random() * 5
             d = rr.random() * 22

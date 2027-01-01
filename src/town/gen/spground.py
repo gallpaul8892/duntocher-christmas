@@ -43,7 +43,7 @@ def carpark(s, pk, i):
             if k < n + 1 and ok.contains(Point(q)) and not BLP.contains(Point(q)) and r.random() < .40 and s.big.contains(Point(q)) and not (614 < q[0] < 641 and -58 < q[1] < -43): s.car(q, (u if sd == 'p' else v * sd) * (1 if r.random() < .7 else -1), random.Random(i * 1000 + k * 7 + int(off_ * 3)))
 def stop(s, p, name, i):
     """bus stop: pole and flag, and a glass shelter where there is room"""
-    q = Point(p); R = [r for r in ROADS if r['side'] or r['hw'] in ('primary', 'tertiary')]; rd = min(R, key=lambda r: r['line'].distance(q)); l = rd['line']; d = l.project(q); c, u, n = off(l, min(max(d, 1), l.length - 1)); sg = 1 if (np.array(p) - c) @ n > 0 else -1; n = n * sg; pv = rd['w']; w = 1.95 * S
+    q = Point(p); R = [r for r in ROADS if r['side'] or r['hw'] in ('primary', 'tertiary')]; rd = min(R, key=lambda r: r['line'].distance(q)); l = rd['line']; d = l.project(q); c, u, n = off(l, min(max(d, 1), l.length - 1)); sg = 1 if (np.array(p) - c) @ n > 0 else -1; n = n * sg; pv = kerbo(rd, d, sg); w = 1.95 * S
     # the pole at the kerb, the shelter behind the pavement: slide along the road to somewhere with room, never on to a drive or through a garden wall
     if not s.box.buffer(16).contains(Point(p)): return
     CL = once(('cl', s.I, s.J), lambda: Clash(s)); PL = once(('pls', s.I, s.J), lambda: STRtree([g for b, pl, q in s.plots if pl['poly'] is not None for g in (pl['poly'].geoms if hasattr(pl['poly'], 'geoms') else [pl['poly']])] or [Polygon()])); d0 = min(max(d, 1), l.length - 1); room = None; pole = None

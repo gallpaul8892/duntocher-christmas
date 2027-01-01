@@ -57,29 +57,32 @@ def stand(s, name, p, v, r=.25, k=S, A=(1, 1, 1), solid=True):
     """put a thing down facing v, if there is room"""
     if not s.inside(*p) or s.CL.hit(Point(p).buffer(r)) is not None or P['BL'].contains(Point(p)): return False
     s.w.put(name, (p[0], s.gy(*p), p[1]), np.array([v[1], -v[0]]), k, k, A, s.r.random(), n=0.); solid and s.w.solids.append([[float(p[0] + a), float(p[1] + b)] for a, b in ((-r * .6, -r * .6), (r * .6, -r * .6), (r * .6, r * .6), (-r * .6, r * .6))]); return True
+def kw_(z):
+    """half the road at a place found by side_of, kerb to middle on that side"""
+    r, d, a, u, n = z; return kerbo(r, d, 1 if np.array([-u[1], u[0]]) @ n > 0 else -1)
 def furniture(s):
     W = s.w; s.CL = Clash(s)
     for p, g in STOPS:
         if not s.big.contains(Point(p)): continue
         z = side_of(p)
         if z is None: continue
-        r, d, a, u, n = z; q = a + n * (r['w'] + .42); v = -n
+        r, d, a, u, n = z; rw = kw_(z); q = a + n * (rw + .42); v = -n
         if not s.inside(*q): s.stops.append((tuple(q), g)); continue
         stand(s, 'busflag', q, u if np.cross(np.append(u, 0), np.append(-n, 0))[2] > 0 else -u, .12); s.stops.append((tuple(q), g))
         if g.get('shelter') != 'no':
             for o, back in ((2.9, 1.05), (-2.9, 1.05), (4.4, 1.05), (2.9, 1.7)):
-                c = a + n * (r['w'] + back + .05) + u * o * S; U_ = u; bx = Polygon([c + U_ * i * 1.55 + n * j for i, j in ((-1, -.42), (1, -.42), (1, .5), (-1, .5))])
+                c = a + n * (rw + back + .05) + u * o * S; U_ = u; bx = Polygon([c + U_ * i * 1.55 + n * j for i, j in ((-1, -.42), (1, -.42), (1, .5), (-1, .5))])
                 if s.CL.hit(bx) is not None or s.rp.intersects(bx) or P['BL'].intersects(bx): continue
                 s.inside(*c) and (W.put('busshel', (c[0], s.gy(*c), c[1]), np.array([v[1], -v[0]]), S, S, n=0.), W.solids.append([list(map(float, c + U_ * i * 1.42 + n * j)) for i, j in ((-1, .40), (1, .40))]), NIGHT and W.pts.append((np.array([c[0], s.gy(*c) + 1.45, c[1]]), (1, .92, .78), 1.1))); break
         # the box painted on the road
         if r['hw'] != 'residential' and r['w'] > 2.2:
-            e = a + n * (r['w'] - .95); YB = YEL
+            e = a + n * (rw - .95); YB = YEL
             for i0, i1 in ((-5.6, 5.6),): [paint(s, [e + u * i + n * -.9, e + u * (i + .12) + n * -.9, e + u * (i + .12) + n * .78, e + u * i + n * .78], YB, .4) for i in (i0, i1)]; k = 14; [paint(s, [e + u * (i0 + (i1 - i0) * i / k) - n * .96, e + u * (i0 + (i1 - i0) * (i + .72) / k) - n * .96, e + u * (i0 + (i1 - i0) * (i + .72) / k) - n * .86, e + u * (i0 + (i1 - i0) * i / k) - n * .86], YB, .4) for i in range(k)]
     for p, kd in CROSS:
         if not s.big.contains(Point(p)): continue
         z = side_of(p, 8)
         if z is None: continue
-        r, d, a, u, n = z; w = r['w']
+        r, d, a, u, n = z; kl, kr = kw_(z), kw_((r, d, a, u, -n)); w = (kl + kr) / 2; a = a + n * (kl - kr) / 2
         if kd == 'zebra':
             m = max(4, int(w * 2 / .42)); [paint(s, [a + n * (-w + 2 * w * i / m) + u * j for j in (-.95, .95)] + [a + n * (-w + 2 * w * (i + 1) / m) + u * j for j in (.95, -.95)], WHT, .3) for i in range(0, m, 2)]; [stand(s, 'beacon', a + n * sg * (w + .28) + u * .95 * sg, -n * sg, .1) for sg in (1, -1)]
             if NIGHT: [W.pts.append((np.array([q[0], s.gy(*q) + 1.7, q[1]]), (1, .55, .12), .35)) for q in (a + n * (w + .28) + u * .95, a - n * (w + .28) - u * .95) if s.inside(*q)]
@@ -91,7 +94,7 @@ def furniture(s):
         if not s.inside(*p): continue
         z = side_of(p)
         if z is None: continue
-        r, d, a, u, n = z; t = max((np.array(p) - a) @ n, r['w'] + (.5 if kd != 'bench' else 1.1)); q = a + n * t; stand(s, {'post_box': 'postbox', 'waste_basket': 'litter', 'bench': 'bench'}[kd], q, -n, .22)
+        r, d, a, u, n = z; t = max((np.array(p) - a) @ n, kw_(z) + (.5 if kd != 'bench' else 1.1)); q = a + n * t; stand(s, {'post_box': 'postbox', 'waste_basket': 'litter', 'bench': 'bench'}[kd], q, -n, .22)
 def _into(r, g):
     """where a road runs into a car park its way in stays clear"""
     c = np.array(r['line'].coords)[:, :2]; o = []
