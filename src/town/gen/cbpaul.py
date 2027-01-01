@@ -355,9 +355,8 @@ def l_police(c):
     p, q = np.array([767.6, 1285.35]), np.array([771.2, 1285.95]); G = wf(c, p, q, (.18, -.98), 3.6, 'trim', DF, y, 7); glaze(c, G, .5, lo + .05, G.W - 1.0, 2.5, 3, 'ioff', .7, DF, .1, door=1, lc=COOL, mul=.07); G.box('trim', -.1, G.W + .1, lo + 2.65, lo + 3.45, 0, .9, (.030, .045, .11), .3, 'flrtu', dens=7); sign3(c, G, 'polf', .1, lo + 2.70, G.W - .2, .70, .91, .8); G.finish(); G.box('trim', 0, G.W, lo + 3.45, lo + 3.6, -.8, .9, (.03, .035, .05), .3, 'flrt', dens=5); NIGHT and W.pts.append((G.P(G.W / 2, lo + 2.4, .8), COOL, 1.6))
     return c
 # ---------------------------------------- the long red sandstone terrace across the road: eighteen houses in mirrored pairs
-@landm(1157749349)
-def l_montrose(c):
-    W = c.w; r = c.r; lo = 1.1; P0, P1 = np.array([741.1, 1261.25]), np.array([810.3, 1272.35]); u = (P1 - P0) / np.linalg.norm(P1 - P0); out = np.array([-u[1], u[0]]); n = 9; w = np.linalg.norm(P1 - P0) / n; DP = 8.6; E_, RS = 3.15, 4.15; SO = (.172, .076, .051); SL, TL = (.082, .084, .092), (.070, .058, .050); c.wall = SO
+def sandterr(c, P0, P1, n, SO=(.172, .076, .051), DP=8.6):
+    W = c.w; r = c.r; lo = 1.1; P0, P1 = np.array(P0, float), np.array(P1, float); u = (P1 - P0) / np.linalg.norm(P1 - P0); out = np.array([-u[1], u[0]]); w = np.linalg.norm(P1 - P0) / n; E_, RS = 3.15, 4.15; SL, TL = (.082, .084, .092), (.070, .058, .050); c.wall = SO
     for k in range(n):
         a, b = P0 + u * w * k, P0 + u * w * (k + 1); y = float(np.mean([hgt.h1(*(a + (b - a) * t + out * .6)) for t in (.1, .5, .9)])) + (.10 if k % 2 else 0) + .02 * (n - k); col = V(SO, r, .06); L = w / S; back = [(q - out * DP * S) for q in (a, b)]; c.splits.append((k * L, (k + 1) * L))
         F = wf(c, a, b, out, E_, 'ashlar', col, y, 8); B_ = wf(c, back[1], back[0], -out, E_, 'harl', (.40, .36, .30), y, 6); q = [wf(c, back[0], a, -u, E_, 'harl', (.34, .29, .23), y, 6), wf(c, b, back[1], u, E_, 'harl', (.34, .29, .23), y, 6)]; Lf, Rr = q; m = tuple(min(.6, x * 1.18) for x in col); dk = tuple(.55 * x for x in col); rc = r.choice([SL, SL, TL, (.060, .062, .068)]); sl = RS / (DP / 2)
@@ -397,6 +396,8 @@ def l_montrose(c):
         for s_, e0 in ((-1, -.15), (1, Bk.W + .15)): t = [Bk.P(e0, lo + oh - .08, .15), Bk.P(Bk.W / 2, vr, .15), Bk.P(Bk.W / 2, vr, -dp_ - 1.9), Bk.P(e0, lo + oh - .08, -dp_ - .05)]; W.poly('slate', t if np.cross(t[1] - t[0], t[2] - t[0])[1] > 0 else t[::-1], rc, dirt=.5, dens=5)
         W.solids.append([list(map(float, q_)) for q_ in R_])
     return c
+@landm(1157749349)
+def l_montrose(c): return sandterr(c, [741.1, 1261.25], [810.3, 1272.35], 9)
 # ---------------------------------------- the pale roughcast flats below the police office: two slabs set side by side, each with a roof that climbs to the middle
 def l_monflats(c):
     W = c.w; b = c.b; y = min(q[2] for q in b['seg']); lo = 1.1; CO_ = V((.50, .43, .335), c.r, .03); pg = b['poly'].simplify(.2); m = np.array(pg.minimum_rotated_rectangle.exterior.coords)[:4]; e = np.array(list(pg.exterior.coords)[:-1]); ed = max(((np.linalg.norm(q - p), tuple((q - p) / np.linalg.norm(q - p))) for p, q in zip(e, np.roll(e, -1, 0))))[1]; u = np.array(ed); v = np.array([-u[1], u[0]]); cen = b['cen']; s, t = (e - cen) @ u, (e - cen) @ v; tm = 0.

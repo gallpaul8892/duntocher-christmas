@@ -1,9 +1,9 @@
 # ================================================= tenement blocks, one close at a time
-def flats(c, a0, a1, t0, t1, m, *, n, col, stair, mat='dash', smat='dash', proj=.0, roofmat='tile', roofc=TRD, pitch=.50, sw=2.9, close=16., frame=UP, low=None, topc=None, balc=None, oriel=None, chcol=(.62, .60, .56), chmat='harl', cano='tile', doorc=(.20, .03, .03), wl=2.0, wb=1.4, gablet=None, fh=2.72, ch=True, base=(.24, .23, .215)):
+def flats(c, a0, a1, t0, t1, m, *, n, col, stair, mat='dash', smat='dash', proj=.0, roofmat='tile', roofc=TRD, pitch=.50, sw=2.9, close=16., frame=UP, low=None, topc=None, balc=None, oriel=None, chcol=(.62, .60, .56), chmat='harl', cano='tile', doorc=(.20, .03, .03), wl=2.0, wb=1.4, gablet=None, fh=2.72, ch=True, base=(.24, .23, .215), topm=None):
     W = c.w; r = c.r; L, D_ = a1 - a0, t1 - t0; n = c.b.get('st') or n; H_ = n * fh + .35; f, y, lo = c.box4(a0, a1, t0, t1, H_, mat, col, dens=(8, 5, 5, 5)); F, Rr, B, Lf = f; k = split(L, close); w = L / k; c.wall = col; e = lo + H_; c.splits += [(a0 + i * w, a0 + (i + 1) * w) for i in range(k)]
     for q in f:
         if low: q.zone(0, 0, q.W, lo + low[2], low[0], low[1])
-        if topc: q.zone(0, lo + (n - 1) * fh + .3, q.W, e, mat, topc)
+        if topc: q.zone(0, lo + (n - 1) * fh + .3, q.W, e, topm or mat, topc)
         q.zone(0, 0, q.W, lo + .30, 'plain', base)
     for i in range(k):
         u = i * w; m_ = u + w / 2; s0, s1 = m_ - sw / 2, m_ + sw / 2; g = lo + .32; q = F
@@ -46,7 +46,7 @@ def flats(c, a0, a1, t0, t1, m, *, n, col, stair, mat='dash', smat='dash', proj=
         pipe(c, q, q.W * .80, lo, e)
         [r.random() < .5 and dish(c, q, lo + j * fh + 2.0) for j in range(1, n)]
     for q in f: q.finish()
-    rs = D_ / 2 * pitch; [gable(c, q, rs, col=topc) for q in (Rr, Lf)]; l0 = roof(c, F, D_, e, rs, .36, .14, roofmat, V(roofc, r, .06)); gutter(c, B, -.1, L + .1, l0, .36)
+    rs = D_ / 2 * pitch; [gable(c, q, rs, topm, topc) for q in (Rr, Lf)]; l0 = roof(c, F, D_, e, rs, .36, .14, roofmat, V(roofc, r, .06)); gutter(c, B, -.1, L + .1, l0, .36)
     if ch:
         for i in range(k): [chimney(c, F, min(L - .7, max(.7, i * w + w * q)), -D_ / 2, e + rs - .6, 1.75, 1.9, .75, chmat, chcol, 6, along=False) for q in ((.27, .73) if ch == 2 else (.5,))]
     if c.xm and c.rn.random() < .4: eaves_lights(c, F, .2, min(L - .2, w), l0, .36)

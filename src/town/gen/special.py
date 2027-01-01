@@ -334,6 +334,8 @@ exec(open(HERE + '/cbretail.py').read())
 exec(open(HERE + '/cbpaul.py').read())
 exec(open(HERE + '/cbpaul2.py').read())
 exec(open(HERE + '/cbpaul3.py').read())
+exec(open(HERE + '/cbpaul4.py').read())
+exec(open(HERE + '/cbpaul5.py').read())
 _dw = dwelling
 def dwelling(w, b):
     k = b['kind']; c = landwell(w, b) if b.get('new') else None

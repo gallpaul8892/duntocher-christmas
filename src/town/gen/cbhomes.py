@@ -23,17 +23,17 @@ CB = {      # wall, its colours, window sizes, porches ... for each kind of two-
  'cstone': dict(mat='rubble', pal=[(.40, .335, .235), (.36, .20, .13), (.33, .27, .18)], unit=7.6, wf=1.25, wt=('wins', 'wins'), rm='slate', rc=[SLT], porch=.0, can=.05, cm='rubble', cc=(.27, .22, .15), base=(.22, .18, .12)) }
 def k_cb2(c, a0, a1, t0, t1, m, q=None):
     r = c.r; b = c.b; T_ = CB[b['kind']] if b['kind'] in CB else CB['cpost']; lk = cbtown.look(b) if b.get('cb') else {}; T_ = {**T_, **lk} if lk and not lk.get('one') else T_; T_ = {**T_, 'fr': [BRF if T_['fr'] == ['BRF'] else UP]} if T_.get('fr') in (['BRF'], ['UP']) else T_; q = q or meas(c, a0, a1, t0, t1); L, D_ = a1 - a0, t1 - t0; col = V(pick(b, T_['pal']) if r.random() < .8 else r.choice(T_['pal']), r, .05); e = min(6.6, max(4.7, q['e'] - .15)); rise = min(min(L, D_) * .55 if not q['along'] else D_ * .55, max(.7, q['rise'] + .1)); fr = r.choice(T_.get('fr', [UP, UP, UP, UP, BRF])); cc = T_['cc'] and V(T_['cc'], r); low = T_.get('low'); mat = T_['mat']
-    if b['kind'] == 'cnewb' and col[0] > col[2] * 2: mat = 'brick'
+    if b['kind'] == 'cnewb' and not lk and col[0] > col[2] * 2: mat = 'brick'
     if low is None and not lk and b['kind'] in ('cpost', 'cnewb') and pick(b, [0, 0, 0, 1]): low = ('brick', V((.34, .17, .11), r), .7)
-    if q['flat']: return k_cbflat2(c, a0, a1, t0, t1, m, q, mat, col, fr)
+    if q['flat']: return k_cbflat2(c, a0, a1, t0, t1, m, q, mat, col, fr, low)
     pm = T_.get('pm'); gab = (not q['along']) if (L < 15 or not q['along']) else False
     f, lo, e_, rs = two_storey(c, a0, a1, t0, t1, m, mat=mat, col=col, unit=T_['unit'] if L > T_['unit'] * 1.35 else L, eaves=e, rise=rise if q['along'] else None, pitch=rise / (L / 2) if not q['along'] else rise / (D_ / 2), roofmat=T_['rm'], roofc=V(r.choice(T_['rc']), r, .08), hip=q['hip'] > .3 and q['along'], chim=('party' if L > 12 else 'one') if T_['cm'] and r.random() < .92 else None, chmat=T_['cm'] or 'brick', chcol=cc or BRND, wfront=T_['wf'], wtype=T_['wt'], low=low, porchp=T_['porch'] if m else 0, canopyp=T_['can'], frame=fr, gab=gab, base=T_['base'])
     if b['kind'] == 'cnewb' and m and L < 9.5 and r.random() < .5: garage_front(c, f[0], lo, r, pm)
 def garage_front(c, F, lo, r, pm):
     pass
-def k_cbflat2(c, a0, a1, t0, t1, m, q, mat, col, fr):
+def k_cbflat2(c, a0, a1, t0, t1, m, q, mat, col, fr, low=None):
     """a flat-roofed two-storey block or extension"""
-    r = c.r; L, D_ = a1 - a0, t1 - t0; H_ = max(4.8, min(6.6, q['e'])); f, y, lo = c.box4(a0, a1, t0, t1, H_ + .1, mat, col, dens=(8, 5, 5, 5)); F = f[0]; n = max(1, round(L / 6.4)); w = L / n; g = lo + .12; [z.zone(0, 0, z.W, lo + .18, 'plain', (.22, .21, .2)) for z in f]; c.wall = col; c.splits += [(a0 + i * w, a0 + (i + 1) * w) for i in range(n)]
+    r = c.r; L, D_ = a1 - a0, t1 - t0; H_ = max(4.8, min(6.6, q['e'])); f, y, lo = c.box4(a0, a1, t0, t1, H_ + .1, mat, col, dens=(8, 5, 5, 5)); F = f[0]; n = max(1, round(L / 6.4)); w = L / n; g = lo + .12; low and [z.zone(0, 0, z.W, lo + low[2], low[0], low[1]) for z in f]; [z.zone(0, 0, z.W, lo + .18, 'plain', (.22, .21, .2)) for z in f]; c.wall = col; c.splits += [(a0 + i * w, a0 + (i + 1) * w) for i in range(n)]
     for z in (F, f[2]):
         for i in range(n):
             u = i * w; z is F and m and door(c, F, u + .6, g, wall=col) and canopy(c, F, u + 1.08, g + 2.3, 1.5, .7, TBR); window(c, z, u + w - .7 - min(2.2, w * .4), g + .8, min(2.2, w * .4), 1.3, 'win4', 'live', fr); window(c, z, u + .7, g + 3.2, 1.2, 1.2, 'win2', 'bed', fr); window(c, z, u + w - 2.6, g + 3.2, 1.8, 1.2, 'win3', 'bed', fr)
@@ -65,6 +65,9 @@ def gabled1(c, a0, a1, t0, t1, m, q, col, rise, jan):
 def piece_kind(fn1, fn2):
     def f(c, a0, a1, t0, t1, m):
         q = meas(c, a0, a1, t0, t1); A = (a1 - a0) * (t1 - t0); fq = (cbtown.look(c.b) if c.b.get('cb') else {}).get('q')
+        fk = FLK.get(c.b['id']) or {}; l5 = cbtown.look(c.b) if c.b.get('cb') else {}
+        if l5.get('nf') and q['flat'] and A > 26: q.update(flat=False, rise=min(2.3, .24 * min(a1 - a0, t1 - t0)), along=(a1 - a0) >= (t1 - t0), hip=1. if l5.get('hip') else 0., e=min(q['e'], 5.25))      # new since the survey flew over, or read as flat
+        if 'n' in fk and (m or A > 120): q.update(st=fk['n'], e=fk['n'] * 2.72 + .35, flat=False, rise=max(1.5, q['rise']))
         if fq and m: q.update({k_: v_ for k_, v_ in fq.items() if k_ != 'emin'}); q['e'] = max(q['e'], fq.get('emin', 0))
         if not m and A < 14: return lean(c, a0, a1, t0, t1)
         if m and c.b['kind'] not in ('cbung', 'cjan') and q['st'] < 2: q['st'] = 2; q['e'] = max(q['e'], 4.8)
@@ -76,6 +79,8 @@ def piece_kind(fn1, fn2):
     return f
 for _k in CB: globals()['k_' + _k] = piece_kind(k_cb1, k_cb2)
 k_cbung = k_cjan = piece_kind(k_cb1, k_cb2)
+TWR = {}
+FLK = {}     # by street or by the map's number, from photographs: cbpaul5.py
 FL = {     # blocks of flats, by street: wall, stair, balconies and so on
  'pale': dict(mat='dash', col=[(.62, .605, .56), (.57, .55, .50), (.66, .65, .62)], stair=[(.62, .605, .56), (.42, .22, .14)], roofc=[(.15, .13, .11), TBR], pitch=.42),
  'terra': dict(mat='dash', col=[(.60, .585, .53)], stair=[(.42, .155, .075)], topc=(.40, .15, .08), roofc=[(.17, .13, .11)], pitch=.42, cano='flat'),
@@ -83,10 +88,10 @@ FL = {     # blocks of flats, by street: wall, stair, balconies and so on
  'red': dict(mat='brick', col=[(.35, .135, .08), (.38, .16, .095)], stair=[(.60, .575, .50), (.58, .50, .36)], smat='harl', proj=.35, roofc=[(.10, .095, .095)], pitch=.5, low=('brick', (.20, .10, .07), 1.0), wl=2.3),
  'mod': dict(mat='brick', col=[(.50, .42, .32), (.36, .14, .085), (.42, .30, .21), (.24, .20, .18)], stair=[(.10, .11, .12), (.62, .61, .58), (.30, .19, .12)], smat='clad', proj=.0, roofc=[(.11, .11, .115)], pitch=.34, balc=(1.2, None, 'bar'), ch=0, cano='flat', wl=2.0) }
 def k_cbf(c, a0, a1, t0, t1, m, q=None):
-    r = c.r; b = c.b; q = q or meas(c, a0, a1, t0, t1); n = max(2, min(8, q['st'])); L, D_ = a1 - a0, t1 - t0; k = b['kind']; sn = b['street']; sty = 'terra' if sn in ('Mossgiel Drive',) else 'red' if k == 'cred' else 'mod' if k == 'cmod' else 'brown' if sn in ('Old Dalnottar Road', 'Whitecrook Street', 'Station Road') or k == 'cbrown' else 'pale'; T_ = FL[sty]
+    r = c.r; b = c.b; q = q or meas(c, a0, a1, t0, t1); n = max(2, min(8, q['st'])); L, D_ = a1 - a0, t1 - t0; k = b['kind']; sn = b['street']; sty = 'terra' if sn in ('Mossgiel Drive',) else 'red' if k == 'cred' else 'mod' if k == 'cmod' else 'brown' if sn in ('Old Dalnottar Road', 'Whitecrook Street', 'Station Road') or k == 'cbrown' else 'pale'; T_ = FL[sty]; fk = FLK.get(b['id']) or FLK.get(sn) or {}; T_ = {**T_, **fk}; sty = 'mod' if fk else sty
     if D_ > L * 1.25: return cbox(c, (a0, a1, t0, t1), q, 'flats')
     if q['flat'] and sty != 'mod' or L < 8.5: return cbox(c, (a0, a1, t0, t1), q, 'flats')
-    fh = min(3.1, max(2.55, (q['e'] - .35) / n)); keep = b.get('st'); b['st'] = n; kw = {z: T_[z] for z in ('smat', 'proj', 'low', 'balc', 'ch', 'cano', 'wl') if z in T_}; pit = max(.12, min(.8, q['rise'] / (D_ / 2))) if not q['flat'] else .07
+    fh = min(3.1, max(2.55, (q['e'] - .35) / n)); keep = b.get('st'); b['st'] = n; kw = {z: T_[z] for z in ('smat', 'proj', 'low', 'balc', 'ch', 'cano', 'wl', 'topm', 'oriel', 'frame', 'gablet', 'close') if z in T_}; pit = fk['pit'] if 'pit' in fk else max(.12, min(.8, q['rise'] / (D_ / 2))) if not q['flat'] else .07
     flats(c, a0, a1, t0, t1, m, n=n, mat=T_['mat'], col=V(pick(b, T_['col']), r, .03), stair=V(pick(b, T_['stair']), r, .03), roofc=V(r.choice(T_['roofc']), r), roofmat='tile' if pit > .1 else 'metal', pitch=pit, fh=fh, topc=T_.get('topc'), **kw); b['st'] = keep
 k_cflat = k_cmod = piece_kind(k_cb1, k_cb2)
 def k_ctene(c, a0, a1, t0, t1, m):
@@ -376,7 +381,7 @@ def _block(c): blockwork(c, STY.get(c.b['cb'].get('use'), sty_civic)(c))
 k_cblock = k_cwork = k_cretail = whole(_block)
 def _tower(c):
     """a tower block: panels and windows floor on floor, a dark band of stair windows, tanks on the roof"""
-    r = c.r; b = c.b; pg, R, plant = mass(c); H_ = max(h for z, h, t in R if z.area > 60) if any(z.area > 60 for z, h, t in R) else R[0][1]; n = max(8, round((H_ - .6) / 2.75)); fh = (H_ - .6) / n; z = pg.simplify(.6); mat, col, pan = pick(b, [('dash', (.60, .585, .54), (.42, .20, .12)), ('brick', (.40, .22, .145), (.58, .55, .48)), ('dash', (.55, .50, .42), (.30, .24, .20)), ('harl', (.66, .65, .62), (.40, .13, .07))]); fr = UP; done = [0]
+    r = c.r; b = c.b; pg, R, plant = mass(c); H_ = max(h for z, h, t in R if z.area > 60) if any(z.area > 60 for z, h, t in R) else R[0][1]; n = max(8, round((H_ - .6) / 2.75)); fh = (H_ - .6) / n; z = pg.simplify(.6); mat, col, pan = TWR.get(b['id']) or pick(b, [('dash', (.60, .585, .54), (.42, .20, .12)), ('brick', (.40, .22, .145), (.58, .55, .48)), ('dash', (.55, .50, .42), (.30, .24, .20)), ('harl', (.66, .65, .62), (.40, .13, .07))]); fr = UP; done = [0]
     def face(c, F, lo, top, outer, main):
         if F.W < 2: return
         k = max(1, round(F.W / 3.1)); sp = F.W / k; pi = [i for i in range(k) if (i in (0, k - 1) if k > 4 else i == k // 2)]

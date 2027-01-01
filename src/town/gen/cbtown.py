@@ -1,4 +1,5 @@
 """What the photographs of the town centre show that the map doesn't say: which blocks are stone tenements, which have shops, which way they face. Applied to the buildings as they're loaded."""
+import cblooks
 import numpy as np, math
 from shapely.geometry import Point
 from shapely.strtree import STRtree
@@ -52,11 +53,11 @@ def look(b):
     if 508 < x < 625 and 575 < z < 730 and b['kind'] == 'cnewb': return LOOKS['k90']
     if st == 'Dumbarton Road' and -1120 < x < -840 and d[1] > .3 and b['kind'] in ('cpark', 'cpost', 'cbrown'): return LOOKS['mtN']
     if -1445 < x < -1290 and 545 < z < 604 and b['kind'] in ('cpost', 'cpark', 'cred', 'cbrown') and b['cb']['e'] < 7: return LOOKS['mbl']
-    if 880 < x < 1400 and 1840 < z < 2330 and b['kind'] in ('cpost', 'cpark', 'cbrown') and st not in ('Glasgow Road',): return LOOKS['wcr']
+    if 880 < x < 1400 and 1840 < z < 2330 and st not in cblooks.TAB and b['kind'] in ('cpost', 'cpark', 'cbrown') and st not in ('Glasgow Road',): return LOOKS['wcr']
     if st == 'Drumry Road' and 700 < x < 1290 and b['kind'] in ('cjan', 'cbung', 'cvilla', 'cpost', 'cpark'): return LOOKS['dryN' if d[1] > 0 else 'dryS']
     if st in ('Cleddans Crescent', 'Stewart Drive') and x > 625 and b['kind'] == 'cbung': return LOOKS['kilb' if st == 'Kilbowie Road' else 'cled']
     if st == 'Kilbowie Road' and x > 620 and 60 < z < 260 and b['kind'] == 'cbung': return LOOKS['kilb']
-    return {}
+    return cblooks.look5(b)
 def patch(BLD, ROADS):
     extra(BLD); [b.update(tn=dict(dict(col=BL, bays=0), **(b.get('tn') or {}), shops=1)) for b in BLD if b['id'] in OPEN and not T.get(b['id'])]
     main = [r for r in ROADS if r['hw'] in ('primary', 'secondary', 'tertiary') and not r['tun']]; MT = STRtree([r['line'] for r in main]); BT = STRtree([b['poly'] for b in BLD]); n = 0
