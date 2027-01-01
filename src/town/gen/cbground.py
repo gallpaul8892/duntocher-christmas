@@ -53,6 +53,7 @@ def side_of(p, r=26):
     k = [ROADS[i] for i in _RT.query(Point(p).buffer(r)) if ROADS[i]['hw'] != 'service']
     if not k: return None
     q = min(k, key=lambda q: q['line'].distance(Point(p)) - q['w']); d = q['line'].project(Point(p)); a, u, n = off(q['line'], d); sg = 1 if (np.array(p) - a) @ n > 0 else -1; return q, d, a, u, n * sg
+sigfix = lambda q: q
 def stand(s, name, p, v, r=.25, k=S, A=(1, 1, 1), solid=True):
     """put a thing down facing v, if there is room"""
     if not s.inside(*p) or s.CL.hit(Point(p).buffer(r)) is not None or P['BL'].contains(Point(p)): return False
@@ -89,7 +90,7 @@ def furniture(s):
         elif kd == 'traffic_signals':
             for o in (-1.0, 1.0):
                 m = max(6, int(w * 2 / .36)); [paint(s, [a + n * (-w + 2 * w * (i + .3) / m) + u * (o + j) for j in (-.05, .05)] + [a + n * (-w + 2 * w * (i + .62) / m) + u * (o + j) for j in (.05, -.05)], WHT, .3) for i in range(m)]
-            for sg in (1, -1): q = a + n * sg * (w + .30) + u * 1.25 * (1 if np.cross(np.append(u, 0), np.append(n * sg, 0))[2] < 0 else -1); f = (a - q) @ u; stand(s, 'signal', q, -u * np.sign(f) if abs(f) > .1 else u, .13) and s.sig.append((float(q[0]), float(s.gy(*q)), float(q[1]), float((-u * np.sign(f))[0]), float((-u * np.sign(f))[1])))
+            for sg in (1, -1): q = a + n * sg * (w + .30) + u * 1.25 * (1 if np.cross(np.append(u, 0), np.append(n * sg, 0))[2] < 0 else -1); q = sigfix(q); f = (a - q) @ u; stand(s, 'signal', q, -u * np.sign(f) if abs(f) > .1 else u, .13) and s.sig.append((float(q[0]), float(s.gy(*q)), float(q[1]), float((-u * np.sign(f))[0]), float((-u * np.sign(f))[1])))
     for p, kd in FURN:
         if not s.inside(*p): continue
         z = side_of(p)
@@ -295,7 +296,7 @@ def water(s):
             if quay:
                 k = len(c) // 2; e = (c[-1] - c[0]) / (np.linalg.norm(c[-1] - c[0]) + 1e-9) if len(c) < 3 else (c[k] - c[k - 1]) / (np.linalg.norm(c[k] - c[k - 1]) + 1e-9); m = (c[k] + c[k - 1]) / 2; sd = 'left' if not g.contains(Point(m + np.array([-e[1], e[0]]) * .2)) else 'right'
                 for q in parts(ln.parallel_offset(.75, sd) if ln.length > 3 else LineString()): q.length > 2 and s.panels('guard', [np.array(p) for p in q.coords], 1.1, 2.)
-            else: W.solids.append([list(map(float, p)) for p in ln.simplify(.2).coords])
+            else: c_ = list(ln.simplify(.2).coords); [W.solids.append([list(map(float, p[:2])), list(map(float, q[:2]))]) for p, q in zip(c_, c_[1:])]
 # ---- the railway: ballast, sleepers, rails, wires, and a fence each side
 PLATS = [(Polygon(W2(r[3])).buffer(0) if len(r[3]) > 3 and r[3][0] == r[3][-1] else LineString(W2(r[3])).buffer(1.6, cap_style=2), r[2]) for r in cbmap.RAW if r[0] == 'w' and (r[2].get('railway') == 'platform' or r[2].get('public_transport') == 'platform' and r[2].get('train') == 'yes') and len(r[3]) > 1]; PLATS = [q for q in PLATS if q[0].area > 20]; _PLT = STRtree([q for q, _ in PLATS]) if PLATS else None
 _RLT = STRtree([r['line'] for r in RAIL])

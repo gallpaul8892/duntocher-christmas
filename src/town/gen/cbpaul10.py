@@ -140,7 +140,7 @@ def shedsty(col, band, sign=None, face_=(-.67, .74), pale=(.50, .49, .44)):
             [F.box('vclad', u - .03, u + .03, lo, top, 0, .04, tuple(.8 * v for v in col), .3, 'flr', dens=5, occ=False) for u in np.arange(1.2, L, 1.2)]; fr = dirF(F, face_) > .8 and outer
             if fr and L > 20:
                 F.box('trim', 0, L * .30, top - 1.25, top + .55, 0, .9, pale, .3, 'flrtub', dens=6)
-                if sign: board8(c, F, L * .58, L * .84, top - 1.55, top - .15, (.016, .018, .018), ((sign[0], LS, .5, .48, .62, (.60, .60, .58), dict(max=.94)), (sign[1], LS, .5, .16, .24, (.60, .60, .58), dict(max=.86, thick=.012))), .14)
+                if sign: board8(c, F, L * .58, L * .84, top - 1.55, top - .15, (.016, .018, .018), ((sign[0], LS, .5, .48, .56, (.60, .60, .58), dict(max=.80)), (sign[1], LS, .5, .16, .24, (.60, .60, .58), dict(max=.86, thick=.012))), .14)
             elif outer and L > 8: [shutterb(c, F, u, lo, 3.4, 3.3, (.30, .31, .32)) for u in np.arange(3, L - 4, 8.5) if c.open(F, u + 1.7, lo + 1)]
         return dict(mat='vclad', col=col, face=face, par=.25, cope=band, vc=band, roof=lambda c, h, t, a: ('felt', (.30, .30, .29)))
     return st

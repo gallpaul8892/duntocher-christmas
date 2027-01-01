@@ -250,7 +250,7 @@ class Tile:
             for i in range(n):
                 q = a + (b - a) * (i + .5) / n; e = L / n
                 if s.inside(*q): ya, yb = s.yoff(*(q - u * e / 2)), s.yoff(*(q + u * e / 2)); fl = 1 if r.random() < .5 else -1; s.w.put('hedge', (q[0], (ya + yb) / 2 - .02, q[1]), u * fl, e * 1.04, h * S * r.uniform(.96, 1.04), c, r.random(), (1, 1, 1), r.random(), sh=(yb - ya) / e * fl, n=0.)
-        s.w.solids.append([list(map(float, q)) for q in p]) if len(p) > 1 else None
+        [s.w.solids.append([list(map(float, a)), list(map(float, b))]) for a, b in zip(p, p[1:])]           # one stretch at a time: a run of corners would be taken for a building
         if NIGHT and lit:
             st_ = r.choice([0, 0, 1, 2]); d = 0.
             for a, b in zip(p, p[1:]):
@@ -336,3 +336,4 @@ exec(open(HERE + '/cbpaulg3.py').read())
 exec(open(HERE + '/cbpaulg4.py').read())
 exec(open(HERE + '/cbpaulg5.py').read())
 exec(open(HERE + '/cbpaulg6.py').read())
+exec(open(HERE + '/cbpaulg7.py').read())

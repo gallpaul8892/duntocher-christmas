@@ -34,16 +34,18 @@ Tile.panels = _panels7
 _pg7 = playgrounds
 def playgrounds(s):
     global PLAYG; k = PLAYG; PLAYG = [g for g in k if g.centroid.distance(NPK.centroid) > 14]; _pg7(s); PLAYG = k
+_pk7 = playpark
+def playpark(s, pg, i): return None if pg.centroid.distance(NPK.centroid) < 14 else _pk7(s, pg, i)
 _BRN = unary_union([LineString([tuple(p) for p in q if 20 < p[0] < 175 and 30 < p[1] < 182]) for q, w, b, n in hgt.BURNS if 'Duntocher' in n and sum(20 < p[0] < 175 and 30 < p[1] < 182 for p in q) > 3]); BWD = _BRN.buffer(6.6).difference(_BRN.buffer(1.75)).difference(unary_union([P['ROAD'], P['WALK']]).buffer(1.0))
 EWL = [np.array(p, float) for p in EU((519, 478), (522, 540), (545, 576), (592, 602), (626, 592))]; EW2 = [np.array(p, float) for p in EU((652, 585), (700, 568), (845, 520))]; EGR = Polygon(EU((521, 470), (524, 540), (547, 574), (592, 599), (628, 589), (700, 565), (845, 518), (830, 470), (700, 500), (625, 520), (560, 520), (548, 470)))
-_pre9, _things9 = paulpre, paulthings
+_pre71, _things71 = paulpre, paulthings
 def paulpre(s):
-    _pre9(s)
+    _pre71(s)
     if GYD.union(GCP).intersects(s.big): goldpre(s)
     if NPK.intersects(s.big): s.clear.append(NPK); s.surf.append(('tar', _rest(NPK), (.052, .054, .060), -2))
     if EGR.intersects(s.big): s.surf.append(('grass', _rest(EGR), (.088, .125, .040), -3))
 def paulthings(s):
-    _things9(s)
+    _things71(s)
     if GYD.union(GCP).buffer(12).intersects(s.big): goldthings(s)
     if NPK.buffer(8).intersects(s.big):
         s.wall(NWL, .75, .42, 'rubble2', (.20, .165, .115), (.24, .205, .155)); u = np.array([.975, -.22]); [s.inside(*p) and s.thing(nm, np.array(p), u) for nm, p in (('swing', NS((590, 385))[0]), ('slide', NS((530, 394))[0]), ('bench', NS((485, 408))[0]))]
@@ -53,3 +55,21 @@ def paulthings(s):
         rr = random.Random(9); z = list(EGR.buffer(-1.2).exterior.coords)
         for i in range(0, len(z), 2): p = z[i]; s.inside(*p) and rr.random() < .55 and s.bush.append((i % 2, float(p[0]), float(p[1]), rr.uniform(.7, 1.2)))
         for p, k, h in ((EU((668, 540))[0], 4 if 0 else 5, 6.5), (EU((800, 505))[0], 2, 6)): s.free_tree(p, k, h)
+
+# the island in the middle of Kilbowie Road by the roundabout: kerbed and paved, let down where the crossing goes over, and the left-hand light stands on it
+KISL = [(461.9, 493.3, 497.4), (465.9, 493.3, 497.2), (466.0, 493.3, 497.2), (468.9, 493.3, 497.05), (469.0, 493.3, 497.05), (473.0, 493.45, 496.8), (477.0, 493.65, 496.5), (482.0, 494.0, 496.0), (486.6, 494.5, 495.2)]; KISP = Polygon([(a, z) for z, a, b in KISL] + [(b, z) for z, a, b in KISL[::-1]])
+sigfix = lambda q: np.array([496.35, 470.0]) if KISP.buffer(1.6).contains(Point(q)) and 463 < q[1] < 474 else q
+def kisland(s):
+    W = s.w; h_ = lambda z: .02 if 465.95 < z < 468.95 else .13
+    for (z0, a0, b0), (z1, a1, b1) in zip(KISL, KISL[1:]):
+        if z1 - z0 < .2 or not s.inside((a0 + b0) / 2, (z0 + z1) / 2): continue
+        h = h_((z0 + z1) / 2); n = max(1, int((z1 - z0) / 1.3)); CT = (.30, .215, .175) if h < .1 else (.215, .21, .20); KC = (.33, .325, .31)
+        for i in range(n):
+            t = lambda k, e0, e1: e0 + (e1 - e0) * k / n; y = lambda x, z, d=h: (float(x), float(s.yoff(x, z)) + d, float(z)); za, zb = t(i, z0, z1), t(i + 1, z0, z1); aa, ab, ba, bb = t(i, a0, a1), t(i + 1, a0, a1), t(i, b0, b1), t(i + 1, b0, b1)
+            W.poly('plain', [y(aa + .1, za), y(ab + .1, zb), y(bb - .1, zb), y(ba - .1, za)], CT, dirt=.4, dens=6)
+            for p, q, r, t_ in ((aa, ab, aa + .1, ab + .1), (bb, ba, bb - .1, ba - .1)):
+                zp, zq = (za, zb) if p == aa and q == ab else (zb, za); W.poly('plain', [y(p, zp), y(q, zq), y(t_, zq), y(r, zp)], KC, dirt=.35, dens=6, two=True); W.poly('plain', [y(p, zp, -.05), y(q, zq, -.05), y(q, zq), y(p, zp)], KC, dirt=.5, dens=6, two=True)
+_things72 = paulthings
+def paulthings(s):
+    _things72(s)
+    if KISP.intersects(s.box): kisland(s)

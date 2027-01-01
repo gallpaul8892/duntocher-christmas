@@ -1,6 +1,6 @@
 // ============================================================ money, the shops, the garage, and what you drive
-// Cash lies about the streets in bundles of £100. £1,000 buys the scooter at the garage; after that come the cars.
-const WORTH = 100, gbp = n => '£' + n.toLocaleString('en-GB');
+// Cash lies about the streets in bundles of £200. £1,000 buys the scooter at the garage; after that come the cars.
+const WORTH = 200, gbp = n => '£' + n.toLocaleString('en-GB');
 const WHEELS = {                                                   // speeds are in the photo-real town's units a second; turn = tightest circle, grip = how hard it corners
   scooter: { n: 'Electric scooter', s: 'Scooter', price: 1000, bars: [2, 5], f: 'Nips through any gap, and you can still jump.' },
   city: { n: 'Electric city car', s: 'City car', price: 4000, bars: [2, 5], f: 'Silent, tiny and turns on a sixpence. Parks anywhere.', top: 15.5, acc: 8.2, turn: 3.1, grip: 17, hum: .45, ev: 1, cols: ['#8fc9d9', '#e8e6df', '#e8b21a', '#2a2d33'] },
@@ -157,14 +157,14 @@ let cashT = 0;
   const frame = (w, h, d) => { const g = new Geo(); g.box(0, 0, 0, w, h, d, '#23262e', { sn: 0 }); return mesh(g); };
   LIFE.signs = () => { if (SPOT.aboard) return SPOT; const a = new THREE.Group(), l = board(400, 560, '#12151c', '#f5f6f8', by('OPEN TONIGHT', 'OPEN TODAY'), ['Electric scooter', gbp(1000), 'Cars from', gbp(4000)], .86, 1.20); l.position.set(0, .80, .045); const r = l.clone(); r.position.z = -.045; r.rotation.y = Math.PI; const e = frame(.96, 1.34, .07); e.position.y = .13; const ft = frame(.80, .14, .42); a.add(e, ft, l, r); return Object.assign(SPOT, { aboard: a }); };
 }
-// ---- cash: bundles of £100 lying about the streets, two for every five or so, and twelve round Hardgate Cross to get you going. Put out fresh every day.
+// ---- cash: bundles of £200 lying about the streets, two for every five or so, and twelve round Hardgate Cross to get you going. Put out fresh every day.
 const HOME6 = [[646.5, -49.2], [658, -44.3], [627.5, -46.5], [612.5, -37], [609, -16], [614.5, 4]], today = () => Math.floor((Date.now() - new Date().getTimezoneOffset() * 6e4) / 864e5);
 const CASH = { L: [], pool: [], left: () => CASH.L.filter(c => !S.picked.includes(c.k)) };
 const wad = (() => { let g = null, tm = null; return () => {
   if (!g) {
     const q = new Geo(), O = { sn: 0, em: .22 }; for (let i = 0; i < 6; i++) q.box((i % 2) * .008 - .004, -.10 + i * .034, (i % 3) * .006 - .006, .62, .032, .30, i % 2 ? '#8fb89a' : '#6f9d80', O); q.box(0, -.102, 0, .15, .206, .312, '#f4f1e6', { sn: 0, em: .34 }); g = q.build();
     const c = document.createElement('canvas'), x = c.getContext('2d'); c.width = 512; c.height = 248; x.fillStyle = '#5d9474'; x.fillRect(0, 0, 512, 248); x.strokeStyle = '#d9ead9'; x.lineWidth = 5; x.strokeRect(14, 14, 484, 220); x.strokeStyle = 'rgba(217,234,217,.5)'; x.lineWidth = 2; for (let i = 0; i < 9; i++) { x.beginPath(); x.ellipse(118, 124, 92 - i * 9, 84 - i * 8, 0, 0, TAU); x.stroke(); x.beginPath(); x.ellipse(394, 124, 92 - i * 9, 84 - i * 8, 0, 0, TAU); x.stroke(); }
-    x.fillStyle = '#f4f1e6'; x.fillRect(194, 0, 124, 248); x.fillStyle = '#1f4a35'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = '800 62px Figtree, sans-serif'; x.fillText('£100', 256, 128); x.fillStyle = '#f2f7ee'; x.font = '800 74px Figtree, sans-serif'; x.fillText('£', 104, 128); x.fillText('£', 408, 128); tm = new THREE.CanvasTexture(c); tm.colorSpace = THREE.SRGBColorSpace; tm.anisotropy = 8;
+    x.fillStyle = '#f4f1e6'; x.fillRect(194, 0, 124, 248); x.fillStyle = '#1f4a35'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = '800 62px Figtree, sans-serif'; x.fillText(gbp(WORTH), 256, 128); x.fillStyle = '#f2f7ee'; x.font = '800 74px Figtree, sans-serif'; x.fillText('£', 104, 128); x.fillText('£', 408, 128); tm = new THREE.CanvasTexture(c); tm.colorSpace = THREE.SRGBColorSpace; tm.anisotropy = 8;
   }
   const m = new THREE.Group(), b = new THREE.Group(); b.add(new THREE.Mesh(g, M.solid)); for (const s of [1, -1]) { const t = new THREE.Mesh(new THREE.PlaneGeometry(.60, .29), new THREE.MeshBasicMaterial({ map: tm, toneMapped: false })); t.material.color.setScalar(fest ? .75 : .95); t.rotation.x = -s * Math.PI / 2; t.position.y = s > 0 ? .1085 : -.1095; b.add(t); } b.rotation.x = .62; const spin = new THREE.Group(); spin.add(b); m.add(spin);
   m.add(pointsMesh([{ x: 0, y: 0, z: 0, c: '#ffe08a', s: 3.0, halo: 1 }], { gain: .26, soft: 1, max: 300, pull: 2 })); const u = new THREE.Mesh(new THREE.CylinderGeometry(.42, .55, 150, 14, 1, true), cashUp); u.position.y = 74.4; u.frustumCulled = false; u.renderOrder = 7; m.add(u); return m;
@@ -192,11 +192,11 @@ function cashStep(dt) {
     c.y = lerp(c.y ?? gH(c.x, c.z), gH(c.x, c.z), .1); c.m.position.set(c.x, c.y + (REAL.on ? .62 : .82), c.z); c.m.children[0].rotation.y = t * 1.5 + i; c.m.children[0].position.y = Math.sin(t * 2 + i) * .07; if (q < near) take(c); }
 }
 // ---- what's in your pocket
-function take(c) { S.picked.push(c.k); S.cash += WORTH; save(); ding([784, 988, 1175, 1568]); burst(pl.x, pl.y + 1.1, pl.z, 26, '#ffd257'); hud(); const k = Math.ceil((WHEELS.scooter.price - S.cash) / WORTH); if (!S.told.buy && k <= 0) return; toast(!S.told.buy && !owns('scooter') ? `£100! ${k === 1 ? 'One more' : `${k} more`} and you can buy the scooter.` : `£100! You’ve got ${gbp(S.cash)}.`, 2.6); }
+function take(c) { S.picked.push(c.k); S.cash += WORTH; save(); ding([784, 988, 1175, 1568]); burst(pl.x, pl.y + 1.1, pl.z, 26, '#ffd257'); hud(); const k = Math.ceil((WHEELS.scooter.price - S.cash) / WORTH); if (!S.told.buy && k <= 0) return; toast(!S.told.buy && !owns('scooter') ? `${gbp(WORTH)}! ${k === 1 ? 'One more' : `${k} more`} and you can buy the scooter.` : `${gbp(WORTH)}! You’ve got ${gbp(S.cash)}.`, 2.6); }
 function purse() { $('#num').textContent = gbp(S.cash); }
 function welcome() {                                                 // £500 for turning up, once; anybody who still had things to sell from before is paid for them too
   if (S.hello) return; S.hello = 1; const was = S.got.length || S.sold || S.cash || S.own.length, old = Math.max(0, S.bag) * 500; if (S.got.includes(11)) S.quiz = 1; S.bag = 0; S.cash += 500 + old; save(); hud();
-  popup(was ? { icon: 'pound', h: `£${(500 + old).toLocaleString('en-GB')} for you`, p: `There’s nothing to sell any more. Cash lies about the streets in bundles of £100, and you spend it at the Peugeot garage. Here’s £500 to start${old ? `, plus ${gbp(old)} for what you hadn’t sold` : ''}.`, b: [['Thanks', null]] } : { icon: 'pound', h: 'Here’s £500 to start', p: 'Look for the gold lights: there’s a £100 bundle under each one, and a dozen of them are close by. £1,000 buys you a scooter.', b: [['Start looking', null]] });
+  popup(was ? { icon: 'pound', h: `£${(500 + old).toLocaleString('en-GB')} for you`, p: `There’s nothing to sell any more. Cash lies about the streets in bundles of ${gbp(WORTH)}, and you spend it at the Peugeot garage. Here’s £500 to start${old ? `, plus ${gbp(old)} for what you hadn’t sold` : ''}.`, b: [['Thanks', null]] } : { icon: 'pound', h: 'Here’s £500 to start', p: `Look for the gold lights: there’s a ${gbp(WORTH)} bundle under each one, and a dozen of them are close by. £1,000 buys you a scooter.`, b: [['Start looking', null]] });
 }
 // ---- pop-ups wait their turn: never on top of a chat, a map or a fade
 const POPS = []; function popup(o) { POPS.push(o); }
