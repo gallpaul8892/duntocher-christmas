@@ -67,6 +67,16 @@ def _build():
         gz_, gx_ = np.mgrid[sl[0], sl[1]]; P_ = np.stack([gx_.ravel() + HX, gz_.ravel() + HZ], 1); dd, kk = T.query(P_, distance_upper_bound=9); ok = np.isfinite(dd); hh = H[sl].ravel().copy(); t = np.clip((dd[ok] - big * .75) / 4., 0, 1); t = t * t * (3 - 2 * t); bed = ws[kk[ok]] - .22; new = np.minimum(hh[ok], bed + (hh[ok] - bed) * t); keep = np.clip(dist[sl].ravel()[ok] / 2.2, 0, 1); hh[ok] = hh[ok] * (1 - keep) + new * keep; H[sl] = hh.reshape(H[sl].shape); burns.append((q, ws, big, nm))
     say('burns', len(burns)); return dict(H=H.astype(np.float32), burns=burns, blds=[b['seg'] for b in bld.BLD])
 R_ = cached('height', _build); H = R_['H']; BURNS = R_['burns']
+def _lower(B):
+    """keeps each burn in the bottom of its own channel: where the surveyed line of the water stands above the bed, or off to one side of it, it is brought down and across"""
+    from scipy.ndimage import gaussian_filter1d as gs; o = []
+    for q, w, b, n in B:
+        q = np.array(q, float); w = np.array(w, float)
+        if len(q) < 8: o.append((q, w, b, n)); continue
+        t = np.gradient(q, axis=0); t /= np.linalg.norm(t, axis=1)[:, None] + 1e-9; v = np.stack([-t[:, 1], t[:, 0]], 1); D = np.arange(-4., 4.01, .5); Z = np.array([[float(h1(*(q[i] + v[i] * d))) for d in D] for i in range(len(q))]); Z = gs(Z, 2, axis=0); k = (Z + .05 * np.abs(D)).argmin(1); low = Z.min(1); up = w - low > .55
+        if up.any(): m = gs(up.astype(float), 3) ; sh = gs(np.where(up, D[k], 0.), 4) * np.clip(m * 1.6, 0, 1); q = q + v * sh[:, None]; w = w * (1 - np.clip(m * 1.8, 0, 1)) + np.minimum(w, low + .24) * np.clip(m * 1.8, 0, 1); w = gs(w, 1.5); w = np.minimum(w, low + .5)
+        o.append((q, w, b, n))
+    return o
 for b, s in zip(bld.BLD, R_['blds']): b['seg'] = s
 for b in bld.BLD:                                                               # one added since the survey was levelled stands on the ground in front of it
     if 'seg' not in b: q = b['cen'] + b['d'] * (b['ext'] + 2.5); b['seg'] = [(-b['L'] / 2, b['L'] / 2, float(H[int(q[1] - HZ), int(q[0] - HX)]))]
@@ -89,3 +99,4 @@ if __name__ == '__main__':
     g = np.gradient(gaussian_filter(H, .7)); sl = np.hypot(*g); print(H.min(), H.max(), 'steep', [round(float(v), 2) for v in np.percentile(sl, [50, 90, 99, 99.9])]); sh = np.clip(.55 - g[1] * .9 - g[0] * .9, 0, 1); im = np.dstack([sh * 230 + 20] * 3).astype(np.uint8)
     for q, w, b, n in BURNS: cv2.polylines(im, [np.round((q - [HX, HZ]) * 16).astype(np.int32)], False, (220, 120, 30), 2, cv2.LINE_AA, 4)
     cv2.imwrite('/tmp/h.png', im); print('segs', sum(len(b['seg']) > 1 for b in bld.BLD))
+BURNS = _lower(BURNS)
