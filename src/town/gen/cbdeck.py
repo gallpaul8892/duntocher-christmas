@@ -5,6 +5,13 @@ def footprof(b):
     """a footbridge's own ups and downs, as the survey measured them"""
     l = b['l']; n = max(4, int(l.length / 1.5)); d = np.linspace(0, l.length, n + 1); p = np.array([l.interpolate(t).coords[0][:2] for t in d]); g = SP.gd(p); h = np.nan_to_num(SP.nd(p)); h = np.where(h < 11, h, np.nan); y = g + h; k = np.arange(len(y)); ok = np.isfinite(y); y = np.interp(k, k[ok], y[ok]); from scipy.ndimage import median_filter, gaussian_filter1d; y = median_filter(y, 5, mode='nearest'); y = gaussian_filter1d(y, 1.4, mode='nearest'); return d, y
 UPEND = {188983084: -41.3 * S, 1393943727: -41.3 * S}
+# the way over to the shopping centre from Kilbowie Road: one broad deck, as the survey shows it, not two thin footbridges. Drawn by malldeck in cbpaulg3.py
+MALLD = {188983084: ([(557.5, 1420.3), (552.6, 1416.3), (548.3, 1412.9)], 2.9), 1393943727: ([(568.1, 1414.35), (556.0, 1412.6), (548.3, 1411.5)], 1.5)}; MALLY = -41.3 * S
+def mally(x, z):
+    """its surface: level with the pavement where it starts, and down a little to the doors"""
+    e = float(np.interp(z, [1409.5, 1411.5, 1414., 1417.5], [-28.585, -28.60, -28.79, -29.06])); t = float(np.clip((x - 548.3) / 8.2, 0, 1)); return e + (MALLY - e) * t
+for _b in SP.BRIDGES:
+    if _b['id'] in MALLD: _l, _b['half'] = MALLD[_b['id']]; _b['l'] = LineString(_l); _b['wide'] = True; _n = max(4, int(_b['l'].length / 1.2)); _b['prof'] = [(float(_d), mally(*_b['l'].interpolate(_d).coords[0][:2])) for _d in np.linspace(0, _b['l'].length, _n + 1)]
 def deck_of(b):
     """[(distance, world height)] along the deck"""
     if b.get('prof'): return b['prof']

@@ -1,5 +1,5 @@
 // ============================================================ the houses: five interiors shared out between every front door
-bar(.95, 'Hanging the stockings…'); await tick();
+bar(.95, by('Hanging the stockings…', 'Opening the curtains…')); await tick();
 // which interiors suit which kind of house
 const HOME_MIX = { v: [4, 4, 0, 1], m: [1, 0, 4], c: [3, 3, 0, 2], b: [0, 1, 2], s: [1, 2, 0], t: [2, 1, 0], flats: [1, 0, 2], semi: [1, 2, 1, 0], terrace: [2, 1, 0], bungalow: [0, 3, 2, 4], tenement: [4, 1, 0] };
 const HOMES = HOUSES.map(d => { const v = hash2(Math.round(d.x * 3) + 11, Math.round(d.z * 3) - 5), a = HOME_MIX[d.k] || [0, 1, 2]; return { ...d, room: a[Math.floor(v * a.length)], key: `${Math.round(d.x)},${Math.round(d.z)}` }; });

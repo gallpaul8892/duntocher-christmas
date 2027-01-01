@@ -29,9 +29,11 @@ def _sect(b):
 def _decktop(W, v, mat, col, dens=3.5):
     """a piece of deck: lit for itself, since the ground's own light map belongs to whatever lies beneath"""
     U, V_ = v[1] - v[0], v[3] - v[0]; f = np.cross(U, V_)[1] > 0; pt = W.patch(v[0], U if f else V_, V_ if f else U, dens); W.mesh(mat).add(v, Y, np.stack([v[:, 0], -v[:, 2]], 1), col, .5, pt, [[0, 1, 2], [0, 2, 3]] if f else [[0, 2, 1], [0, 3, 2]])
+def _noparapet(b, q): return b['id'] == 97696462 and q[0] < 565.4 - (q[1] - 1312) * .245 and q[1] < 1320.6      # Singer station's front stands here instead
 def bridge(s, b):
     if not b['l'].buffer(b['half'] + 3).intersects(s.box): return
     if b['id'] == 1201366131: return renfrew(s, b)
+    if b.get('wide'): return
     if b['id'] in cbdeck.TWIN: return twindeck(s) if b['id'] == cbdeck.TWIN[0] else None
     W = s.w; Q = _sect(b); k = b['k']; foot = k == 'foot'; hw = min(b['half'], 1.0) if foot else b['half']; th = (.28 if foot else .9 if k == 'road' else 1.1) * S; CO = (.36, .35, .33); red = k == 'rail' and any(q[1] == 'road' for q in b['low']); RED = (.36, .030, .026); ST = (.13, .17, .20) if foot or k == 'rail' else (.30, .29, .27); r = random.Random(b['id']); wr = b['w']; steps = b['g'].get('highway') == 'steps'
     JA, JB = JOIN.get(b['id'], (Polygon(), Polygon())); JW = JA.buffer(.55); JA, JB = JA.buffer(.12), JB.buffer(-.05)
@@ -67,11 +69,11 @@ def bridge(s, b):
             a, c = p0 + n0 * hw * .97 * g, p1 + n1 * hw * .97 * g; LL = np.linalg.norm(c - a)
             if LL < .05 or max(y0 - under(*a), y1 - under(*c)) < .55 * S: continue
             u = (c - a) / LL; q = (a + c) / 2
-            if JA.contains(Point(q)): continue
+            if JA.contains(Point(q)) or _noparapet(b, q): continue
             if k == 'road' and any(o[1] == 'rail' for o in b['low']):                         # over the wires: a solid concrete parapet with a cope, brick piers at the ends
                 N_ = np.array([-u[1], u[0]]); N_ = N_ if N_ @ (n0 * g) > 0 else -N_; h = 1.55 * S; t_ = .20 * S; PC = (.205, .172, .135) if b['id'] == 97696462 else (.33, .32, .295); fl = np.cross([u[0], 0, u[1]], [0, 1, 0]) @ np.array([N_[0], 0, N_[1]]) > 0; V4 = lambda o, z0, z1: [(a[0] + N_[0] * o, y0 + z0, a[1] + N_[1] * o), (c[0] + N_[0] * o, y1 + z0, c[1] + N_[1] * o), (c[0] + N_[0] * o, y1 + z1, c[1] + N_[1] * o), (a[0] + N_[0] * o, y0 + z1, a[1] + N_[1] * o)]
                 q1, q0 = V4(t_, -.1, h), V4(0, 0, h); W.poly('plain', q1 if fl else q1[::-1], PC, None, .6, dens=5); W.poly('plain', q0[::-1] if fl else q0, PC, None, .6, dens=5); e0, e1 = V4(-.05, h, h + .09 * S), V4(t_ + .05, h, h + .09 * S); W.poly('plain', e1 if fl else e1[::-1], (.40, .39, .36), None, .4, dens=5); W.poly('plain', e0[::-1] if fl else e0, (.40, .39, .36), None, .4, dens=5); tp = [e0[3], e0[2], e1[2], e1[3]]; W.poly('plain', tp if np.cross(np.subtract(tp[1], tp[0]), np.subtract(tp[2], tp[0]))[1] > 0 else tp[::-1], (.40, .39, .36), None, .4, dens=5)
-                hi_ = [max(Y0 - under(*(P0 + N0 * hw * .97 * g)), Y1 - under(*(P1 + N1 * hw * .97 * g))) >= .55 * S for (T0, P0, N0, Y0), (T1, P1, N1, Y1) in zip(Q, Q[1:])]; j_ = next(j for j in range(len(Q)) if Q[j][1] is p0)
+                hi_ = [max(Y0 - under(*(P0 + N0 * hw * .97 * g)), Y1 - under(*(P1 + N1 * hw * .97 * g))) >= .55 * S and not _noparapet(b, (P0 + P1) / 2 + N0 * hw * .97 * g) for (T0, P0, N0, Y0), (T1, P1, N1, Y1) in zip(Q, Q[1:])]; j_ = next(j for j in range(len(Q)) if Q[j][1] is p0)
                 for z, y_, on in ((a, y0, j_ == 0 or not hi_[j_ - 1]), (c, y1, j_ == len(Q) - 2 or not hi_[j_ + 1])):
                     if not on or JA.buffer(.4).contains(Point(z)): continue
                     m = np.array(z) + N_ * t_ * .5; r_ = .42 * S; cr = [m + u * i * r_ + N_ * j * r_ for i, j in ((-1, -1), (1, -1), (1, 1), (-1, 1))]; cr = cr if np.cross([*(cr[1] - cr[0]), 0], [*(cr[2] - cr[0]), 0])[2] < 0 else cr[::-1]
@@ -140,6 +142,6 @@ def _twindecks():
     L = [cbdeck.twin(n) for n in range(cbdeck.TWN + 1)]; return [dict(p=[[round((u + v) / 2, 2) for u, v in zip(p, q)] for p, q in zip(a, c)], w=.95 if j in (0, cbdeck.TWN - 1) else 1.6, k='road', r=.8) for j, (a, c) in enumerate(zip(L, L[1:]))]
 def deckdata():
     """for the game: decks people and cars can go over"""
-    return ([] if not any(b['id'] in cbdeck.TWIN for b in SP.BRIDGES) else _twindecks()) + [dict(p=[[round(float(p[0]), 2), round(float(y), 2), round(float(p[1]), 2)] for t, p, n, y in _sect(b)], w=round(min(b['half'], 1.0) if b['k'] == 'foot' else b['half'], 2), k=b['k'], r=round(float(b['w']), 2)) for b in SP.BRIDGES if b['k'] != 'rail' and b['id'] not in cbdeck.TWIN]
+    return ([] if not any(b['id'] in cbdeck.TWIN for b in SP.BRIDGES) else _twindecks()) + [dict(p=[[round(float(p[0]), 2), round(float(y), 2), round(float(p[1]), 2)] for t, p, n, y in _sect(b)], w=round(min(b['half'], 1.0) if b['k'] == 'foot' and not b.get('wide') else b['half'], 2), k=b['k'], r=round(float(b['w']), 2)) for b in SP.BRIDGES if b['k'] != 'rail' and b['id'] not in cbdeck.TWIN]
 BRT = STRtree([b['l'].buffer(b['half'] + 3) for b in SP.BRIDGES])
 def bridges(s): [bridge(s, SP.BRIDGES[i]) for i in BRT.query(s.box)]

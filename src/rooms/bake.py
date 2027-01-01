@@ -214,6 +214,7 @@ if __name__ == '__main__':
     import rooms, public, pickle
     for i in [a for a in sys.argv[1:] if a not in ('fast', 'look', 'pack', 'probe')]:
         rm = rooms.ROOMS[i](); t = time.time()
+        if os.environ.get('PLAIN'): i = 'e' + i; rm.id = 'e' + rm.id      # the same room without its Christmas things
         if 'pack' in sys.argv: S_ = pickle.load(open(f'/tmp/rooms/{i}.pkl', 'rb')); write(rm, *S_); continue
         sc, F, parts, glow, ext, LT, pb = build(rm)
         if 'probe' in sys.argv:                                                 # only the light that falls on people, sampled properly

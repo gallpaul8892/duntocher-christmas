@@ -285,3 +285,37 @@ def cat(r, x, y, z, a, col=(.52, .24, .08), c2=(.72, .62, .48)):
         g = r.m('fur', col); w = r.m('fur', c2); g.grid(lambda u, v: ((lambda t, rr: (math.sin(t) * (.105 + rr * math.cos(v * 6.283)), .062 + rr * .95 * math.sin(v * 6.283) * (1 if math.sin(v * 6.283) > 0 else .9), math.cos(t) * (.105 + rr * math.cos(v * 6.283)) * .9))(.4 + u * 5.0, .072 * (1 - .75 * max(0, u - .62) / .38 - .35 * max(0, .16 - u) / .16))), 34, 14, (.6, .4), flip=True); g.ball((.02, .055, .01), .075, 18, sq=(1, .8, 1)); g.ball((.075, .080, .115), .050, 18, sq=(1.02, .88, 1)); w.ball((.093, .066, .152), .022, 12, sq=(1.2, .75, 1)); r.m('rubber', (.25, .06, .06)).ball((.099, .075, .172), .0055, 8)
         for s in (-1, 1): g.lathe([(.017, 0), (.010, .020), (0, .036)], 7, (.075 + s * .028, .112, .108)); r.m('rubber', (.03, .02, .02)).tube([(.080 + s * .012 + .012, .086, .158 - abs(s) * .002), (.080 + s * .030 + .006, .085, .150)], .0016, 4)
 def curtainrod(*a): pass
+# ---------------------------------------------------------------- the same rooms the rest of the year: PLAIN=1 python3 bake.py ...
+import os
+PLAIN = bool(os.environ.get('PLAIN'))
+if PLAIN:
+    _nope = lambda *a, **k: None
+    under = mantelgreen = stocking = wreath_ = paperchain = cracker = _nope
+    def leafy(r, n, h, seed, L=.27, W=.105, col=(.050, .155, .040)):
+        """big glossy leaves up three stems"""
+        q = random.Random(seed); g = r.m('leaf', col); st = r.m('beam')
+        for s in range(3):
+            a = s * 2.09 + q.random(); top = A(math.cos(a) * .13, h * (1 - .13 * s), math.sin(a) * .13); b = A(math.cos(a) * .03, .30, math.sin(a) * .03); st.tube([b, (b + top) / 2 + A(.02, 0, .01), top], [.014, .011, .007], 6)
+            for i in range(n):
+                t = .18 + .82 * (i + .5) / n; p = b + (top - b) * t; d = a + i * 2.4 + q.uniform(-.3, .3); e = .15 + .75 * t + q.uniform(-.15, .2); ll = L * q.uniform(.8, 1.15) * (1.1 - .35 * t); dr = A(math.cos(d) * math.cos(e), math.sin(e), math.sin(d) * math.cos(e)); sd = A(-math.sin(d), 0, math.cos(d)); up = np.cross(sd, dr); up = up if up[1] > 0 else -up
+                g.grid(lambda u, v, p=p, dr=dr, sd=sd, up=up, ll=ll: p + dr * (u * ll) - A(0, 1, 0) * (.55 * ll * u * u * .6) + sd * ((v - .5) * W * math.sin(min(1, u * 1.02 + .02) * math.pi) ** .62) + up * (.016 * abs(v - .5) * 2), 9, 4, (.3, .1), two=True)
+    def tree(r, x, z, h=2.2, R=.80, pot='bucket', cols=(), warm=True, star=True):
+        """where the tree goes in December there's a big plant, or a stand of flowers in a church"""
+        with r.at(x, 0, z):
+            if h > 2.8:
+                r.m('pewoak').lathe([(.20, 0), (.20, .05), (.07, .10), (.055, .55), (.07, 1.0), (.17, 1.04), (.17, 1.09)], 24); r.m('china', (.72, .70, .64)).lathe([(.09, 1.09), (.13, 1.16), (.14, 1.28), (.10, 1.36)], 24); q = random.Random(int(abs(x) * 10)); g = r.m('leaf', (.055, .17, .045))
+                for i in range(110):
+                    a, e = q.random() * 6.283, q.uniform(-.25, 1.45); L = q.uniform(.26, .50) * (1.25 if e > .9 else 1); d = A(math.cos(a) * math.cos(e), math.sin(e), math.sin(a) * math.cos(e)); p = A(0, 1.34, 0); t = p + d * L; g.tube([p, t], .004, 4, cap=False)
+                    if i % 3: r.m('wax', [(.82, .80, .74), (.80, .62, .16), (.78, .78, .80), (.70, .34, .40)][i % 4]).ball(t, q.uniform(.026, .045), 10, sq=(1, .7, 1))
+                    else: sd = nrm(np.cross(d, [0, 1, .01])); g.grid(lambda u, v, t=t, d=d, sd=sd: t + d * (u * .17) + sd * ((v - .5) * .06 * math.sin(min(1, u + .04) * math.pi)), 6, 3, (.2, .06), two=True)
+                r.solid(-.2, .2, -.2, .2, 1.6); return
+            r.m('terracotta', (1, 1, 1)).lathe([(.15, 0), (.165, .02), (.205, .27), (.225, .27), (.225, .33), (.20, .33), (.19, .29), (0, .29)], 30) if 'terracotta' in MATS_ else r.m('china', (.45, .20, .11)).lathe([(.15, 0), (.165, .02), (.205, .27), (.225, .27), (.225, .33), (.20, .33), (.19, .29), (0, .29)], 30)
+            leafy(r, 11, min(1.75, h * .78), int(abs(x * 31 + z * 17))); r.solid(-.25, .25, -.25, .25, 1.4)
+    MATS_ = ()
+    def pile(r, x, z): r.meta.update(gx=x, gz=z)
+    def snack(r, x, z, y=.62, table='side_table_tall_01'):
+        r.meta.update(sx=x, sz=z)
+        if table: r.prop(table, x, z, .4, k=.82)
+        r.prop('ceramic_vase_02', x, z, .5, y, k=.62, solid=False)
+    _pic0 = picture
+    def picture(r, side, u, v, w, h, img, frame='gilt', mount=.0): return _pic0(r, side, u, v, w, h, {'po_music': 'po_live', 'banner': 'banner2'}.get(img, img), frame, mount)

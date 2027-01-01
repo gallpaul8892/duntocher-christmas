@@ -53,7 +53,7 @@ def firepre(s):
     s.wall([(552.2, 258.9), (556.4, 258.9), (560.6, 258.9)], 2.0, .34, 'harl', (.36, .355, .335), (.30, .295, .28), dirt=.8); s.panels('rail', [(516.6, 272.6), (519.3, 270.6)], 1.1, 1.); s.panels('rail', [(549.9, 264.9), (553.3, 264.2)], 1.05, 1.)
 def firethings(s):
     yellows(s, 'Kilbowie Road', sbox(498, 240, 625, 352)); 
-    for p, t, w, k in (((583.5, 266.4), (-.985, .17), 'SLOW', .5), ((532.0, 272.6), (-.95, .28), 'SLOW', .5), ((503.4, 319.0), (-.13, .99), 'A82', .28), ((502.2, 329.6), (-.13, .99), 'A82', .72)): lanetext(s, p, t, w, k)
+    for p, t, w, k in (((583.5, 266.4), (-.985, .17), 'SLOW', .5), ((532.0, 272.6), (-.95, .28), 'SLOW', .5), ((503.4, 318.0), (-.13, .99), 'A82', .46), ((502.2, 331.0), (-.13, .99), 'A82', .46)): lanetext(s, p, t, w, k)
     boxhatch(s, [(509.2, 331.6), (518.0, 332.6), (516.7, 345.8), (507.7, 344.6)])
     for k in range(2): p = np.array([518.6 - 2.6 * k, 325.4]); boxhatch(s, [tuple(p), tuple(p + [2.0, .2]), tuple(p + [1.7, 3.4]), tuple(p + [-.3, 3.2])], st=1.0, sw=.08)
     signon(s, (511.0, 304.0), (.1, -1.), 'a82dir', 3.4, 3.1, 1.9, posts=2)
@@ -74,6 +74,21 @@ def kbp(z, o):
     """a point o units east (+) or west (-) of the middle of the road"""
     x = float(np.interp(z, _KZ, _KX)); d = np.array([float(np.interp(z + 3, _KZ, _KX)) - float(np.interp(z - 3, _KZ, _KX)), 6.]); d = d / np.linalg.norm(d); n = np.array([d[1], -d[0]]); return np.array([x, z]) + n * o
 kbl = lambda z0, z1, o, st=8.: [kbp(z, o if np.isscalar(o) else np.interp(z, [z0, z1], o)) for z in np.linspace(z0, z1, max(2, int(abs(z1 - z0) / st) + 1))]
+def bars(s, pts, h, col, base=0., sp=.155, post=2.4):
+    """flat upright bars between two rails, in any colour"""
+    pts = [np.array(p, float) for p in pts]
+    for a, b in zip(pts, pts[1:]):
+        L = np.linalg.norm(b - a); n = max(1, round(L / (post * S))); v = np.array([-(b - a)[1], (b - a)[0]]) / L * .02 * S
+        for i in range(n):
+            p, q = a + (b - a) * i / n, a + (b - a) * (i + 1) / n; m = (p + q) / 2
+            if not s.inside(*m): continue
+            y0, y1 = s.gy(*p) + base * S, s.gy(*q) + base * S; w = np.linalg.norm(q - p) / S; u = (q - p) / np.linalg.norm(q - p); v = np.array([-u[1], u[0]]) * .02 * S; at = lambda t, z, o=0.: (p[0] + (q[0] - p[0]) * t + v[0] * o, y0 + (y1 - y0) * t + z * S, p[1] + (q[1] - p[1]) * t + v[1] * o)
+            for z in (.10, h - .06):
+                for o in (1, -1): e = [at(0, z, o), at(1, z, o), at(1, z + .06, o), at(0, z + .06, o)]; s.w.poly('trim', e if o < 0 else e[::-1], col, dirt=.4, dens=4, two=True)
+            e = [at(0, h, 1.6), at(1, h, 1.6), at(1, h, -1.6), at(0, h, -1.6)]; s.w.poly('trim', e if np.cross(np.subtract(e[1], e[0]), np.subtract(e[2], e[0]))[1] > 0 else e[::-1], tuple(min(.6, 1.15 * x) for x in col), dirt=.3, dens=4); k = max(2, round(w / sp)); f = .023 / w
+            for j in range(1, k): t = j / k; s.w.poly('trim', [at(t - f, .1), at(t + f, .1), at(t + f, h - .03), at(t - f, h - .03)], col, dirt=.3, dens=3, two=True)
+            s.w.cyl('trim', at(0, -base - .1), at(0, h + .04), .045 * S, .045 * S, col, 5, dens=4)
+        s.w.solids.append([list(map(float, z)) for z in (a - v * 2, b - v * 2, b + v * 2, a + v * 2)]) if s.big.intersects(LineString([a, b])) else None
 def kilbpre(s):
     W = s.w; E0 = 4.75; r = random.Random(s.I * 5 + s.J)
     # the strip between the main road and the service road: rough grass, then the ground falls away behind a wall
@@ -81,16 +96,17 @@ def kilbpre(s):
     s.panels('guard', kbl(1579.5, 1620, 4.95), 1.15, 2.)
     BW, BC = (.082, .064, .052), (.20, .19, .17); wl = kbl(1533.4, 1577.5, 5.0); s.wall(wl, 1.35, .40, 'brick', BW, BC, dirt=.9); s.pier(wl[0], np.array([.1, 1.]), 1.6, 'brick', BW, .62); s.pier(wl[-1], np.array([.1, 1.]), 1.45, 'brick', BW, .5)
     # a concrete upstand and bronze bars above the lower car park
-    BZ = (.62, .55, .46)
-    for z0, z1 in ((1416.5, 1474.0), (1479.5, 1528.8), (1337.0, 1406.6)): s.wall(kbl(z0, z1, 5.05), .34, .34, 'plain', (.25, .24, .22), (.28, .27, .25), dirt=.8); s.panels('rail', kbl(z0, z1, 5.05), 1.45, 2.4, BZ, BZ)
-    s.pier(kbp(1408.4, 5.4), np.array([.2, 1.]), 1.35, 'brick', (.115, .062, .050), 1.6); s.pier(kbp(1415.6, 5.2), np.array([.2, 1.]), 1.2, 'brick', (.115, .062, .050), .6)
+    BZ = (.135, .120, .100)
+    for z0, z1 in ((1418.2, 1474.0), (1479.5, 1528.8), (1337.0, 1409.4)): s.wall(kbl(z0, z1, 5.05), .34, .34, 'plain', (.25, .24, .22), (.28, .27, .25), dirt=.8); bars(s, kbl(z0, z1, 5.05), 1.08, BZ, .34)
+    pass
     # west side: brick wall by Spectrum House, blue palisade, the care home's blue railings on a dwarf wall
-    s.wall(kbl(1336, 1390, -5.0), 1.75, .36, 'brick', (.265, .095, .060), (.15, .12, .10), dirt=.7); s.panels('palis', kbl(1392.5, 1438, -5.4), 2.1, 2.4, (.10, .20, .55), (.10, .20, .55)); s.panels('guard', kbl(1346, 1388, -3.55), 1.1, 2.); s.panels('guard', kbl(1348, 1405, 3.55), 1.1, 2.)
-    cw = kbl(1508.5, 1531, -5.0); s.wall(cw, .72, .30, 'brick', (.115, .075, .055), (.20, .185, .165), dirt=.8); s.panels('rail', cw, 1.75, 2., (.6, 1.6, 5.5), (.6, 1.6, 5.5))
+    s.wall(kbl(1336, 1390, -5.0), 1.75, .36, 'brick', (.265, .095, .060), (.15, .12, .10), dirt=.7); s.panels('palis', kbl(1392.5, 1438, -5.4), 2.1, 2.4, (.10, .20, .55), (.10, .20, .55)); s.panels('guard', kbl(1346, 1388, -3.55), 1.1, 2.); s.panels('guard', kbl(1348, 1395.5, 3.55), 1.1, 2.); s.panels('guard', kbl(1402.5, 1424, 3.55), 1.1, 2.)
+    cw = kbl(1508.5, 1531, -5.0); s.wall(cw, .72, .30, 'brick', (.115, .075, .055), (.20, .185, .165), dirt=.8); bars(s, cw, 1.05, (.035, .095, .30), .72)
     for z in (1531.6, 1535.4):
         p = kbp(z, -5.0); s.pier(p, np.array([.1, 1.]), 2.3, 'plain', (.030, .075, .27), .72); y = s.gy(*p); s.inside(*p) and [W.cyl('trim', (p[0], y + a * S, p[1]), (p[0], y + b * S, p[1]), ra * S, rb * S, (.035, .10, .38), 14, dens=5) for a, b, ra, rb in ((2.34, 2.5, .22, .33), (2.5, 2.72, .33, .36), (2.72, 2.94, .36, .26), (2.94, 3.05, .26, .02))]
     for z0, z1, o, h in ((1552, 1562, -7.6, 2.0), (1564, 1572, -7.4, 1.8), (1574.5, 1580, -7.2, 1.9), (1583, 1594, -8.2, 2.3)): s.hedge([np.array(p) for p in kbl(z0, z1, o, 4.)], h, random.Random(int(z0)))
     # the round beds at the business park's gate
+    s.surf += [('slab', Polygon([(531.0, 1463.5), (531.0, 1480), (528.0, 1488.4), (510.4, 1483.6), (512.4, 1477.6), (523.6, 1467.6)]), (.175, .170, .155), 2), ('grass', Polygon([(528.4, 1497.0), (526.6, 1515.5), (513.2, 1498.6), (511.2, 1492.2)]), (.074, .102, .034), 2)]
     for c_, rad in (((521.6, 1476.6), 4.4), ((519.0, 1501.4), 4.2)): s.surf += [('slab', Point(c_).buffer(rad + 1.5), (.19, .185, .17), 1), ('grass', Point(c_).buffer(rad), (.070, .098, .032), 0)]; s.clear.append(Point(c_).buffer(rad + 1.5)); [s.bush.append((k % 2, c_[0] + (rad - .9) * math.cos(k * .52), c_[1] + (rad - .9) * math.sin(k * .52), .62 + .22 * (k * 7 % 5) / 5)) for k in range(12) if s.inside(c_[0] + (rad - .9) * math.cos(k * .52), c_[1] + (rad - .9) * math.sin(k * .52))]
     # the office block's front: a low dark wall with bars, lawn behind
     ow = kbl(1259, 1291, -5.1); s.wall(ow, .55, .30, 'brick', (.075, .055, .045), (.15, .14, .125), dirt=.8); s.panels('rail', ow, 1.35, 2.); s.surf.append(('grass', Polygon([tuple(p) for p in kbl(1276, 1291, -5.3)] + [(558.4, 1291), (559.4, 1284), (561, 1276)]), (.074, .102, .034), 1))
@@ -116,15 +132,6 @@ def kilbthings(s):
     # skips and bins at the doors
     for x, z in ((547.8, 1521), (543.9, 1545), (541.0, 1562.4), (537.3, 1599.0), (536.4, 1604.6), (535.0, 1613.5), (549.4, 1489)):
         if s.inside(x, z): y = s.gy(x, z); f = bframe(s, (x, z), (.16, -.987), y, 'trim', (.03, .12, .06), 1.4); obox(s, f, 0, 1.4, .1, 1.3, -.5, .5, 'trim', (.03, .12, .06) if int(z) % 2 else (.05, .055, .06)); solid(s, f, 0, 1.4, -.5, .5)
-    # white masts either side of the footbridge to the doors
-    b = next((q for q in SP.BRIDGES if q['id'] == 188983084), None)
-    if b is not None:
-        dd, yy = zip(*deck_of(b)); l = b['l']
-        for t in (4.5, 9.0, 13.5, 18.0):
-            a, ua, na = off(l, min(t, l.length - .1))
-            for sg in (1, -1):
-                q = a + na * sg * (b['half'] + .45); y = float(np.interp(t, dd, yy))
-                if s.inside(*q): g_ = min(s.gy(*q), y) - .2; [W.cyl('trim', (q[0], c0, q[1]), (q[0], c1, q[1]), ra * S, rb * S, WHM, 9, dens=4) for c0, c1, ra, rb in ((g_, y + .6 * S, .16, .16), (y + .6 * S, y + 6.2 * S, .115, .10), (y + 6.2 * S, y + 6.4 * S, .15, .15))]; W.solids.append([[float(q[0] + a_), float(q[1] + b_)] for a_, b_ in ((-.12, -.12), (.12, -.12), (.12, .12), (-.12, .12))])
     # banners along the fence at the corner of the business park, the judo club's by Spectrum House
     for k in range(3):
         p, q = np.array([507.6, 1492.6]) + np.array([6.4, 1.85]) * k, np.array([507.6, 1492.6]) + np.array([6.4, 1.85]) * (k + .93); m = (p + q) / 2
@@ -143,7 +150,7 @@ def kilbthings(s):
         d = (b_ - a) / np.linalg.norm(b_ - a); n = np.array([d[1], -d[0]]); k = int(round((z - 1352) / 1.6)); w0, w1 = (.62, .92) if k % 2 else (.92, .62); paint(s, [a + n * w0, b_ + n * w1, b_ - n * w1, a - n * w0], (.300, .235, .160), .55, .010); [paint(s, [a + n * e * w0 * 1.0, b_ + n * e * w1, b_ + n * e * (w1 - .11), a + n * e * (w0 - .11)], WHT, .4, .015) for e in (1, -1)]
     # the wood on the east side, taller than the road is high, and the planting round Spectrum House
     rr = random.Random(31)
-    for k in range(15): z = 1318 + k * 3.9; q = kbp(z, 8.6 + 3.2 * rr.random()); s.free_tree(tuple(q), rr.choice([0, 0, 1, 3]) if k else 1, 14.5 + 3.5 * rr.random())
+    for k in range(9): z = 1318 + k * 3.9; q = kbp(z, 8.6 + 3.2 * rr.random()); s.free_tree(tuple(q), rr.choice([0, 0, 1, 3]) if k else 1, 14.5 + 3.5 * rr.random())
     for k in range(9): q = kbp(1340 + k * 5.6, -9.4 - 3. * rr.random()); s.free_tree(tuple(q), rr.choice([0, 1, 2]), 7.5 + 3 * rr.random())
     for k in range(10): q = kbp(1393 + k * 4.6, -8.4 - 2. * rr.random()); s.inside(*q) and s.bush.append((k % 2, float(q[0]), float(q[1]), rr.uniform(1.2, 2.2)))
     for (x, z), k_, h in (((511.2, 1553.8), 0, 10.5), ((509.6, 1562.6), 1, 11.5), ((507.2, 1572.4), 0, 12.), ((503.8, 1585.0), 0, 11.), ((515.8, 1541.5), 0, 11.5), ((513.4, 1546.6), 0, 12.5), ((563.6, 1286.4), 2, 12.0), ((560.2, 1291.6), 2, 9.5)): s.free_tree((x, z), k_, h)

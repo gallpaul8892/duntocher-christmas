@@ -29,6 +29,11 @@ def _bigb():
         if a[0] < x0 - 28 or a[1] < z0 - 28 or a[2] > x0 + 124 or a[3] > z0 + 124: o[b['id']] = b['poly'].buffer(6)
     return o
 BIGB = _bigb()
+def roadchk(s, name, pts):
+    """ROADCHK=1: say so when a railing, a fence or a wall stands out on the road"""
+    l = LineString([tuple(map(float, p[:2])) for p in pts]).intersection(s.box) if len(pts) > 1 else None
+    if l is None or l.is_empty: return
+    g = l.intersection(P['ROAD'].buffer(-.25)); g.length > .6 and print('ONROAD', name, round(g.length, 1), [(round(x, 1), round(z, 1)) for x, z in (getattr(g, 'geoms', [g])[0]).coords][:4])
 class Tile:
     def __init__(s, I, J):
         s.I, s.J = I, J; s.x0, s.z0 = X0 + I * TS, Z0 + J * TS; s.box = sbox(s.x0, s.z0, s.x0 + TS, s.z0 + TS); s.big = s.box.buffer(8); s.w = TW(I * 100 + J + 7); s.r = random.Random(I * 991 + J * 37 + 5); s.trees, s.bush, s.tuft = [], [], []; s.houses = []; s.plots = []; s.surf = []; s.gaps = []; s.clear = []; s.carrec = []; s.zone = s.box.intersects(ZONE); s.redge = REDGE.intersection(s.big); s.roadb = ROADP.intersection(s.big); s.pavb = PAVEP.intersection(s.big); s.rp, s.pp = prep(s.roadb), prep(s.pavb); s.cars = []; s.runs = []
@@ -47,6 +52,7 @@ class Tile:
     def inside(s, x, z): return s.x0 <= x < s.x0 + TS and s.z0 <= z < s.z0 + TS
     # ---- kit pieces laid along a line on the ground
     def panels(s, name, pts, h, bay, A=(1, 1, 1), B=(1, 1, 1), lift=0, end=None):
+        if os.environ.get('ROADCHK'): roadchk(s, name, pts)
         dh = None
         if DECKF and name in ('palis', 'tim', 'pal'):                                # no fence across the way on to a bridge
             dh = s.__dict__.get('_dh'); dh = dh if dh is not None else DECKF['H'].intersection(s.big.buffer(8)); s._dh = dh
@@ -61,6 +67,7 @@ class Tile:
                 if s.inside(*m): s.w.put(name, (m[0], (ya + yb) / 2 + lift, m[1]), u, L / n, h * S, A, s.r.random(), B, s.r.random(), sh=(yb - ya) / (L / n), n=0.)
             s.w.solids.append([list(map(float, p)), list(map(float, q))])
     def wall(s, pts, h, wd, mat, col, cope=(.30, .29, .27), dens=6, dirt=.7):
+        if os.environ.get('ROADCHK'): roadchk(s, 'wall ' + mat, pts)
         W = s.w
         for p, q in zip(pts, pts[1:]):
             p, q = np.array(p, float), np.array(q, float); L = np.linalg.norm(q - p)
@@ -321,3 +328,5 @@ exec(open(HERE + '/cbbridge.py').read())
 exec(open(HERE + '/cberskine.py').read())
 exec(open(HERE + '/cbpaulg.py').read())
 exec(open(HERE + '/cbpaulg2.py').read())
+exec(open(HERE + '/cbhelpA.py').read())
+exec(open(HERE + '/cbpaulg3.py').read())

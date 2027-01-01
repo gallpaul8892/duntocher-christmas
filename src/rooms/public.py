@@ -2,7 +2,7 @@
 from furn import *
 import os
 import rooms as R_
-room = R_.room
+room = R_.room; QZ, KZ = ('img:quizsign2', 'img:karasign2') if PLAIN else ('img:quizsign', 'img:karasign')
 # ---------------------------------------------------------------- pub fittings
 def pint(r, x, y, z, k=0, full=1.):
     h = .150; r.m('glass').lathe([(0, 0), (.029, 0), (.033, .03), (.037, .10), (.041, .125), (.040, h), (.038, h), (.036, .10), (.028, .008), (0, .008)], 18, (x, y, z))
@@ -125,7 +125,7 @@ def rdunti():
     shell(r, wp, 'carpetblue', 'plaster', holes=H, dado=dd, skc=N, cove=CORN, corn='gloss'); door(r, 'f', -.4, 1.0, 2.1, col=N, frame=N, kind=2); [window(r, s, u, .85, 1.5, 1.4, ('velvet', (.035, .055, .12)), v, 'sash') for s, u, v in (('r', .9, 'view1'), ('f', 3.4, 'view0'), ('f', -3.7, 'view3'))]
     zs = bar(r, -5.0, .55, wood='mahog', stools=5, tall=2.42, seed=8); pooltable(r, -3.35, 1.55, .06)
     # quiz corner
-    stage(r, 1.75, 5.75, -4.15, -1.95, .22, (.05, .07, .16)); r.m('img:quizsign').box(2.85, 4.65, 1.48, 2.32, -3.86, -3.83, .003, 'f', k=1); quad(r, 'img:quizsign', 2.85, 4.65, 1.48, 2.32, -3.825); frame_(r, 2.85, 4.65, 1.48, 2.32, -3.825); speaker(r, 2.15, -3.45, .35, .22); speaker(r, 5.35, -3.45, -.35, .22); mic(r, 3.35, .22, -2.35); table(r, 4.55, -2.65, 1.0, .55, .75 + .22, 'mahog', 'turned'); r.prop('binder_notebook', 4.45, -2.65, .2, .97, k=.7, solid=False); pint(r, 4.85, .97, -2.55, 1); r.light('l', 2.6, 2.75, -1.3, (1, .72, .40), 60, .05, spot=1.1, dir=(.30, -.6, -.55)); r.light('l', 4.9, 2.75, -1.3, (.55, .66, 1), 46, .05, spot=1.1, dir=(-.30, -.6, -.55)); bunting(r, (1.8, 2.60, -2.0), (5.7, 2.60, -2.0), 30, .16)
+    stage(r, 1.75, 5.75, -4.15, -1.95, .22, (.05, .07, .16)); r.m(QZ).box(2.85, 4.65, 1.48, 2.32, -3.86, -3.83, .003, 'f', k=1); quad(r, QZ, 2.85, 4.65, 1.48, 2.32, -3.825); frame_(r, 2.85, 4.65, 1.48, 2.32, -3.825); speaker(r, 2.15, -3.45, .35, .22); speaker(r, 5.35, -3.45, -.35, .22); mic(r, 3.35, .22, -2.35); table(r, 4.55, -2.65, 1.0, .55, .75 + .22, 'mahog', 'turned'); r.prop('binder_notebook', 4.45, -2.65, .2, .97, k=.7, solid=False); pint(r, 4.85, .97, -2.55, 1); r.light('l', 2.6, 2.75, -1.3, (1, .72, .40), 60, .05, spot=1.1, dir=(.30, -.6, -.55)); r.light('l', 4.9, 2.75, -1.3, (.55, .66, 1), 46, .05, spot=1.1, dir=(-.30, -.6, -.55)); bunting(r, (1.8, 2.60, -2.0), (5.7, 2.60, -2.0), 30, .16)
     bench(r, 'r', -.0 + 2.55, 2.4, (.035, .06, .15)); bench(r, 'f', -3.6, 2.6, (.035, .06, .15)); pubtable(r, 4.55, 2.55, n=2, a0=2.0, drinks=3); pubtable(r, 2.25, .75, n=3, a0=.6, drinks=3); pubtable(r, 3.3, 3.05, n=1, a0=-1.8, drinks=2); tree(r, .95 + .5, 3.35, 2.45, .72, 'bucket', ((.05, .08, .22), (.62, .62, .62), (.72, .44, .10))); under(r, 1.45, 3.35, 3, 6)
     dartless = 0; poster(r, 'l', -2.6, 1.75, .56, .78, 'po_quiz'); poster(r, 'l', 3.1 - .0, 1.75, .5, .7, 'po_pie'); picture(r, 'l', .2, 1.72, 1.2, .82, 'pic2', 'black', .07); tv(r, 'l', -1.35 + .0, 1.55, 1.0, 'tv2') if 0 else None
     r.m('mahog').box(-5.78, -5.72, .9, 1.02, .55, 1.15, .005); [r.m('pine').tube([(-5.68, .06, z_), (-5.70, 1.45, z_)], [.014, .006], 8) for z_ in (.65, .78, .91, 1.04)]
@@ -139,7 +139,7 @@ def rgoldenhill():
     """the Goldenhill Bar"""
     r = Room('rgoldenhill', 'The Goldenhill Bar', 11.8, 8.4, 2.95, 23); wp = ('img:wp_gold2',); N = (.13, .018, .030); dd = (1.12, 'eggshell', {'tint': N}); H = dict(r=[hole(1.9, 1.4, .9, 2.2)], f=[hole(.6, 1.0, 0, 2.1), hole(3.9, 1.4, .9, 2.2), hole(-3.3, 1.4, .9, 2.2)])
     shell(r, wp, 'carpetred', 'plaster', holes=H, dado=dd, skc=N); door(r, 'f', .6, 1.0, 2.1, col=N, frame=N, kind=2); [window(r, s, u, .9, 1.4, 1.3, ('velvet', (.26, .015, .03)), v, 'sash') for s, u, v in (('r', 1.9, 'view3'), ('f', 3.9, 'view1'), ('f', -3.3, 'view0'))]
-    zs = bar(r, -.15, 5.05, wood='mahog', stools=5, tall=2.42, seed=11); stage(r, -5.85, -1.05, -4.15, -1.65, .28); quad(r, 'img:karasign', -4.75, -2.15, 1.72, 2.40, -3.80); frame_(r, -4.75, -2.15, 1.72, 2.40, -3.80); mic(r, -2.75, .28, -2.05); speaker(r, -5.45, -3.35, .4, .28); speaker(r, -1.45, -3.35, -.4, .28); r.prop('television_02', -4.6, -2.25, 2.7, .28, k=1.0, solid=False)
+    zs = bar(r, -.15, 5.05, wood='mahog', stools=5, tall=2.42, seed=11); stage(r, -5.85, -1.05, -4.15, -1.65, .28); quad(r, KZ, -4.75, -2.15, 1.72, 2.40, -3.80); frame_(r, -4.75, -2.15, 1.72, 2.40, -3.80); mic(r, -2.75, .28, -2.05); speaker(r, -5.45, -3.35, .4, .28); speaker(r, -1.45, -3.35, -.4, .28); r.prop('television_02', -4.6, -2.25, 2.7, .28, k=1.0, solid=False)
     r.m('silver').ball((-3.4, 2.52, -1.35), .17, 26); r.m('iron').tube([(-3.4, 2.69, -1.35), (-3.4, r.h, -1.35)], .004, 5); g = r.m('gloss', (.05, .05, .05)); [g.tube([(-3.4 + .171 * math.sin(p) * math.cos(t), 2.52 + .171 * math.cos(p), -1.35 + .171 * math.sin(p) * math.sin(t)) for t in np.linspace(0, 6.283, 33)], .0011, 3, cap=False) for p in np.linspace(.25, 2.9, 12)]; [g.tube([(-3.4 + .171 * math.sin(p) * math.cos(t), 2.52 + .171 * math.cos(p), -1.35 + .171 * math.sin(p) * math.sin(t)) for p in np.linspace(.2, 2.95, 14)], .0011, 3, cap=False) for t in np.linspace(0, 6.283, 25)[:-1]]
     r.light('l', -5.0, 2.75, -.9, (1, .18, .55), 80, .05, spot=1.1, dir=(.35, -.6, -.6)); r.light('l', -1.9, 2.75, -.9, (.25, .42, 1), 80, .05, spot=1.1, dir=(-.35, -.6, -.6)); r.light('l', -3.4, 2.75, -.7, (1, .78, .45), 60, .05, spot=.9, dir=(0, -.7, -.6)); bunting(r, (-5.8, 2.66, -1.7), (-1.1, 2.66, -1.7), 36, .16); q = random.Random(2); [r.pt(q.uniform(-5.7, -.6), q.choice((.02, 2.9, q.uniform(.4, 2.6))), q.uniform(-3.7, 1.8), q.choice((0, 3, 5)), .55) for _ in range(60)]
     dartboard(r, 'l', -1.0); bench(r, 'l', -3.0, 1.6, (.24, .015, .025)) ; bench(r, 'f', -3.4 + .0, 2.8, (.24, .015, .025)); pubtable(r, 3.4, 2.70, n=2, a0=-2.4, drinks=3); pubtable(r, 1.55, 1.15, n=3, a0=.9, drinks=3); pubtable(r, 4.55, .75, n=3, a0=.3, drinks=2); pubtable(r, -3.6, 2.95 - .1, n=2, a0=-2.2, drinks=2); tree(r, 5.0, 3.30, 2.45, .74, 'bucket'); under(r, 5.0, 3.30, 4, 8)
@@ -205,6 +205,7 @@ def glassw(r, side, u, v, w, h, head, k, kerb='sandst', dep=.24, trim=True, img=
             gl = r.m('glow:' + (img or f'viewg{k}'), (1, 1, 1)); C = [(-w / 2, 0), *[(a, b) for a, b in top], (w / 2, 0)]; gl.poly([(a, b, -dep + .01) for a, b in C][::-1], [(a / w + .5, b / h) for a, b in C][::-1], n=(0, 0, 1)); r.light('t', 0, h * .5, -dep + .10, (.52, .60, .82), .9 * w * h, size=(w * .9, h * .85), dir=(0, 0, 1)); ir = r.m('iron'); [ir.box(-w / 2, w / 2, y - .012, y + .012, -dep + .012, -dep + .03, 0, 'ftu') for y in np.arange(h / 4, h - .1, h / 4)]
             r.m('gloss', (.05, .05, .05)) if 0 else None
 def pews(r, z0, z1, aisle=.80, side=.55, pitch=.95, mat='pewoak', green=True, book=True):
+    green = green and not PLAIN
     w = r.w / 2 - aisle - side; n = int((z1 - z0) / pitch); m = r.m(mat); q = random.Random(7)
     for i in range(n):
         z = z1 - i * pitch
@@ -266,6 +267,7 @@ def crib(r, x, y, z, a=0, k=1.):
         for X, Z, Y in ((.78, .42, .74), (1.18, .82, .76), (.72, .98, .74)): g.lathe([(.060 * .74, 0), (.066 * .74, .05), (.060 * .74, .05), (.054 * .74, .004)], 12, (X, Y * .965 + (.05 if Z < .5 else 0), Z))
         s_ = r.m('fleece', (.82, .78, .68)); [(s_.ball((X, .17, Z), .125, 14, sq=(1.35, 1, .85)), r.m('rubber', (.05, .04, .035)).ball((X + sg * .17, .24, Z + .03), .052, 10, sq=(1.2, 1, .8)), [r.m('rubber', (.05, .04, .035)).tube([(X + dx, .10, Z + dz), (X + dx, .0, Z + dz)], .013, 6) for dx in (-.09, .09) for dz in (-.05, .05)]) for X, Z, sg in ((-.62, .92, 1), (-1.05, .72, 1))]
         r.light('t', 0, 1.18, .12, (1, .66, .30), 9, .08); r.m('glow:bulb', (1, .7, .35)).ball((0, 1.24, .05), .03, 10); gg = r.m('gilt'); O = [((.15 if j % 2 == 0 else .055) * math.sin(j * math.pi / 8), (.15 if j % 2 == 0 else .055) * math.cos(j * math.pi / 8)) for j in range(16)]; [gg.poly([(0, 1.84, .72), (O[(j + 1) % 16][0], 1.84 + O[(j + 1) % 16][1], .70), (O[j][0], 1.84 + O[j][1], .70)], None) for j in range(16)]; r.pt(0, 1.84, .76, 0, 2.4); r.solid(-1.1, 1.1, -.62, .55, y + 1.4, -y)
+if PLAIN: crib = lambda *a, **k: None
 def lectern(r, x, y, z, a=0, eagle=False):
     with r.at(x, y, z, a): m = r.m('pewoak'); m.box(-.24, .24, 0, .06, -.20, .20, .010); m.box(-.05, .05, .06, 1.02, -.05, .05, .010, 'fblr', grain='y'); i0 = len(m.P); m.box(-.27, .27, -.018, .018, -.20, .20, .006); m.move((0, 1.12, 0), rotX(.42), i0); p = r.m('pages'); i0 = len(p.P); p.box(-.20, .20, .018, .045, -.14, .14, .003, 'fblrt'); p.move((0, 1.12, 0), rotX(.42), i0); r.solid(-.25, .25, -.2, .2, y + 1.1, -y)
 def organ(r, x, y, z, w=3.0, a=0, h=3.6):

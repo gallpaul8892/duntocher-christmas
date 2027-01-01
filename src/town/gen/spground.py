@@ -259,8 +259,8 @@ def special_ground(s):
             [s.panels('rail', [np.array(q) for q in g.coords], 1.8, 2.4) for g in parts(l) if g.length > 1.2]
     for p, h in (((62.5, -86.5), 5.5), ((1346, -441), 5.), ((755, -398), 5.), ((640.5, -57.8), 4.2)): 
         if near(p) and not s.rp.contains(Point(p)) and not BL5.contains(Point(p)): tree_star(s, p, h, random.Random(int(p[0])))
-    if near((620.4, -51.8)): tree_star(s, (620.4, -51.8), 5.4, random.Random(12)); s.w.solids.append([[620.4 + a, -51.8 + b] for a, b in ((-.5, -.5), (.5, -.5), (.5, .5), (-.5, .5))])      # the village tree, with a stall or two
-    stall(s, (628.6, -53.2), (0, 1), 0); stall(s, (634.6, -53.3), (0, 1), 1)
+    if near((620.4, -51.8)): tree_star(s, (620.4, -51.8), 5.4, random.Random(12)); NIGHT and s.w.solids.append([[620.4 + a, -51.8 + b] for a, b in ((-.5, -.5), (.5, -.5), (.5, .5), (-.5, .5))])      # the village tree, with a stall or two
+    if NIGHT: stall(s, (628.6, -53.2), (0, 1), 0); stall(s, (634.6, -53.3), (0, 1), 1)
     plates(s)
     r = random.Random(s.I * 31 + s.J)                                       # green cabinets at the back of the pavement
     for i in _RT.query(s.box):

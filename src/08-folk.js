@@ -23,7 +23,8 @@ function person(o = {}) {
   const leg = () => { const g = new Geo(); g.beam([0, .04, 0], [0, -.38, 0], .115, .1, lg, { sn: 0, seg: 8 }); g.cyl(0, -.5, 0, .115, .12, .2, '#5a3b2a', { seg: 9, ...N0 }); g.sph(0, -.485, .06, .115, .085, .175, '#5a3b2a', { seg: 9, rings: 6, ...N0 }); g.cyl(0, -.33, 0, .13, .13, .07, t, { seg: 9, sn: 0, L: L.harl }); return mesh(g); };
   P.aL = arm(); P.aR = arm(); P.lL = leg(); P.lR = leg(); P.aL.position.set(-.255, 1.09, 0); P.aR.position.set(.255, 1.09, 0); P.lL.position.set(-.12, .565, 0); P.lR.position.set(.12, .565, 0); grp.add(P.aL, P.aR, P.lL, P.lR); grp.scale.setScalar(o.s || 1); return P;
 }
-function pose(P, dt, v, o = {}) {                                 // v = ground speed
+function pose(P, dt, v, o = {}) { if (P.human) return poseH(P, dt, v, o);
+                                  // v = ground speed
   const run = clamp(v / 8), w = clamp(v / 1.2); P.phase += dt * (v > .1 ? 4.6 + v * 1.15 : 1.6); const s = Math.sin(P.phase), amp = lerp(.0, lerp(.55, 1.02, run), w), id = 1 - w;
   P.lL.rotation.x = s * amp; P.lR.rotation.x = -s * amp; P.aL.rotation.x = -s * amp * .95 - run * .15; P.aR.rotation.x = s * amp * .95 - run * .15; P.aL.rotation.z = -.16 - id * .03 * s - run * .1; P.aR.rotation.z = .16 + id * .03 * s + run * .1;
   P.body.position.y = Math.abs(Math.cos(P.phase)) * .05 * w; P.head.position.y = 1.14 + P.body.position.y * 1.1 + id * Math.sin(P.phase * .9) * .008; P.body.rotation.x = run * .16; P.head.rotation.x = run * .05 + (o.nod || 0); P.head.position.z = run * .15;
@@ -48,7 +49,8 @@ function makeDog() {
 }
 const PW = 7.6;                                                   // pavement line on Dumbarton Road
 const NPC = [];
-function folk(name, x, z, yaw, look, lines, o = {}) { const p = person(look); const n = { name, x, z, yaw, home: yaw, p, lines, i: 0, ...o }; (o.room ? o.room.grp : outdoors).add(p.grp); if (o.y !== undefined) n.y = o.y; n.c = solid({ x, z, r: .42, y0: -99, y1: 999, npc: 1 }); if (o.walk) n.c.off = 1; NPC.push(n); return n; }
+const SAID = {};
+function folk(name, x, z, yaw, look, lines, o = {}) { const k = o.room ? o.room.id + ':' + name : name + '#' + (SAID[name] = (SAID[name] || 0) + 1), q = guise(k, name, look, lines), p = human(q.look); const n = { key: name, name: q.name, x, z, yaw, home: yaw, p, lines: q.lines, i: 0, ...o, gone: q.gone }; if (!o.room) n.as = () => guise(k, name, look, lines); if (q.gone) n.away = true; (o.room ? o.room.grp : outdoors).add(p.grp); if (o.y !== undefined) n.y = o.y; n.c = solid({ x, z, r: .42, y0: -99, y1: 999, npc: 1 }); if (o.walk) n.c.off = 1; NPC.push(n); return n; }
 {
   const t = TREE;
   folk('Pip the elf', t.x - 3.6, t.z - 5.8, Math.PI + .3, { coat: '#1f8a4e', hat: 'elf', scarf: '#c81e33', legs: '#c81e33', skin: '#f3c7a4', s: .8 }, null, { id: 'elf' });

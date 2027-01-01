@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Bankies World</title>
-<meta name="claude:search" content="Bankies World: a 3D open-world game of Clydebank, street by street. Walk, ride a scooter or drive the real streets of Duntocher, Hardgate, Faifley, Parkhall, Kilbowie, the town centre and Dalmuir, by day or, in December, on a snowy Christmas Eve. Visit the pubs, shops, churches and landmarks, find lost presents and sell them to buy a car. Plays with touch, or keyboard and mouse.">
+<meta name="claude:search" content="Bankies World: a 3D open-world game of Clydebank, street by street. Walk, ride a scooter or drive the real streets of Duntocher, Hardgate, Faifley, Parkhall, Kilbowie, the town centre and Dalmuir, by day or, in December, on a snowy Christmas Eve. Visit the pubs, shops, churches and landmarks, find lost parcels and hand them in to buy a car. Plays with touch, or keyboard and mouse.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#1b1a4b">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;700;800&family=Grenze+Gotisch:wght@600;800&display=swap">
@@ -194,6 +194,14 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 #pick .opts button[aria-pressed=true]{background:var(--gold);color:#3a1204;border-color:#fff3dc}
 #pick .opts button[aria-pressed=true] i{color:#3a1204}
 #pick p{margin:12px 2px 0;font-size:14.5px;color:#d5d8ff}
+#wear{position:fixed;left:0;right:0;bottom:0;z-index:14;display:flex;justify-content:center;padding:0 calc(12px + var(--sr)) calc(12px + var(--sb)) calc(12px + var(--sl));pointer-events:none}
+#wear .in{pointer-events:auto;width:min(560px,100%);background:#1b1a4bf5;border-radius:24px;padding:14px 16px 16px;box-shadow:0 14px 50px #0009}
+#wear header{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+#wear h2{font-size:30px;color:var(--snow)}
+#shl{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+#shl button{padding:11px 4px;white-space:nowrap}
+#shc{display:grid;grid-template-columns:repeat(6,1fr);gap:10px 8px;justify-items:center;margin-top:14px}
+@media (min-width:520px),(max-height:480px){#shc{grid-template-columns:repeat(12,1fr)}#shc .sw{width:36px;height:36px}}
 #pop{position:fixed;inset:0;z-index:16;background:#0a0b2a99;display:grid;place-items:center;padding:20px}
 #pop .in{width:min(400px,100%);background:var(--cream);color:#2a1530;border-radius:24px;padding:24px 22px 20px;text-align:center;box-shadow:0 18px 60px #000a;animation:pop .32s cubic-bezier(.2,1.3,.4,1)}
 @keyframes pop{from{transform:scale(.86);opacity:0}}
@@ -272,10 +280,11 @@ body.real #fade{background:#070b14}
 </section>
 <section class="sheet" id="deal" hidden aria-label="The showroom">
   <header><h2>Showroom</h2><span class="purse"></span><button class="close" id="dealx">Close</button></header>
-  <p class="say">Gordon: “All ready to drive away tonight. Pick your colour first.”</p>
+  <p class="say">Gordon: “All ready to drive away. Pick your colour first.”</p>
   <div class="list"></div>
 </section>
 <section id="pick" hidden role="dialog" aria-label="Choose your vehicle"><div class="in"><header><h2>Your vehicles</h2><button class="close" id="pickx">Close</button></header><div class="opts"></div><p></p></div></section>
+<section id="wear" hidden role="dialog" aria-label="Your hair"><div class="in"><header><h2>Your hair</h2><button class="close" id="wearx">Done</button></header><div class="seg" id="shl"><button data-v="0">Short</button><button data-v="1">Medium</button><button data-v="2">Long</button><button data-v="3">Tied back</button></div><div class="seg" id="shc"></div></div></section>
 <section id="pop" hidden role="alertdialog" aria-labelledby="poph"><div class="in"><div class="ic"></div><h2 id="poph"></h2><p></p><div class="bt"></div></div></section>
 <section class="sheet" id="bug" hidden role="dialog" aria-label="Report a problem">
   <header><h2>Report a problem</h2><button class="close" id="bugx">Close</button></header>
@@ -299,14 +308,14 @@ body.real #fade{background:#070b14}
 <section class="sheet" id="set" hidden>
   <header><h2>Settings</h2><button class="close" id="setx">Close</button></header>
   <div class="rows">
+    <div class="row"><span>Your hair</span><button class="rp" id="swear">Change it</button></div>
     <div class="row"><span>Music</span><div class="seg" id="smus"><button data-v="1">On</button><button data-v="0">Off</button></div></div>
     <div class="row"><span>Sound effects</span><div class="seg" id="ssfx"><button data-v="1">On</button><button data-v="0">Off</button></div></div>
     <div class="row"><span>Graphics</span><div class="seg" id="sq"><button data-v="auto">Auto</button><button data-v="high">High</button><button data-v="low">Light</button></div></div>
     <div class="row"><span>Traffic</span><div class="seg" id="straf"><button data-v="1">Normal</button><button data-v="0.5">Light</button><button data-v="0">None</button></div></div>
     <div class="row"><span>Look speed</span><div class="seg" id="slook"><button data-v="0.7">Slow</button><button data-v="1">Normal</button><button data-v="1.5">Fast</button></div></div>
-    <div class="row"><span>Photo-real town</span><div class="seg" id="sreal"><button data-v="2">Snowy night</button><button data-v="1">Day</button><button data-v="0">Off</button></div><p id="xmnote" hidden>The snowy night comes out from 1 December to Boxing Day.</p><p id="realnote">Duntocher, Hardgate, Faifley and Clydebank down to the river, by day, or on a snowy Christmas Eve in December. The rest of Clydebank is on its way. It loads as you walk: about 20 MB to start, then more as you go, so Wi-Fi is best. Streets and buildings © OpenStreetMap contributors. Hill heights from EU-DEM (Copernicus). Surfaces, leaves, sky and the furniture indoors come from Poly Haven and ambientCG, free for anyone to use.</p></div>
+    <div class="row"><span>Photo-real town</span><div class="seg" id="sreal"><button data-v="2">Snowy night</button><button data-v="1">Day</button><button data-v="0">Off</button></div><p id="xmnote" hidden>The snowy night and the drawn village come out from 1 December to Boxing Day.</p><p id="realnote">Duntocher, Hardgate, Faifley and Clydebank down to the river, by day, or on a snowy Christmas Eve in December. The rest of Clydebank is on its way. It loads as you walk: about 20 MB to start, then more as you go, so Wi-Fi is best. Streets and buildings © OpenStreetMap contributors. Hill heights from EU-DEM (Copernicus). Surfaces, leaves, sky and the furniture indoors come from Poly Haven and ambientCG, free for anyone to use.</p></div>
     <div class="row"><span>Something wrong?</span><button class="rp" id="setbug">Report a problem</button></div>
-    <div class="row"><span>Your coat</span><div class="seg" id="scoat"></div></div>
     <p id="keyhelp"></p>
   </div>
 </section>

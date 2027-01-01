@@ -15,7 +15,7 @@ const LIFE = { on: false, places: [], stage: null };
   LIFE.roomFor = id => !ROOM.off && rooms['r' + id] ? 'r' + id : rooms[id] ? id : null;                          // which of the public rooms are ready to walk into
   LIFE.homeRoom = d => LIFE.realN && !ROOM.off ? 'real' + Math.floor(d.pick * LIFE.realN) : 'home' + Math.floor(d.pick * LIFE.homeN); LIFE.homeN = 5;
   // ---- each person carries their own share of the light, because the nearest lamp to you isn't always the nearest lamp to them
-  function tint(P) { if (P.tint) return; P.tint = new THREE.Vector3(1, 1, 1); const m = dress(new THREE.MeshToonMaterial({ vertexColors: true }), 'solid', { uTint: { value: P.tint } }); P.grp.traverse(o => { if (o.material === M.solid) o.material = m; }); }
+  function tint(P) { if (P.tint) return; P.tint = new THREE.Vector3(1, 1, 1); const m = dress(new THREE.MeshToonMaterial({ vertexColors: true }), 'solid', { uTint: { value: P.tint } }); let c; P.grp.traverse(o => { if (o.material === M.solid) o.material = m; else if (o.material === M.cloth) { if (!c) { c = dress(new THREE.MeshLambertMaterial({ vertexColors: true }), 'solid', { uTint: { value: P.tint } }); c.customProgramCacheKey = M.cloth.customProgramCacheKey; } o.material = c; } }); }
   function light(P, x, z, k) {
     const l = REAL.lightAt(x, z), t = P.tint; if (!t || l === null) return; if (typeof l === 'number') { const v = (.45 + .75 * l) / (.45 + .75 * (REAL.lit ?? 1)); t.lerp(v3.set(v, v, v), k); return; }
     const m = REAL.me || l, f = (a, i) => a.e[i] * 1.15 + [.030, .042, .07][i] * 1.4; t.lerp(v3.set(...[0, 1, 2].map(i => clamp(f(l, i) / f(m, i), .12, 9))), k);
@@ -39,12 +39,12 @@ const LIFE = { on: false, places: [], stage: null };
     for (const n of NPC) {
       if (n.room) continue; const g = n.p.grp; own.npc.push([n, { x: n.x, z: n.z, yaw: n.yaw, walk: n.walk, fy: n.fy, away: n.away, sc: g.scale.x, parent: g.parent }]); n.fy = undefined;
       if (n.walk) { const c = paths(STREETS[w % STREETS.length], w), pts = []; for (let i = 0; i < c.length; i += 2) pts.push([c[i], c[i + 1]]); const p = new Path(pts, 3), len = p.len; n.walk = { path: p, off: 0, a0: .5, a1: len - .5, v: n.walk.v * .78, s: len * (.15 + .7 * hash2(w, 7)), dir: w % 2 ? 1 : -1 }; w++; }
-      else { const k = keys[n.name]?.shift(), q = k && P[k]; if (!q) { n.away = true; g.visible = false; continue; } n.x = q[0]; n.z = q[1]; n.yaw = n.home = q[2]; g.rotation.y = q[2]; }
+      else { const k = keys[n.key]?.shift(), q = k && P[k]; if (!q || n.gone) { n.away = true; g.visible = false; continue; } n.x = q[0]; n.z = q[1]; n.yaw = n.home = q[2]; g.rotation.y = q[2]; }
       g.scale.setScalar(g.scale.x * .8); tint(n.p); n.p.sh ??= shade(g); n.p.sh.visible = true; RS.add(g); own.moved.push(g);
     }
     for (const p of GIFTS) if (p.m && !p.room) { const q = P['g' + p.i]; own['g' + p.i] = [p.wx, p.wy, p.wz]; p.wx = q[0]; p.wz = q[1]; p.wy = REAL.ground(q[0], q[1]) + .72; p.m.position.set(p.wx, p.wy, p.wz); p.m.scale.setScalar(.8); RS.add(p.m); own.moved.push(p.m); }
     { const q = P.dog, d = dog; own.dog = [d.x, d.z, d.yaw]; d.follow = false; Object.assign(d, { x: q[0], z: q[1], yaw: q[2] }); d.grp.scale.setScalar(.8); tint(d); shade(d.grp); RS.add(d.grp); own.moved.push(d.grp); }
-    { const q = P.sled; own.sleds ??= [[0, 0, .3], [1.3, .5, 1.1], [-1.1, .7, -.4]].map(([a, b, r]) => { const m = new THREE.Mesh(sled.geo, M.solid); m.position.set(q[0] + a, REAL.ground(q[0] + a, q[1] + b) + .02, q[1] + b); m.rotation.y = r; m.scale.setScalar(.8); return m; }); for (const m of own.sleds) { RS.add(m); own.moved.push(m); } }
+    { const q = P.sled; own.sleds ??= [[0, 0, .3], [1.3, .5, 1.1], [-1.1, .7, -.4]].map(([a, b, r]) => { const m = new THREE.Mesh(sled.geo, M.solid); m.position.set(q[0] + a, REAL.ground(q[0] + a, q[1] + b) + .02, q[1] + b); m.rotation.y = r; m.scale.setScalar(.8); return m; }); for (const m of own.sleds) { m.visible = fest; RS.add(m); own.moved.push(m); } }
     const t = LIFE.tree = { x: P.tree?.[0] ?? P.pip[0] - 2, z: P.tree?.[1] ?? P.pip[1] - 2 }; t.y = REAL.ground(t.x, t.z);
     under.forEach((m, i) => { const a = i / 12 * TAU, r = 1.15 + (i % 3) * .22, x = t.x + Math.sin(a) * r, z = t.z + Math.cos(a) * r; m.userData.at ??= m.position.clone(); m.scale.setScalar(.62); m.position.set(x, REAL.ground(x, z) + .02, z); RS.add(m); own.moved.push(m); });
     for (const id in LIFE.doorOf) { own.door[id] = roomDoors[id]; roomDoors[id] = LIFE.doorOf[id]; if (rooms['r' + id]) roomDoors['r' + id] = LIFE.doorOf[id]; }
@@ -60,7 +60,7 @@ const LIFE = { on: false, places: [], stage: null };
   };
   LIFE.near = tryIt => {                                                // doors, and the few things to do outside
     const x = pl.x, z = pl.z; for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) for (const d of doors.get(cell(x + i * 8, z + j * 8)) || []) { if (d.id) { if (LIFE.roomFor(d.id)) tryIt(d.x, d.z, 2.1, LABEL[d.id], () => enter(d.id, null, d)); } else tryIt(d.x, d.z, 1.35, 'Go inside', () => enter(LIFE.homeRoom(d), d)); }
-    const s = T.pts.sled; if (s && !pl.sled) tryIt(s[0], s[1], 2.6, 'Grab a sledge', () => mount()); const b = T.pts.bell; if (b) tryIt(b[0], b[1], 1.8, 'Ring the bell', () => ringBell());
+    const s = fest && T.pts.sled; if (s && !pl.sled) tryIt(s[0], s[1], 2.6, 'Grab a sledge', () => mount()); const b = T.pts.bell; if (b) tryIt(b[0], b[1], 1.8, 'Ring the bell', () => ringBell());
   };
   LIFE.bump = o => { for (const n of NPC) if (!n.room && !n.away) { const dx = o.x - n.x, dz = o.z - n.z, d = Math.hypot(dx, dz); if (d < .62 && d > 1e-4) { o.x = n.x + dx / d * .62; o.z = n.z + dz / d * .62; } } };
   let lt = 0; LIFE.light = dt => { lt -= dt; if (lt > 0) return; lt = .12; for (const n of NPC) if (!n.room && !n.away && n.p.grp.visible) light(n.p, n.x, n.z, n.lit ? .3 : (n.lit = 1)); light(dog, dog.x, dog.z, .3); };

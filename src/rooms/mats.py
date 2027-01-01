@@ -188,16 +188,20 @@ def posterimg(name, bg, fg, ac, lines, foot):
         rgb(c, bg); c.paint(); rgb(c, ac); c.set_line_width(5); c.rectangle(14, 14, W - 28, H - 28); c.stroke(); c.set_line_width(1.5); c.rectangle(23, 23, W - 46, H - 46); c.stroke(); star(c, W / 2, 84, 40, 17, 8); [star(c, W / 2 + dx, 84, 15, 6, 5) for dx in (-92, 92)]
         n = len(lines); [txt(c, t, W / 2, 200 + i * (250 / n) + 20, 210 / n + 22, fg, 0, W * .80) for i, t in enumerate(lines)]; rgb(c, ac); c.rectangle(60, H - 104, W - 120, 3); c.fill(); txt(c, foot, W / 2, H - 58, 27, fg, 1, W * .78)
 posterimg('po_music', '#7a1420', '#ffe9b8', '#e0a94a', ['Live music', 'Christmas', 'Eve'], 'From eight till the bells'); posterimg('po_bingo', '#17466b', '#ffffff', '#f0c44c', ['Bingo', 'night'], 'Thursdays, eyes down 7.30'); posterimg('po_quiz', '#174a38', '#ffe9b8', '#e0a94a', ['Quiz', 'night'], 'Prizes. Mostly parcels.'); posterimg('po_pie', '#efe3c6', '#6a1a1c', '#a8622a', ['Steak pie', 'and a pint'], 'Served till nine'); posterimg('po_kara', '#1c1a3a', '#ffd76a', '#d94a8a', ['Karaoke', 'tonight'], 'Every daft song welcome')
+posterimg('po_live', '#7a1420', '#ffe9b8', '#e0a94a', ['Live music', 'every', 'Saturday'], 'From eight till late')
 @img('quizsign', 768, 358, .6)
-def quizsign(c, W, H):
-    rgb(c, '#15223f'); c.paint(); rgb(c, '#d9ad4e'); c.set_line_width(4); c.rectangle(18, 18, W - 36, H - 36); c.stroke(); txt(c, 'Christmas Quiz', W / 2, 172, 132, '#ffdd8c', 0, W * .86); txt(c, 'How well do you know Duntocher?', W / 2, 252, 40, '#ffffff', 1, W * .8); [star(c, x, 300, 13, 6, 5) for x in (W / 2 - 60, W / 2, W / 2 + 60)]
+def quizsign(c, W, H, T_='Christmas Quiz'):
+    rgb(c, '#15223f'); c.paint(); rgb(c, '#d9ad4e'); c.set_line_width(4); c.rectangle(18, 18, W - 36, H - 36); c.stroke(); txt(c, T_, W / 2, 172, 132, '#ffdd8c', 0, W * .86); txt(c, 'How well do you know Duntocher?', W / 2, 252, 40, '#ffffff', 1, W * .8); [star(c, x, 300, 13, 6, 5) for x in (W / 2 - 60, W / 2, W / 2 + 60)]
 @img('karasign', 1024, 268, .5)
-def karasign(c, W, H):
-    rgb(c, '#14122a'); c.paint(); r = random.Random(3); [(c.set_source_rgba(1, r.uniform(.4, .9), r.uniform(.5, 1), r.uniform(.2, .8)), c.arc(r.random() * W, r.random() * H, r.uniform(1, 3.4), 0, 6.3), c.fill()) for _ in range(160)]; rgb(c, '#e0569a'); c.set_line_width(5); c.rectangle(14, 14, W - 28, H - 28); c.stroke(); txt(c, 'Christmas Karaoke', W / 2, 150, 138, '#ffd76a', 0, W * .86); txt(c, 'The Goldenhill Bar', W / 2, 214, 40, '#ffffff', 1)
+def karasign(c, W, H, T_='Christmas Karaoke'):
+    rgb(c, '#14122a'); c.paint(); r = random.Random(3); [(c.set_source_rgba(1, r.uniform(.4, .9), r.uniform(.5, 1), r.uniform(.2, .8)), c.arc(r.random() * W, r.random() * H, r.uniform(1, 3.4), 0, 6.3), c.fill()) for _ in range(160)]; rgb(c, '#e0569a'); c.set_line_width(5); c.rectangle(14, 14, W - 28, H - 28); c.stroke(); txt(c, T_, W / 2, 150, 138, '#ffd76a', 0, W * .86); txt(c, 'The Goldenhill Bar', W / 2, 214, 40, '#ffffff', 1)
+img('quizsign2', 768, 358, .6)(lambda c, W, H: quizsign(c, W, H, 'Dunti Quiz Night')); img('karasign2', 1024, 268, .5)(lambda c, W, H: karasign(c, W, H, 'Karaoke Night'))
 @img('hymns', 256, 384, .8)
 def hymns(c, W, H): rgb(c, '#3a2413'); c.paint(); txt(c, 'Hymns', W / 2, 66, 62, '#e8d9b0'); [(rgb(c, '#efe6cc'), c.rectangle(58, 92 + i * 68, 140, 54), c.fill(), txt(c, n, W / 2, 135 + i * 68, 48, '#1a1512', 1)) for i, n in enumerate(('136', '147', '159', '182'))]
 @img('banner', 384, 768, 1.)
 def banner(c, W, H): rgb(c, '#6e1522'); c.paint(); rgb(c, '#d9ad4e'); c.set_line_width(8); c.rectangle(20, 20, W - 40, H - 40); c.stroke(); star(c, W / 2, 190, 96, 30, 8); [txt(c, t, W / 2, 420 + i * 92, 92, '#f3dfae', 0, W * .78) for i, t in enumerate(('Peace', 'on', 'earth'))]
+@img('banner2', 384, 768, 1.)
+def banner2(c, W, H): rgb(c, '#1d3f6e'); c.paint(); rgb(c, '#d9ad4e'); c.set_line_width(8); c.rectangle(20, 20, W - 40, H - 40); c.stroke(); star(c, W / 2, 190, 96, 30, 8); [txt(c, t, W / 2, 420 + i * 92, 92, '#f3dfae', 0, W * .78) for i, t in enumerate(('Faith', 'Hope', 'Love'))]
 wallpaper('wp_gold2', '#b8924e', damask('#a57e3e', '#caa766')); wallpaper('wp_red', '#5a1a1e', damask('#6d2628', '#7e3a34'))
 def leadglass(name, W, H, motif, pal, seed):
     """a leaded window with the street behind it"""
