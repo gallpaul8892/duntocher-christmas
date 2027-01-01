@@ -205,6 +205,5 @@ const ROOM = { list: [] };
   const sides = t => t.split('|')[fest || !t.includes('|') ? 0 : 1];
   HOME.forEach(([name, about, cast], i) => { const id = 'real' + i; rooms[id] = { id, real: true, mus: 'home' + i % 5, home: i, get name() { return sides(name); }, get about() { return sides(about); }, cast, x: (30 + i) * 120, z: 6000, w: 6, d: 6, h: 2.4, grp: new THREE.Group(), act: [], folk: [], gifts: [], skins: [], spawn: [0, 2, Math.PI], lm: null, fx: 0, gx: 0, gz: 0, sx: 0, sz: 0, fire: {}, snack: {} }; }); LIFE.realN = HOME.length;
   Object.entries(PUB).forEach(([k, [mus, cast]], i) => { const id = 'r' + k; rooms[id] = { id, real: true, alias: k, mus: mus || k, cast, x: (44 + i) * 120, z: 6000, w: 8, d: 8, h: 3, grp: new THREE.Group(), act: [], folk: [], gifts: [], skins: [], spawn: [0, 2, Math.PI], lm: null, fire: {}, snack: {} }; });
-  ROOM.gift = { tavern: [-1.55, 0, -2.45], church: [2.15, .45, -7.55] };
   { const r = rooms.rgoldenhill; r.darts = [0, 1, 2].map(() => { const q = new Geo(); q.beam([0, 0, 0], [.13, 0, 0], .004, .009, '#c8ccd8', { sn: 0, seg: 5 }); q.box(.16, -.022, 0, .06, .044, .004, '#c3263f', N0); q.box(.16, -.002, 0, .06, .004, .044, '#c3263f', N0); const m = mesh(q); m.visible = false; r.grp.add(m); return m; }); }
 }

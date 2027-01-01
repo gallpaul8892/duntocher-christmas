@@ -42,20 +42,15 @@ const LIFE = { on: false, places: [], stage: null };
       else { const k = keys[n.key]?.shift(), q = k && P[k]; if (!q || n.gone) { n.away = true; g.visible = false; continue; } n.x = q[0]; n.z = q[1]; n.yaw = n.home = q[2]; g.rotation.y = q[2]; }
       g.scale.setScalar(g.scale.x * .8); tint(n.p); n.p.sh ??= shade(g); n.p.sh.visible = true; RS.add(g); own.moved.push(g);
     }
-    for (const p of GIFTS) if (p.m && !p.room) { const q = P['g' + p.i]; own['g' + p.i] = [p.wx, p.wy, p.wz]; p.wx = q[0]; p.wz = q[1]; p.wy = REAL.ground(q[0], q[1]) + .72; p.m.position.set(p.wx, p.wy, p.wz); p.m.scale.setScalar(.8); RS.add(p.m); own.moved.push(p.m); }
     { const q = P.dog, d = dog; own.dog = [d.x, d.z, d.yaw]; d.follow = false; Object.assign(d, { x: q[0], z: q[1], yaw: q[2] }); d.grp.scale.setScalar(.8); tint(d); shade(d.grp); RS.add(d.grp); own.moved.push(d.grp); }
     { const q = P.sled; own.sleds ??= [[0, 0, .3], [1.3, .5, 1.1], [-1.1, .7, -.4]].map(([a, b, r]) => { const m = new THREE.Mesh(sled.geo, M.solid); m.position.set(q[0] + a, REAL.ground(q[0] + a, q[1] + b) + .02, q[1] + b); m.rotation.y = r; m.scale.setScalar(.8); return m; }); for (const m of own.sleds) { m.visible = fest; RS.add(m); own.moved.push(m); } }
     const t = LIFE.tree = { x: P.tree?.[0] ?? P.pip[0] - 2, z: P.tree?.[1] ?? P.pip[1] - 2 }; t.y = REAL.ground(t.x, t.z);
-    under.forEach((m, i) => { const a = i / 12 * TAU, r = 1.15 + (i % 3) * .22, x = t.x + Math.sin(a) * r, z = t.z + Math.cos(a) * r; m.userData.at ??= m.position.clone(); m.scale.setScalar(.62); m.position.set(x, REAL.ground(x, z) + .02, z); RS.add(m); own.moved.push(m); });
     for (const id in LIFE.doorOf) { own.door[id] = roomDoors[id]; roomDoors[id] = LIFE.doorOf[id]; if (rooms['r' + id]) roomDoors['r' + id] = LIFE.doorOf[id]; }
-    for (const p of GIFTS) if (p.m && p.room && !ROOM.off && ROOM.gift?.[p.room]) { const r = rooms['r' + p.room], q = ROOM.gift[p.room]; own['g' + p.i] = [p.wx, p.wy, p.wz]; p.wx = r.x + q[0]; p.wz = r.z + q[2]; p.wy = q[1] + .72; p.m.position.set(p.wx, p.wy, p.wz); p.m.scale.setScalar(.8); r.grp.add(p.m); }
     LIFE.places = REAL.places().map(p => ({ ...p, x: p.real[0], z: p.real[1], r: Math.min(p.r ?? 8, 13) })); LIFE.scene(RS); target = null; placeNow = null;
   };
   LIFE.leave = () => {
     if (!LIFE.on) return; LIFE.on = false; for (const [n, o] of own.npc) { const g = n.p.grp; o.parent.add(g); g.scale.setScalar(o.sc); if (n.p.sh) n.p.sh.visible = false; n.p.tint?.set(1, 1, 1); Object.assign(n, { x: o.x, z: o.z, yaw: o.yaw, walk: o.walk, fy: o.fy, away: o.away }); g.visible = true; }
-    for (const p of GIFTS) if (p.m && !p.room) { [p.wx, p.wy, p.wz] = own['g' + p.i]; p.m.position.set(p.wx, p.wy, p.wz); p.m.scale.setScalar(1); outdoors.add(p.m); }
-    for (const p of GIFTS) if (p.m && p.room && own['g' + p.i]) { [p.wx, p.wy, p.wz] = own['g' + p.i]; p.m.position.set(p.wx, p.wy, p.wz); p.m.scale.setScalar(1); rooms[p.room].grp.add(p.m); }
-    [dog.x, dog.z, dog.yaw] = own.dog; dog.follow = false; dog.grp.scale.setScalar(1); dog.tint?.set(1, 1, 1); outdoors.add(dog.grp); under.forEach(m => { m.position.copy(m.userData.at); m.scale.setScalar(1); outdoors.add(m); });
+    [dog.x, dog.z, dog.yaw] = own.dog; dog.follow = false; dog.grp.scale.setScalar(1); dog.tint?.set(1, 1, 1); outdoors.add(dog.grp);
     for (const id in own.door) if (own.door[id]) roomDoors[id] = own.door[id]; else delete roomDoors[id]; own.sleds.forEach(m => m.removeFromParent()); LIFE.scene(scene); foot.visible = true; outdoors.add(foot, sled.m); target = null; placeNow = null;
   };
   LIFE.near = tryIt => {                                                // doors, and the few things to do outside

@@ -41,7 +41,7 @@ CP = np.array(list(cars) or [(1e6, 1e6)]); CT = cKDTree(CP); print(len(CP), 'par
 HWc, GAP = .66, .16
 def swing(e, dr):
     """how far left of the middle a car going this way keeps, every 3 units"""
-    l = e['l']; n = max(1, int(round(l.length / 3))); w = e['w']; lanes = 1; base = w * .5 if not e['one'] else (0. if w < 2.3 else w * .48); o = np.full(n + 1, base); lo = np.full(n + 1, -9.); hi = np.full(n + 1, 9.)
+    l = e['l']; n = max(1, int(round(l.length / 3))); w = e['w']; lanes = 1; base = min(w * .5, 1.45) if not e['one'] else (0. if w < 2.3 else w * .48); o = np.full(n + 1, base); lo = np.full(n + 1, -9.); hi = np.full(n + 1, 9.)
     for i in range(n + 1):
         d = l.length * i / n; p = np.array(l.interpolate(d).coords[0][:2]); a, b = np.array(l.interpolate(max(0, d - .5)).coords[0][:2]), np.array(l.interpolate(min(l.length, d + .5)).coords[0][:2]); u = (b - a) / (np.linalg.norm(b - a) + 1e-9) * dr; lf = np.array([u[1], -u[0]])          # x east, z south: left of travel
         for j in CT.query_ball_point(p, 6.5):

@@ -93,7 +93,11 @@ P = cached('polys', _polys)
 WIDER = {45392377: (4.75, [(881.2, 2131.9), (943.6, 2186.3)]), 97696451: (4.75, [(953.6, 2194.9), (1020.6, 2254.9)]), 85257414: (4.3, None), 28842300: (4.2, None), 45392376: (4.4, [(862.3, 2122.6), (848.7, 2138.4), (843.0, 2144.6)]), 45392378: (4.0, None)}
 # ---- kerb lines read off air pictures pulled out straight along the road: id -> (distance along in map units, left kerb, right kerb in metres off the mapped middle; left is the side of (-uz, ux) < 0)
 KERB = {199915286: [(0, 6.0, 6.0), (20, 6.0, 5.7), (135, 5.8, 5.6), (142, 6.7, 5.7), (148, 7.3, 7.6), (152, 7.4, 8.2), (167, 7.4, 8.2), (171, 5.2, 8.2), (190, 5.0, 8.0), (197, 4.8, 7.6), (203, 4.9, 7.2), (207, 5.0, 4.4), (212, 5.1, 4.3), (215.5, 7.6, 4.3), (228, 7.6, 4.5), (231, 5.1, 4.6), (256, 5.3, 4.6), (262, 6.1, 4.5), (281, 6.2, 4.5), (292, 5.0, 4.4)],
- 199915288: [(0, 4.6, 4.6), (110, 4.7, 4.7), (128, 5.4, 5.4), (140, 6.2, 7.2), (275, 6.2, 7.2), (292, 6.0, 6.1)], 2408: [(0, 4.6, 4.3), (14, 3.3, 4.2), (308, 3.4, 4.1)], 349325051: [(0, 3.4, 4.0), (455, 3.8, 4.0), (620, 4.0, 4.0), (690, 4.4, 4.9)]}
+ 199915288: [(0, 4.6, 4.6), (110, 4.7, 4.7), (128, 5.4, 5.4), (140, 6.2, 7.2), (275, 6.2, 7.2), (292, 6.0, 6.1)], 2408: [(0, 4.6, 4.3), (14, 3.3, 4.2), (308, 3.4, 4.1)], 349325051: [(0, 3.4, 4.0), (455, 3.8, 4.0), (620, 4.0, 4.0), (690, 4.4, 4.9)],
+ 119787788: [(0, 7.2, 6.8), (8, 6.4, 6.7), (16, 6.0, 6.4), (26, 6.0, 6.1), (197, 5.9, 6.1)], 198653397: [(0, 5.9, 6.3), (10, 5.7, 6.5), (64, 5.7, 6.5), (74, 5.8, 5.9), (127, 5.9, 5.9)], 1222020927: [(0, 6.0, 5.9), (38, 6.1, 6.1), (77, 6.2, 6.1)], 198653401: [(0, 6.2, 6.1), (14, 6.0, 5.7)],
+ 219331858: [(0, 6.0, 5.6), (42, 6.1, 5.5), (50, 6.5, 5.6), (62, 6.5, 5.7), (70, 6.0, 5.8), (120, 5.9, 5.8), (140, 5.9, 5.3), (170, 5.9, 5.4), (184, 6.5, 5.6), (211, 6.6, 5.9)], 198799972: [(0, 6.3, 5.9), (12, 6.0, 5.7), (103, 6.1, 5.7)],
+ 199915173: [(0, 6.0, 6.2), (338, 5.9, 6.5)], 206884932: [(0, 5.9, 6.8), (382, 5.9, 6.8)], 412509588: [(0, 5.9, 6.7), (40, 5.7, 6.6), (437, 5.9, 6.8)], 102332602: [(0, 5.0, 5.6), (22, 6.0, 6.8), (158, 6.0, 6.8)], 412509587: [(0, 6.0, 6.8), (13, 5.9, 6.7)],
+ 31725508: [(0, 3.6, 3.6), (12, 4.8, 4.4), (459, 4.8, 4.4)], 31725509: [(0, 4.8, 4.4), (446, 4.8, 4.4), (458, 3.6, 3.6)]}
 HATCH = {199915286: [(138, 186)]}                                          # where the middle of the road is hatched, so no dashes up it
 def kerbo(r, d, sg):
     """how far the kerb is from the mapped middle at d along, on the side sg (+1 towards (-uz, ux))"""
@@ -115,6 +119,7 @@ def _widen():
         if mid: a, b = l.coords[0][:2], l.coords[-1][:2]; mid = mid if Point(a).distance(Point(mid[0])) < Point(a).distance(Point(mid[-1])) else mid[::-1]; r['line'] = LineString(chaikin([a, *mid, b], 2))
         add.append(r['line'].buffer(r['w'], quad_segs=6)); wk.append(r['line'].buffer(r['w'] + 1.95 * S, quad_segs=6, cap_style=1))
     add = unary_union(add); z = add.buffer(9); z2 = add.buffer(16); P['ROAD'] = P['ROAD'].difference(z).union(P['ROAD'].intersection(z2).union(add).buffer(2.6, quad_segs=6).buffer(-2.6, quad_segs=6).intersection(z)).buffer(.01).buffer(-.01); P['WALK'] = unary_union([P['WALK'], *wk]); return z, unary_union(wk)
+KADD = unary_union([_between(r) for r in ROADS if r['id'] in KERB])
 WIDZ, WIDW = _widen()
 # ------------------------------------------------ Glasgow Road: Hillside Park stands on a shelf behind a retaining wall
 def _shelf():
@@ -153,7 +158,7 @@ def _medians():
         m = unary_union([z for z in getattr(m, 'geoms', [m]) if z.area > 5]) if not m.is_empty else m
         if not m.is_empty: out.append((m, LineString([((a.x + b.x) / 2, (a.y + b.y) / 2) for a, b in q])))
     return out
-MEDIANS = cached('medians', _medians); MEDP = unary_union([m for m, l in MEDIANS] or [Polygon()])
+MEDIANS = [(m, l) for m, l in ((m.difference(KADD).buffer(-.12).buffer(.12) if m.intersects(KADD) else m, l) for m, l in cached('medians', _medians)) if not m.is_empty]; MEDP = unary_union([m for m, l in MEDIANS] or [Polygon()])
 DECKF = pickle.load(open(TMP + 'deckfoot.pkl', 'rb')) if os.path.exists(TMP + 'deckfoot.pkl') else None      # mkfoot.py
 _GP = {}
 def _verges():

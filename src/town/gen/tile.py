@@ -140,8 +140,8 @@ class Tile:
                 for sd, ok in ((-1, left), (1, right)):                          # room for a drive at the side of the house
                     if not ok or dr: continue
                     e = s0 if sd < 0 else s1; tst = strip_(pl, *sorted((e + sd * .15, e + sd * 2.05)), t1 - 1.5, t1 + 1)
-                    if g.contains(tst.buffer(-.1)) and k != 'c30' and reach(e + sd * 1.1) and reach(e + sd * 1.1) < 11 and (not b.get('new') or hardfrac(tst) > .35 or b['kind'] in ('cnewb', 'cbuff') and r.random() < .6): dr = (*sorted((e + sd * .10, e + sd * 2.10)), t1 - 3.4)
-                if not dr and dep and 3.45 < dep < 9 and c - a > 3.6 and (r.random() < (.42 if k != 'c30' else .22) if not b.get('new') else hardfrac(strip_(pl, a + .2, c - .2, t1 + .3, t1 + dep - .3)) > .5):
+                    if g.contains(tst.buffer(-.1)) and k != 'c30' and b['id'] not in cbtown.NODRV and reach(e + sd * 1.1) and reach(e + sd * 1.1) < 11 and (not b.get('new') or hardfrac(tst) > .35 or b['kind'] in ('cnewb', 'cbuff') and r.random() < .6): dr = (*sorted((e + sd * .10, e + sd * 2.10)), t1 - 3.4)
+                if not dr and b['id'] not in cbtown.NODRV and dep and 3.45 < dep < 9 and c - a > 3.6 and (r.random() < (.42 if k != 'c30' else .22) if not b.get('new') else hardfrac(strip_(pl, a + .2, c - .2, t1 + .3, t1 + dep - .3)) > .5):
                     x = fd[0][0] if fd else a; dr = (c - 2.15, c - .12, t1 + .1) if x < (a + c) / 2 else (a + .12, a + 2.15, t1 + .1)
                 if dr:
                     e = reach((dr[0] + dr[1]) / 2, dr[2] if dr[2] > t1 else t1); far = (dr[2] if dr[2] > t1 else t1) + (e or 3); mt = r.choice(['tar', 'mono', 'mono', 'chips', 'slab']); col = V({'mono': r.choice([(.25, .14, .105), (.21, .20, .19), (.30, .21, .15)]), 'chips': (.33, .30, .26), 'slab': GCOL['slab'], 'tar': GCOL['tar']}[mt], r); q = strip_(pl, dr[0], dr[1], dr[2], far + .05); hard.append((mt, q, col)); drives.append((dr, far)); s.drv.append(P_((dr[0] + dr[1]) / 2, far)); L = far - max(dr[2], t1 - 2.8 if dr[2] < t1 else dr[2])
@@ -238,6 +238,8 @@ class Tile:
             if sty == 'stone': s.wall(p, rr.uniform(.7, 1.1), .42, 'rubble2', V((.17, .14, .10), rr), (.20, .17, .13))
             if sty == 'brickrail': s.wall(p, .62, .26, 'brick', (.33, .125, .065), (.27, .10, .055)); s.panels('rail', p, .90, 2., n_(p), lift=.66 * S)
             if sty == 'rail': s.panels('rail', p, .95, 2., n_(p))
+            if sty in ('redhedge', 'redrail', 'bufrail'):                       # a low sandstone wall with a hedge or a railing standing on it
+                k_ = (.235, .108, .075) if sty[:3] == 'red' else (.30, .225, .145); s.wall(p, .48, .34, 'rubble2', V(k_, rr), tuple(.9 * x for x in k_)); s.hedge(p, h or 1.5, rr) if sty == 'redhedge' else s.panels('rail', p, .85, 2., n_(p), lift=.5 * S)
             if sty == 'pal': s.panels('pal', p, .85, 1.8, rr.choice([(.72, .72, .70), (.20, .11, .06), (.12, .09, .07)]))
             if sty == 'tim': s.panels('tim', p, h or 1.6, 1.8, rr.choice([(.22, .13, .075), (.15, .10, .065), (.27, .19, .12), (.12, .10, .085)]))
     def hedge(s, p, h, r, lit=False):

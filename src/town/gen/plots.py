@@ -2,6 +2,7 @@
 from homes import *
 from shapely import contains_xy, segmentize, set_precision
 G = ground_polys(); ROADP, PAVEP, PATHP, TRAILP = (G[k] for k in ('ROAD', 'PAVE', 'PATH', 'TRAIL')); HARD = cached('hard2', lambda: (lambda h: h.union(unary_union([DECKF['P'], DECKF['H']])) if DECKF else h)(cached('hard', lambda: unary_union([ROADP, PAVEP, PATHP])).difference(MEDP)))
+HARD = HARD.union(unary_union([KADD, WIDW]).difference(P['BL']))
 PAVEP = PAVEP.difference(unary_union([m.buffer(-.30) for k, (m, l) in enumerate(MEDIANS) if k != 4] or [Polygon()]))      # grass, not slabs, down the middle of the dual carriageways
 from shapely.prepared import prep
 HP, RP = prep(HARD), prep(ROADP); BURNP = unary_union([LineString(q).buffer(b * .75 + 2.4) for q, w, b, n in hgt.BURNS]) if hgt.BURNS else Polygon()
