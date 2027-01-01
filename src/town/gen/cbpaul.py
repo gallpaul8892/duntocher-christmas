@@ -284,13 +284,14 @@ LANDM[1150044487] = LANDM[1388556072] = l_mansard
 RBN, CHN = (.290, .108, .062), (.040, .047, .054); TLN = (.066, .070, .075)
 NEWR = {1368177718: ((1, .0), [('g', 8.7), ('n', 5.8), ('n', 5.8), ('n', 5.7), ('g', 9.0)]), 1388556070: ((.985, .17), [('g', 4.78)] * 4)}
 for _i in (1368177714, 1368177715, 1368177716, 1368177717, 1368177719, 1368177720, 1368177721, 1368177722, 1388556064, 1388556069): NEWR[_i] = (None, None)
+NEWC = {}
 def l_newred(c):
     fd, U_ = NEWR[c.b['id']]; reface(c, fd if fd else c.b['d']); a0, a1, t0, t1 = bbox(c); L = a1 - a0; y = min(q[2] for q in c.b['seg']); W = c.w; r = c.r
     if t1 - t0 > L * 1.15: reface(c, (-c.b['d'][1], c.b['d'][0])); a0, a1, t0, t1 = bbox(c); L = a1 - a0
     if not U_: n = max(2, round(L / 5.3)); U_ = [('n' if 0 < i < n - 1 or r.random() < .4 else 'e', L / n) for i in range(n)]
     tot = sum(w for _, w in U_); u0 = a0; c.wall = RBN; lo = 1.1; first = 0
     for i, (k, w) in enumerate(U_):
-        w = w * L / tot; x0, x1 = u0, u0 + w; u0 = x1; c.splits.append((x0, x1)); H_ = 8.1 if k == 'g' else 5.05; col = V(RBN, r, .04); back = t0 if k == 'g' else max(t0, t1 - 9.2); f, _, lo = c.box4(x0, x1, back, t1 if k != 'n' or fd is None else t1 - .02, H_, 'brick', col, dens=(9, 6, 6, 6), y=y); F, Rr, B, Lf = f; fl = i % 2; X = lambda u, ww: w - u - ww if fl else u; g = lo + .12; wide = k == 'g' and w > 7
+        w = w * L / tot; x0, x1 = u0, u0 + w; u0 = x1; c.splits.append((x0, x1)); H_ = 8.1 if k == 'g' else 5.05; col = V(NEWC.get(c.b['id'], RBN), r, .04); back = t0 if k == 'g' else max(t0, t1 - 9.2); f, _, lo = c.box4(x0, x1, back, t1 if k != 'n' or fd is None else t1 - .02, H_, 'brick', col, dens=(9, 6, 6, 6), y=y); F, Rr, B, Lf = f; fl = i % 2; X = lambda u, ww: w - u - ww if fl else u; g = lo + .12; wide = k == 'g' and w > 7
         door(c, F, X(.7, .95), g, wall=col, col=CHN); window(c, F, X(w - 2.6, 1.9), g + .75, 1.9, 1.25, 'win3', 'live', CHN) if k != 'g' else window(c, F, X(w - 2.2, .8), g + 1.35, .8, .65, 'win1', 'bath', CHN); cw = (.35, w - .35) if not wide else (.35, 6.6); q = sorted((X(cw[0], 0), X(cw[1], 0))); F.box('trim', q[0], q[1], g + 2.42, g + 2.55, 0, .75, CHN, .2, 'flrtu', dens=6); [F.box('trim', x - .03, x + .03, g + 2.0, g + 2.42, 0, .5, CHN, .2, 'flr', dens=5) for x in (q[0] + .1, q[1] - .1)]; F.box('metal', X(1.95, .42), X(1.95, .42) + .42, g + .9, g + 1.5, 0, .14, (.10, .12, .13), .3, 'flrt', dens=6)
         if k == 'g':
             window(c, F, X(w - 1.9 if not wide else w - 3.2, 1.2), g + 3.55, 1.2, 1.3, 'win2', 'live', CHN); u = X(1.3 if not wide else 2.0, 1.05); glaze(c, F, u, g + 2.85, 1.05, 2.05, 1, 'inight', .5, CHN, .10, lc=WRM, mul=.08); [F.box('trim', u - .2, u + 1.25, g + v, g + v + .05, .02, .16, (.03, .031, .034), .2, 'flrtu', dens=6) for v in (2.80, 3.85)]; [W.cyl('trim', F.P(x, g + 2.82, .13), F.P(x, g + 3.88, .13), .012 * S, .012 * S, (.03, .031, .034), 4, dens=4, occ=False) for x in np.linspace(u - .17, u + 1.22, 11)]

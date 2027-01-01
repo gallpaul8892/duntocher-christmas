@@ -99,6 +99,17 @@ def _build_():
     return o
 BLD = cached('bld', _build_)
 import cbtown; TURNED = cbtown.patch(BLD, ROADS)
+ASKEW = {}
+def _square(keep=()):
+    """stepped and crossed plans: the smallest box round them can lie at a slant to their walls. Turn the front to the nearest wall direction"""
+    for b in BLD:
+        if b['fill'] > .93 or b['poly'].area < 40 or b['id'] in keep or b['kind'].startswith('sp_'): continue
+        e = np.diff(np.array(b['poly'].exterior.coords), axis=0); l = np.hypot(*e.T); z = (l ** 2 * np.exp(4j * np.arctan2(e[:, 1], e[:, 0]))).sum(); d = b['d']
+        if abs(z) < .93 * (l ** 2).sum(): continue
+        x = (math.atan2(d[1], d[0]) - np.angle(z) / 4 + math.pi / 4) % (math.pi / 2) - math.pi / 4
+        if abs(x) < math.radians(4): continue
+        c, s_ = math.cos(-x), math.sin(-x); tn = lambda v: np.array([v[0] * c - v[1] * s_, v[0] * s_ + v[1] * c]); b['d'], b['u'] = tn(b['d']), tn(b['u']); p = np.array(b['poly'].exterior.coords); u = b['u']; v = np.array([-u[1], u[0]]); a, t = p @ u, p @ v; b['L'], b['W'] = np.ptp(a), np.ptp(t); b['cen'] = u * (a.min() + a.max()) / 2 + v * (t.min() + t.max()) / 2; along = abs(b['d'] @ u) > .7; b['ext'], b['wide'] = (b['L'] / 2, b['W']) if along else (b['W'] / 2, b['L']); b['fill'] = b['poly'].area / (b['L'] * b['W']); ASKEW[b['id']] = math.degrees(x)
+_square((1699204, 507846620, 1334603229))
 if __name__ == '__main__':
     from collections import Counter
     inn = [b for b in BLD if FULL.contains(Point(*b['cen']))]; print(len(BLD), len(inn)); print(Counter(b['kind'] for b in inn).most_common())

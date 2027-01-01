@@ -23,6 +23,6 @@ for fs, u, s in G:
     for f in sorted(fs): at[f] = [len(b), sz(f)]; b += open(O + f, 'rb').read()
     n = 'k_' + hashlib.md5(b).hexdigest()[:8] + '.bin'; open(D + n, 'wb').write(b); [IX.__setitem__(f, [n, *q]) for f, q in at.items()]
 [shutil.copy(f, D) for f in glob.glob(O + 'r_*.bin')]
-P = sorted({v[0] for v in IX.values()}); open(H + '/../src/08d-shelves.js', 'w').write('// where each paint, picture and piece of furniture sits: file, start, length (made by rooms/pack.py)\nconst SHELVES = ' + json.dumps({'k': P, 'f': {f: [P.index(v[0]), *v[1:]] for f, v in sorted(IX.items())}}, separators=(',', ':')) + ';\n')
+P = sorted({v[0] for v in IX.values()}); open(H + '/../src/08d-shelves.js', 'w').write('// where each paint, picture and piece of furniture sits: file, start, length (made by rooms/pack.py)\nconst SHELVES = ' + json.dumps({'k': P, 'f': {f: [P.index(v[0]), *v[1:]] for f, v in sorted(IX.items())}, 'e': sorted(os.path.basename(f)[3:-4] for f in glob.glob(O + 'r_e*.bin'))}, separators=(',', ':')) + ';\n')
 for r in sorted({r for u in use.values() for r in u}): need = sum(sz(f) for f, u in use.items() if r in u); got = sum(os.path.getsize(D + p) for p in {IX[f][0] for f, u in use.items() if r in u}); print(f'{r}: wants {need // 1024} KB, fetches {got // 1024} KB in {len({IX[f][0] for f, u in use.items() if r in u})}')
 print(len(IX), 'files on', len(P), 'shelves;', len(os.listdir(D)), 'files to ship,', sum(os.path.getsize(D + f) for f in os.listdir(D)) // 1000000, 'MB')

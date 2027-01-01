@@ -89,6 +89,17 @@ def _polys():
     P1 = unary_union([l.buffer(.85 * S, cap_style=2, quad_segs=4) for h, l, s in paths if h in ('footway', 'cycleway')]); P2 = unary_union([l.buffer(.75 * S, cap_style=2, quad_segs=4) for h, l, s in paths if h in ('path', 'track')])
     return dict(ROAD=ROAD, WALK=walk, PATH=P1, TRAIL=P2, paths=paths, BL=bl)
 P = cached('polys', _polys)
+# ---- streets that the pictures show wider between the kerbs than the map's lanes suggest: id -> half the width in metres, and points for the middle of the road between its two ends (None: as mapped)
+WIDER = {45392377: (4.75, [(881.2, 2131.9), (943.6, 2186.3)]), 97696451: (4.75, [(953.6, 2194.9), (1020.6, 2254.9)]), 85257414: (4.3, None), 28842300: (4.2, None), 45392376: (4.4, [(862.3, 2122.6), (848.7, 2138.4), (843.0, 2144.6)]), 45392378: (4.0, None)}
+def _widen():
+    add, wk = [], []
+    for r in ROADS:
+        if r['id'] not in WIDER: continue
+        w, mid = WIDER[r['id']]; l = r['line']; r['w'] = w * S
+        if mid: a, b = l.coords[0][:2], l.coords[-1][:2]; mid = mid if Point(a).distance(Point(mid[0])) < Point(a).distance(Point(mid[-1])) else mid[::-1]; r['line'] = LineString(chaikin([a, *mid, b], 2))
+        add.append(r['line'].buffer(r['w'], quad_segs=6)); wk.append(r['line'].buffer(r['w'] + 1.95 * S, quad_segs=6, cap_style=1))
+    add = unary_union(add); z = add.buffer(9); z2 = add.buffer(16); P['ROAD'] = P['ROAD'].difference(z).union(P['ROAD'].intersection(z2).union(add).buffer(2.6, quad_segs=6).buffer(-2.6, quad_segs=6).intersection(z)).buffer(.01).buffer(-.01); P['WALK'] = unary_union([P['WALK'], *wk]); return z, unary_union(wk)
+WIDZ, WIDW = _widen()
 # ------------------------------------------------ Glasgow Road: Hillside Park stands on a shelf behind a retaining wall
 def _shelf():
     a = next(r for r in ROADS if r['id'] == 198645723); l = substring_(a['line'], 421., 500.9); l2 = LineString(list(substring_(a['line'], 498., 520.9).coords) + [(566.8, -68.8)]); wl = lambda t: l.offset_curve(t); W_ = [tuple(p[:2]) for p in wl(4.73).coords]; W_ = W_ if W_[0][0] < W_[-1][0] else W_[::-1]; e = W_[-1]
@@ -145,7 +156,9 @@ def _ground2():
     if DECKF: g['ROAD'] = g['ROAD'].union(DECKF['R'].difference(P['BL'])).buffer(.03).buffer(-.03); g['PAVE'] = g['PAVE'].union(DECKF['P'].difference(P['BL'])).difference(g['ROAD']).buffer(-.05).buffer(.05); g['PATH'] = g['PATH'].difference(DECKF['P']); g['TRAIL'] = g['TRAIL'].difference(DECKF['P'])
     return g
 def ground_polys():
-    if not _GP: _GP.update(cached('ground2', _ground2))
+    if not _GP:
+        _GP.update(cached('ground2', _ground2)); g = _GP; rd = P['ROAD'].intersection(WIDZ); wk = WIDW.difference(P['BL']); g['ROAD'] = g['ROAD'].union(rd).buffer(.02).buffer(-.02); g['PAVE'] = g['PAVE'].union(wk).difference(g['ROAD']).buffer(-.05).buffer(.05)
+        for k in ('PATH', 'TRAIL'): g[k] = g[k].difference(WIDZ.intersection(unary_union([rd, wk])))
     return dict(_GP)
 # ------------------------------------------------ water, woods, open land
 def _nature():
