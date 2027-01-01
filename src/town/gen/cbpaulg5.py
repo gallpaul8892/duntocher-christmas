@@ -69,14 +69,36 @@ _pre5, _things5 = paulpre, paulthings
 def paulpre(s): _pre5(s); DSQ.intersects(s.big) and dalpre(s); DPK.intersects(s.big) and s.surf.append(('grass', DPK.difference(unary_union([P['ROAD'], P['WALK']])), (.082, .115, .038), -1))
 def paulthings(s): _things5(s); DSQ.buffer(20).intersects(s.big) and dalthings(s); DPK.intersects(s.big) and dalpark(s)
 
-DWST = Polygon([(-540, 1041), (-515, 1061.5), (-514, 1068), (-530, 1078), (-545, 1052)])
+DWST = Polygon([(-540, 1041), (-506, 1069), (-514, 1074), (-530, 1078), (-545, 1052)])
 def dalwaste(s):
     """the overgrown plot across from the shops: an iron fence on a low kerb, a hedge gone wild, birches and one tall conifer"""
-    r = next(q for q in ROADS if q['id'] == 199915173); sd = 1 if off(r['line'], 105)[2] @ np.array([-.6, .8]) > 0 else -1; rr = random.Random(31); ds = np.linspace(86, 120, 7); K = lambda d, o: okp(r, d, sd * (kerbo(r, d, sd) / S + o))[0]; BK = (.045, .046, .048)
+    r = next(q for q in ROADS if q['id'] == 199915173); sd = 1 if off(r['line'], 105)[2] @ np.array([-.6, .8]) > 0 else -1; rr = random.Random(31); ds = np.linspace(70, 120, 9); K = lambda d, o: okp(r, d, sd * (kerbo(r, d, sd) / S + o))[0]; BK = (.045, .046, .048)
     s.panels('rail', [K(d, 3.3) for d in ds], 1.15, 2., BK); s.hedge([K(107, 4.3), K(120, 4.3)], 1.5, rr)
-    for d, o, k, h in ((88, 6, 6, 6.5), (91, 8.5, 2, 9), (95, 6.2, 5, 9.5), (99, 8, 6, 8), (102, 11, 2, 9), (105, 7, 6, 7.4), (108, 10, 2, 8.5), (111, 7.5, 6, 8.2), (114, 11, 6, 9), (117, 7.5, 2, 7.8), (97, 14, 2, 9), (104, 16, 6, 8), (110, 17, 2, 9), (90, 14, 6, 8)): s.free_tree(tuple(K(d, o)), k, h)
-    for i in range(46): p = K(rr.uniform(87, 120), 4.6 + 13 * rr.random() ** 1.6); s.inside(*p) and s.bush.append((i % 2, float(p[0]), float(p[1]), rr.uniform(.9, 1.7)))
+    for d, o, k, h in ((72, 7, 6, 7), (75, 10, 2, 8.5), (78, 6.5, 6, 7.5), (81, 9, 2, 9), (84, 7, 6, 8), (88, 6, 6, 6.5), (91, 8.5, 2, 9), (95, 6.2, 5, 9.5), (99, 8, 6, 8), (102, 11, 2, 9), (105, 7, 6, 7.4), (108, 10, 2, 8.5), (111, 7.5, 6, 8.2), (114, 11, 6, 9), (117, 7.5, 2, 7.8), (97, 14, 2, 9), (104, 16, 6, 8), (110, 17, 2, 9), (90, 14, 6, 8)): s.free_tree(tuple(K(d, o)), k, h)
+    for i in range(62): p = K(rr.uniform(71, 120), 4.6 + 13 * rr.random() ** 1.6); s.inside(*p) and s.bush.append((i % 2, float(p[0]), float(p[1]), rr.uniform(.9, 1.7)))
     p, u, n = okp(r, 108, sd * (kerbo(r, 108, sd) / S + 2.9)); q = Frame(s.w, p - u * .4, p + u * .4, s.gy(*p), .01, 'trim', (.33, .35, .34)) if s.inside(*p) else None
     if q: q.box('trim', 0, 1.1, 0, 1.25, -.2, .2, (.33, .35, .34), .5, 'fblrt', dens=7); q.box('trim', -.03, 1.13, 1.25, 1.3, -.24, .24, (.36, .38, .37), .3, 'fblrt', dens=6); s.w.solids.append([[float(z[0]), float(z[2])] for z in (q.P(0, 0, -.2), q.P(1.1, 0, -.2), q.P(1.1, 0, .2), q.P(0, 0, .2))])
 _things6 = paulthings
 def paulthings(s): _things6(s); DWST.buffer(12).intersects(s.big) and dalwaste(s)
+
+def thicket(s, g, seed, gap=3.6, h=(7, 10.5), kinds=(0, 2, 6, 2, 0), low=.5, clear=None):
+    """a self-sown wood: trees at least a few metres apart with scrub between them, kept off anything built"""
+    if not g.intersects(s.big): return
+    rr = random.Random(seed); x0, z0, x1, z1 = g.bounds; got = []
+    for i in range(int(g.area * 1.2)):
+        p = np.array([rr.uniform(x0, x1), rr.uniform(z0, z1)]); k, hh, b = rr.choice(kinds), rr.uniform(*h), rr.random()
+        if not g.contains(Point(*p)) or any(abs(p - q).max() < gap * S and np.linalg.norm(p - q) < gap * S for q in got): continue
+        got.append(p); s.free_tree(tuple(p), k, hh)
+        for j in range(3):
+            e = p + np.array([rr.uniform(-1.8, 1.8), rr.uniform(-1.8, 1.8)])
+            if b < low + .3 and g.contains(Point(*e)) and s.inside(*e): s.bush.append((j % 2, float(e[0]), float(e[1]), rr.uniform(.9, 1.6)))
+WOODS8 = ((Polygon([(-538.4, 1047), (-523, 1060), (-516.5, 1074.7), (-521.7, 1100), (-541, 1103), (-551, 1091.5)]), 41), (Polygon([(-684.7, 1044), (-640, 1059.5), (-604, 1074.5), (-561, 1091), (-563, 1096), (-606, 1081), (-642, 1066), (-685, 1050)]), 42), (Polygon([(338, 1214), (347, 1205), (371, 1213), (376, 1222.5), (360, 1226)]), 43), (Polygon([(381, 1230), (397, 1228), (404, 1228), (433.5, 1235.6), (433, 1241), (410, 1239), (391, 1234)]), 44))
+MPARK = Polygon([(407, 1218), (433.5, 1223.6), (432.8, 1232.9), (407, 1226.3)])
+_pre7, _things7 = paulpre, paulthings
+def paulpre(s):
+    _pre7(s)
+    if MPARK.intersects(s.big): s.surf.append(('tar', MPARK.buffer(0).difference(unary_union([P['ROAD'], P['WALK']])), (.125, .125, .13), -2)); s.surf.append(('grass', Polygon([(394.6, 1214.5), (406.6, 1217.8), (406.6, 1224), (395, 1219)]).difference(unary_union([P['ROAD'], P['WALK']])), (.090, .130, .042), -1))
+def paulthings(s):
+    _things7(s); [thicket(s, g, sd) for g, sd in WOODS8]
+    if MPARK.buffer(20).intersects(s.big):
+        BK = (.045, .046, .048); s.panels('rail', [np.array(p) for p in ((382.6, 1210.1), (391.8, 1212.75))], 1.05, 2., BK); s.panels('rail', [np.array(p) for p in ((392.3, 1212.9), (407, 1216.9))], 1.05, 2., BK); s.panels('pal' if 0 else 'rail', [np.array(p) for p in ((407, 1217.2), (433.2, 1222.9))], 1.3, 2., (.30, .31, .32))

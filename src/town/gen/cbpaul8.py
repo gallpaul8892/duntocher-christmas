@@ -96,25 +96,65 @@ def sty_dalB(c):
                 z = [F.P(u - 1.9, lo + 2.55, 1.25), F.P(u + 1.9, lo + 2.55, 1.25), F.P(u + 1.9, lo + 3.0, 0), F.P(u - 1.9, lo + 3.0, 0)]; c.w.poly('tile', up_(z), (.035, .033, .034), dens=6, two=True); F.box('trim', u - 1.9, u + 1.9, lo + 2.42, lo + 2.56, 0, 1.26, (.03, .03, .033), .2, 'flru', dens=5); [c.w.cyl('trim', F.P(u + x, 0, 1.15), F.P(u + x, lo + 2.5, 1.15), .06 * S, .06 * S, (.03, .03, .033), 6, dens=4) for x in (-1.8, 1.8)]; continue
             for j in range(n): big = i % 5 in (0, 4); window(c, F, u - (1.0 if big else .55), lo + j * fh + .95, 2.0 if big else 1.1, 1.3, 'win3' if big else 'win2', r.choice(['live', 'bed', 'kit']), BRF, RE)
     return dict(mat='brick', col=V(RE, r, .03), face=face, par=.15, vc=(.05, .04, .04), roof=lambda c, h, t, a: ('tile', (.060, .052, .050)) if t else ('felt', (.08, .08, .085)))
+DALE = {802304582: (.69, .72), 229203337: (-.69, -.72)}                       # which way the white corner looks, along the road
 def sty_dalC(c):
-    """the newer flats facing the square: red-brown brick, strips of dark and pale panels running up between the windows, white panels at the doors"""
-    r = c.r; RE, PA, DK, WT = (.215, .072, .046), (.38, .45, .45), (.045, .050, .058), (.58, .575, .55)
+    """the newer flats facing the square: red-brown brick, strips of window over window with pale panels between, white render at the doors, and a white corner over brick with a dark boxed bay where Roberts Street comes in"""
+    r = c.r; RE, PA, DK, WT = (.235, .078, .050), (.40, .47, .48), (.045, .050, .058), (.60, .595, .57); GY = (.085, .092, .105); E = np.array(DALE.get(c.b['id'], (0, 0))); pts = np.array(c.b['poly'].exterior.coords); far = (pts @ E).max()
+    def bay(c, F, a, b, lo, fh, top):
+        """two floors of dark boxed glass let into the corner"""
+        F.zone(a, lo + fh + .25, b, top - .25, 'trim', GY); [F.box('trim', p, q, v0, v1, 0, .10, GY, .2, 'flrtu', dens=6) for p, q, v0, v1 in ((a, b, lo + fh + .22, lo + fh + .34), (a, b, top - .34, top - .22), (a, a + .08, lo + fh + .3, top - .3), (b - .08, b, lo + fh + .3, top - .3))]
+        for j in (1, 2):
+            w = min(1.9, b - a - .5); u = (a + b - w) / 2; window(c, F, u, lo + j * fh + .55, w, 1.85, 'win3' if w > 1.3 else 'win1', 'live', DK, GY)
+            for h in (0, .5): F.box('metal', u - .05, u + w + .05, lo + j * fh + .62 + h, lo + j * fh + .66 + h, .10, .14, (.30, .31, .32), .1, 'ftu', dens=5)
+            [F.box('metal', x - .01, x + .01, lo + j * fh + .62, lo + j * fh + 1.14, .11, .13, (.30, .31, .32), .1, 'flr', dens=4) for x in np.arange(u, u + w + .02, w / 12)]
     def face(c, F, lo, top, outer, main):
         if F.W < 1.6: return
-        n = 3; fh = (top - lo) / n; f_ = F.W > 9; k = max(1, round(F.W / 2.45)); sp = F.W / k; end = not f_ and F.W > 6
-        if end and c.b['id'] == 802304582 and dirF(F, (.84, .54)) > .8: F.zone(0, lo + fh + .1, F.W, top, 'harl', WT)
+        n = 3; fh = (top - lo) / n; W_ = F.W; P0, P1 = F.P(0, 0, 0)[[0, 2]], F.P(W_, 0, 0)[[0, 2]]; f_ = W_ > 9; x0, x1 = 0, W_
+        if E.any():
+            at = 0 if P0 @ E > P1 @ E else 1; near = max(P0 @ E, P1 @ E) > far - 1.2
+            if f_ and near and dirF(F, (.71, -.70)) > .6:                      # the road side: white over brick for the last six metres
+                a, b = (0, 6.2) if at == 0 else (W_ - 6.2, W_); F.zone(a, lo + fh + .1, b, top, 'harl', WT); g = lambda p, q: (p, q) if at == 0 else (W_ - q, W_ - p); bay(c, F, *g(.02, 2.7), lo, fh, top)
+                for j, u, w in ((0, 2.0, 1.7), (0, 4.9, 1.1), (1, 4.6, 1.15), (2, 4.6, 1.15)): z = g(u - w / 2, u + w / 2); window(c, F, z[0], lo + j * fh + .95, w, 1.3, 'win2' if w > 1.2 else 'win1', 'live', DK, WT if j else RE)
+                x0, x1 = (6.2, W_) if at == 0 else (0, W_ - 6.2)
+            elif W_ > 5 and dirF(F, E) > .8:                          # the end wall round the corner
+                k_ = dirF(F, (.71, -.70)); at = 0 if P0 @ np.array([.71, -.70]) > P1 @ np.array([.71, -.70]) else 1; g = lambda p, q: (p, q) if at == 0 else (W_ - q, W_ - p); z = g(0, W_ - 2.2); F.zone(z[0], lo + fh + .1, z[1], top, 'harl', WT); bay(c, F, *g(.02, 1.7), lo, fh, top)
+                for j in range(3):
+                    for u in np.arange(3.2, W_ - 1, 2.6): z = g(u - .5, u + .5); window(c, F, z[0], lo + j * fh + .95, 1.0, 1.3, 'win1', 'bed', DK, WT if j else RE)
+                F.box('trim', -.05, W_ + .05, top - .12, top + .06, 0, .28, DK, .2, 'flrtu', dens=5); return
+        k = max(1, round((x1 - x0) / 2.45)); sp = (x1 - x0) / k
         for i in range(k):
-            u = (i + .5) * sp; m = i % 6
+            u = x0 + (i + .5) * sp; m = i % 6
             if not c.open(F, u, lo + 1): continue
-            if f_ and m in (0, 5):                                            # the strips
-                F.box('trim', u - .95, u + .95, lo + .9, top - .1, 0, .06, DK, .2, 'flrtu', dens=6)
-                for j in range(n): v = lo + j * fh; F.box('trim', u - .85, u + .85, v + .15 if j else lo + .95, v + .95, .06, .08, PA if j else DK, .15, 'f', dens=6); window(c, F, u - .85, v + 1.0, 1.7, 1.45, 'win3', 'live', DK, RE)
+            if f_ and m in (0, 5):                                            # the strips: glass over pale panel, all in a dark frame
+                F.zone(u - .95, lo + .3, u + .95, top - .1, 'trim', DK)
+                for j in range(n): v = lo + j * fh; F.box('trim', u - .85, u + .85, v + .12 if j else lo + .38, v + .92, 0, .05, PA, .15, 'flrtu', dens=6); window(c, F, u - .85, v + 1.0, 1.7, 1.55, 'win3', 'live', DK, DK)
                 continue
             if f_ and m == 2 and (i // 6) % 2 == 0:
-                F.zone(u - 1.1, 0, u + 1.1, lo + fh + .2, 'harl', WT); slabdoor(c, F, u - .55, lo + .1, 1.1, 2.15, (.06, .065, .075), 1, .3, 1); F.box('trim', u - 1.3, u + 1.3, lo + 2.5, lo + 2.66, 0, 1.25, DK, .2, 'flrtu', dens=6); [window(c, F, u - .45, lo + j * fh + .9, .9, 1.4, 'win1', 'stair', DK, RE) for j in (1, 2)]; continue
+                F.zone(u - 1.1, 0, u + 1.1, lo + 2 * fh - .2, 'harl', WT); slabdoor(c, F, u - .55, lo + .1, 1.1, 2.15, (.06, .065, .075), 1, .3, 1); F.box('trim', u - 1.3, u + 1.3, lo + 2.5, lo + 2.66, 0, 1.25, DK, .2, 'flrtu', dens=6); [window(c, F, u - .45, lo + j * fh + .9, .9, 1.4, 'win1', 'stair', DK, RE) for j in (1, 2)]; continue
             for j in range(n): w = 1.5 if m == 3 else .8; window(c, F, u - w / 2, lo + j * fh + 1.0, w, 1.3, 'win2' if w > 1 else 'win1', r.choice(['live', 'bed', 'kit', 'bath']), DK, RE)
         F.box('trim', -.05, F.W + .05, top - .12, top + .06, 0, .28, DK, .2, 'flrtu', dens=5)
     return dict(mat='brick', col=V(RE, r, .03), face=face, par=.1, cope=DK, vc=DK, roof=lambda c, h, t, a: ('slate', (.060, .055, .054)) if t else ('felt', (.08, .08, .085)))
+def sty_castle(c):
+    """the small streets behind the flats (Castle Street, French Street): red brick pairs under low dark roofs, a white corner with a tall slot of window, pale boarding in the gables"""
+    r = c.r; RE, WT, BD, DK, GB = (.235, .075, .048), (.60, .595, .57), (.36, .42, .47), (.045, .050, .058), (.40, .45, .50)
+    def face(c, F, lo, top, outer, main):
+        W_ = F.W
+        if W_ < 1.6: return
+        n = max(1, round((top - lo) / 2.65)); fh = (top - lo) / n; F.box('trim', -.05, W_ + .05, top - .10, top + .05, 0, .30, DK, .2, 'flrtu', dens=5)
+        if W_ < max(9.5, .74 * max(c.b['L'], c.b['W']) / S):                 # a gable end: the white turret of the stair at the front corner
+            s_ = F.P(W_, 0, 0)[[0, 2]] - F.P(0, 0, 0)[[0, 2]]; at = 1 if s_ @ np.array(c.b['d']) > 0 else 0; a = W_ - 3.0 if at else .6; F.zone(a - .1, 0, a + 2.5, top, 'harl', WT); F.box('harl', a, a + 2.4, 0, top + .5, 0, .75, WT, .3, 'lrtu', dens=7); F.box('trim', a - .25, a + 2.65, top + .5, top + .64, 0, 1.05, DK, .2, 'flrtu', dens=6)
+            G = Frame(c.w, F.P(a, 0, .75)[[0, 2]], F.P(a + 2.4, 0, .75)[[0, 2]], F.P(0, 0, 0)[1], top + .5, 'harl', WT, .4, 7); G.lo = lo; G.zone(.2, lo + .3, 1.5, top + .35, 'trim', DK); window(c, G, .35, lo + .5, 1.0, fh + .1, 'win1', 'stair', DK, DK); window(c, G, .35, lo + fh + .85, 1.0, min(1.5, top + .25 - lo - fh - .85), 'win1', 'stair', DK, DK); G.finish(); window(c, F, (a - 2.2) if at else a + 3.6, lo + .95, 1.1, 1.3, 'win2', 'kit', DK, RE) if W_ > 7.5 else None; return
+        k = max(2, round(W_ / 2.55)); sp = W_ / k; u_ = max(1, round(W_ / 8.5))
+        for i in range(k):
+            u = (i + .5) * sp; fr = fronts(c, F) > .6
+            if not c.open(F, u, lo + 1): continue
+            m = i % max(2, k // u_)
+            if m == 0 and fr or not fr and m == 1: slabdoor(c, F, u - .5, lo + .1, 1.0, 2.1, r.choice([(.05, .09, .19), (.25, .05, .04), (.06, .065, .075), (.09, .17, .12)]), 1, .3, 1); F.box('trim', u - .9, u + .9, lo + 2.4, lo + 2.54, 0, 1.0, DK, .2, 'flrtu', dens=6); n > 1 and window(c, F, u - .45, lo + fh + .95, .9, 1.25, 'win1', 'bath', DK, RE); continue
+            for j in range(n):
+                w = 1.7 if m == 1 else 1.1
+                if fr and m == 1 and j: F.zone(u - w / 2 - .2, lo + fh + .1, u + w / 2 + .2, top, 'trim', BD)
+                window(c, F, u - w / 2, lo + j * fh + .9, w, 1.3, 'win3' if w > 1.3 else 'win2', r.choice(['live', 'bed', 'kit']), DK, RE)
+    return dict(mat='brick', col=V(RE, r, .04), face=face, par=.1, cope=DK, vc=DK, gab=GB, roof=lambda c, h, t, a: ('slate', (.070, .064, .060)) if t else ('felt', (.08, .08, .085)))
 def _sty8(fn):
     def g(c): c.b = dict(c.b, rc=None); blockwork(c, fn(c)); return c
     return g
@@ -134,6 +174,7 @@ LANDM[229203321] = l_dalrow; LANDM[229203293] = l_keyst; LANDM[229203334] = l_da
 for _i in (229203403, 229203324, 229203329): LANDM[_i] = _sty8(sty_dalA)
 LANDM[229203401] = _sty8(sty_dalB)
 for _i in (802304582, 229203337): LANDM[_i] = _sty8(sty_dalC)
+for _i in (229203338, 229203299, 229203315, 229203347, 229203314, 229203356, 229203325, 229203318, 229203364, 229203374, 802304569, 802304570, 802304571, 229203358): LANDM[_i] = _sty8(sty_castle)
 # ---------------------------------------- the tower blocks: pale panels, corner columns of glass over blue-grey, a brick storey at the bottom, a red line and a railing round the top
 def l_dtower(c):
     r = c.r; pg, R, plant = mass(c); H_ = max(h for z, h, t in R if z.area > 60); n = max(8, round((H_ - .6) / 2.75)); fh = (H_ - .6) / n; z = pg.simplify(.6); PAN, TL, GD, RE = (.60, .595, .565), (.17, .235, .255), (.36, .215, .095), (.25, .075, .048); done = [0]; east = c.b['id'] in (478251229, 229203396)
@@ -152,3 +193,31 @@ def l_dtower(c):
         [F.box('plain', 0, F.W, lo + 2.7 + j * fh, lo + 2.76 + j * fh, 0, .02, tuple(.82 * x for x in PAN), .4, 'ftu', dens=3, occ=False) for j in range(n)]; F.box('trim', -.05, F.W + .05, top - .30, top + .02, 0, .08, (.42, .075, .045), .2, 'flrtu', dens=4); [F.box('metal', 0, F.W, top + v, top + v + .05, -.25, -.20, (.30, .33, .34), .2, 'ftub', dens=3, occ=False) for v in (.55, 1.05)]; [F.box('metal', u, u + .05, top, top + 1.1, -.25, -.20, (.30, .33, .34), .2, 'flrb', dens=3, occ=False) for u in np.arange(0, F.W, 1.1)]
     c.b = dict(c.b, rc=None); blockwork(c, dict(mat='dash', col=V(PAN, r, .02), face=face, par=.15, cope=(.42, .075, .045), roof=lambda c, h, t, a: ('felt', (.10, .10, .105))), (z, [(z, H_, None)], [p for p in plant if p[4] > H_ + .8] or [(-3, 3, -2, 2, H_ + 2.6)])); return c
 for _i in (229203398, 229203396, 478251229, 192667488): LANDM[_i] = l_dtower
+
+def prism8(c, P, H, mat, col, roof, y, dens=6):
+    """walls round any outline given in world places, with a flat roof on top"""
+    P = [np.array(p, float) for p in P]; g = Polygon([tuple(p) for p in P]); f = []
+    for a, e in zip(P, P[1:] + P[:1]):
+        F = Frame(c.w, a, e, y + KH - 1.1 * S, H + 1.1, mat, col, .4, dens); m = (a + e) / 2 + F.N[[0, 2]] * .05
+        if g.contains(Point(*m)): F = Frame(c.w, e, a, y + KH - 1.1 * S, H + 1.1, mat, col, .4, dens)
+        F.lo = 1.1; f.append(F)
+    q = Polygon([((p - c.b['cen']) @ c.U / S, (p - c.b['cen']) @ np.array(c.b['d']) / S) for p in P]); roofpoly(c, q, y + KH + H * S, roof[0], roof[1]); return f
+def l_meth(c):
+    """Clydebank Methodist Church: a plain orange brick box under a deep green copper band, the front held up on concrete posts over a recessed porch"""
+    c.b = dict(c.b, rc=None); W = c.w; y = min(q[2] for q in c.b['seg']); BR, CON, CU, WT = (.32, .125, .060), (.24, .225, .19), (.085, .155, .125), (.64, .64, .62); N = [(378.1, 1209.0), (392.1, 1213.0), (389.9, 1221.1), (376.0, 1216.9)]
+    f = prism8(c, N, 10.6, 'brick', BR, ('felt', (.50, .51, .52)), y); F = max(f, key=lambda q: dirF(q, (.275, -.961))); L = F.W; lo = 1.1
+    for q in f:
+        q.zone(0, lo + 8.1, q.W, lo + 10.6, 'metal', CU); [q.box('metal', u - .02, u + .02, lo + 8.12, lo + 10.56, 0, .05, tuple(.72 * v for v in CU), .5, 'flr', dens=5, occ=False) for u in np.arange(.3, q.W, .62)]; q.box('metal', -.04, q.W + .04, lo + 8.02, lo + 8.14, 0, .07, tuple(.6 * v for v in CU), .4, 'flrtu', dens=5); q.box('metal', -.04, q.W + .04, lo + 10.5, lo + 10.66, -.2, .07, tuple(.7 * v for v in CU), .4, 'flrtu', dens=5)
+    F.holes.append((.2, lo - .05, L - .2, lo + 3.1)); G = Frame(W, F.P(.2, 0, -3.)[[0, 2]], F.P(L - .2, 0, -3.)[[0, 2]], F.P(0, 0, 0)[1], lo + 3.1, 'brick', tuple(.8 * v for v in BR), .4, 6); G.lo = lo
+    slabdoor(c, G, L * .24, lo + .05, 1.8, 2.3, (.05, .055, .06), 4, .3, 1); [glaze(c, G, L * p, lo + .8, L * w, 1.75, n, 'ihall' if 'ihall' in globals() else 'iclass', .3, WT, lc=WRM) for p, w, n in ((.50, .15, 2), (.70, .20, 3))]; G.finish()
+    v = lo + 3.1; W.poly('plain', up_([F.P(.2, lo - .03, 0), F.P(L - .2, lo - .03, 0), F.P(L - .2, lo - .03, -3.), F.P(.2, lo - .03, -3.)]), (.20, .195, .18), dirt=.5, dens=5); W.poly('plain', [F.P(.2, v, 0), F.P(L - .2, v, 0), F.P(L - .2, v, -3.), F.P(.2, v, -3.)], (.25, .24, .215), dirt=.3, dens=5, two=True)
+    for u in (.2, L - .2): W.poly('brick', [F.P(u, lo - .05, 0), F.P(u, v, 0), F.P(u, v, -3.), F.P(u, lo - .05, -3.)], BR, dirt=.4, dens=5, two=True)
+    F.box('plain', 0, L, lo + 3.1, lo + 3.95, 0, .14, CON, .5, 'flrtu', dens=7); [F.box('plain', u - .22, u + .22, lo - .05, lo + 3.1, -.42, .04, CON, .5, 'fblr', dens=6) for u in (.75, L * .34, L * .645, L - .75)]; F.box('brick', 1.1, L * .28, lo - .05, lo + 1.0, -.25, .04, BR, .4, 'fblrt', dens=7)
+    board8(c, F, .9, 3.5, lo + 4.9, lo + 6.1, WT, (('Clydebank Methodist Church', LS, .5, .74, .17, (.02, .05, .25), dict(max=.94, thick=.01)), ('Sunday Worship', LS, .62, .44, .15, (.02, .05, .25), dict(max=.6, thick=.008)), ('All welcome', LS, .62, .18, .13, (.30, .03, .03), dict(max=.6, thick=.008))), .05)
+    F.box('trim', .55, 1.15, lo + 3.15, lo + 3.85, .14, .17, (.40, .41, .42), .1, 'flrtu', dens=7); F.box('trim', .83, .87, lo + 3.25, lo + 3.75, .17, .185, WT, 0, 'f', dens=8); F.box('trim', .70, 1.0, lo + 3.52, lo + 3.56, .17, .185, WT, 0, 'f', dens=8)
+    for q in f:
+        if q is not F and q.W > 8: [window(c, q, u, lo + 1.2, .6, 5.6, 'win1', 'hall' if 0 else 'stair', (.10, .10, .10), BR) for u in ((q.W * .3, q.W * .6) if dirF(q, (.96, .27)) < .7 else (q.W * .5,))]
+    fin(f); g = prism8(c, [(379.6, 1217.9), (382., 1225.2), (388.9, 1228.), (394.2, 1223.9), (394.2, 1219.), (390.9, 1217.5)], 7.0, 'brick', BR, ('felt', (.48, .49, .50)), y)
+    for q in g: q.box('metal', -.04, q.W + .04, lo + 6.7, lo + 7.05, 0, .10, CU, .4, 'flrtu', dens=5); q.W > 4 and [window(c, q, u - .4, lo + 2.2, .8, 3.6, 'win1', 'stair', (.10, .10, .10), BR) for u in np.arange(q.W / 2 - 1.5, q.W / 2 + 1.6, 1.5)]
+    fin(g); return c
+LANDM[9100000031] = l_meth

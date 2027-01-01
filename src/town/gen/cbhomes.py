@@ -127,7 +127,7 @@ def k_ctene(c, a0, a1, t0, t1, m):
         door(c, B, L - m_ - .5, g - .2, 1.0, 2.1, (.05, .07, .05), light=False)
     F.box('plain', -.03, L + .03, lo + H_ - .34, lo + H_, 0, .24, DR, .4, 'flrtu', dens=7); n > 1 and F.box('plain', 0, L, lo + fh + .28, lo + fh + .42, 0, .07, DR, .4, 'ftu', dens=6); [pipe(c, F, i * w + .12, lo, lo + H_ - .4) for i in range(k)]; fin(f); e = lo + H_; rs = max(1.8, min(D_ * .42, q['rise'] + .2)); SL = V((.105, .103, .108), r); ends = [c.open(z, z.W / 2, 3) and q['hip'] > .5 for z in (Lf, Rr)]; l0 = roof(c, F, D_, e, rs, .22, .06, 'slate', SL, hip=tuple(D_ / 2 * .9 if z else 0 for z in ends), vcol=DR, fasc=False); gutter(c, F, 0, L, l0, .24); gutter(c, B, 0, L, l0, .22)
     for z, h_ in ((Lf, ends[0]), (Rr, ends[1])): h_ or gable(c, z, rs, *gb_)
-    [chimney(c, F, x, -D_ / 2, e + rs - .7, 2.0, 2.6, .8, bk_[0], bk_[1], 6, along=False) for x in ([.45] + [i * w for i in range(1, k)] + [L - .45])]; c.xm and lights(c, F, .3, L - .3, e - .4, .26)
+    [chimney(c, F, x, -D_ / 2, e + rs - .7, 2.0, 2.6, .8, bk_[0], bk_[1], 6, along=False) for x in ([D_ * .45 + .4 if ends[0] else .45] + [i * w for i in range(1, k) if (not ends[0] or i * w > D_ * .45 + 2) and (not ends[1] or i * w < L - D_ * .45 - 2)] + ([] if ends[1] and L < D_ * 1.1 else [L - D_ * .45 - .4 if ends[1] else L - .45]))]; c.xm and lights(c, F, .3, L - .3, e - .4, .26)
 _hx = lambda h: tuple((int(h[i:i + 2], 16) / 255) ** 2.2 * .92 for i in (1, 3, 5)); GENC = {'gen:' + n: _hx(b) for n, b, f, t in _S2.GEN} | {n: _hx(_S2.style(n, k)[0][0]) for n, k, x, z in _S2.POI}
 SHOPC = [(.03, .16, .42), (.045, .047, .052), (.62, .62, .60), (.34, .03, .035), (.025, .13, .08), (.05, .09, .19), (.42, .30, .05), (.10, .02, .10)]
 def genname(c, r, used):
