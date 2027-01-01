@@ -98,6 +98,7 @@ def _build_():
         if k and not b.get('new'): b.update({z: k[z] for z in ('d', 'ext', 'wide', 'street', 'kind', 'u', 'L', 'W', 'cen')})
     return o
 BLD = cached('bld', _build_)
+import duntlook; duntlook.assign(BLD, S)
 import cbtown; TURNED = cbtown.patch(BLD, ROADS)
 ASKEW = {}
 def _square(keep=()):

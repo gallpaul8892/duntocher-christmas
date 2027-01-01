@@ -200,7 +200,7 @@ class House(Ctx):
 SPEC = {}
 def split(n0, w): return max(1, int(round(n0 / w)))
 def dwelling(w, b):
-    c = House(w, b); r = c.r; k = b['kind']; fn = globals().get('k_' + k) or globals().get('k_villa'); main = True
+    c = House(w, b); r = c.r; k = b['kind']; fn = k_est if b.get('dl') else globals().get('k_' + k) or globals().get('k_villa'); main = True
     for i, R in enumerate(c.R):
         a0, a1, t0, t1 = R
         if i and (a1 - a0) * (t1 - t0) < 14 and k != 'point4': lean(c, *R); continue
@@ -230,10 +230,11 @@ def eaves_lights(c, F, u0, u1, v, d, rake=None):
             for j in range([2, 4, 1, 5, 3, 2, 4][i % 7]): W.bulbs.append((*F.P(u, v - .08 - j * .11, d + .10), 1, .8, r.random()))
         else: W.bulbs.append((*F.P(u, v + dv, d + .12), {'warm': 0, 'cool': 1}.get(style, 2 + i % 4), 1., r.random()))
     col = {'warm': (1, .68, .34), 'cool': (.70, .82, 1), 'ice': (.55, .72, 1), 'multi': (.95, .55, .45)}[style]; m = max(1, int((u1 - u0) / 2.2)); [W.pts.append((F.P(u0 + (u1 - u0) * (i + .5) / m, v - .15, d + .22), col, .20 * (u1 - u0) / m / 2.2 * (1.5 if style == 'ice' else 1))) for i in range(m)]
-def two_storey(c, a0, a1, t0, t1, first, *, mat, col, unit, eaves=5.15, rise=None, pitch=.62, roofmat='tile', roofc=TBR, hip=False, front='std', low=None, frame=UP, chim='party', chmat='brick', chcol=BRND, dens=(9, 6, 6, 6), over=.32, base=(.22, .21, .20), gab=None, porchp=.35, sidegable=True, wfront=2.1, wtype=('win4', 'win2'), canopyp=.4, fgab=()):
+def two_storey(c, a0, a1, t0, t1, first, *, mat, col, unit, eaves=5.15, rise=None, pitch=.62, roofmat='tile', roofc=TBR, hip=False, front='std', low=None, frame=UP, chim='party', chmat='brick', chcol=BRND, dens=(9, 6, 6, 6), over=.32, base=(.22, .21, .20), gab=None, panels=None, porchp=.35, sidegable=True, wfront=2.1, wtype=('win4', 'win2'), canopyp=.4, fgab=()):
     W = c.w; r = c.r; L, D_ = a1 - a0, t1 - t0; f, y, lo = c.box4(a0, a1, t0, t1, eaves, mat, col, dens=dens); F, Rr, B, Lf = f; n = split(L, unit); w = L / n; c.wall = col; ridge_t = (D_ > L * 1.12 and n == 1 and not c.party(a0, a1, t0, t1)) if gab is None else gab
     if low:
         for q in f: q.zone(0, 0, q.W, lo + low[2], low[0], low[1])
+    for i in range(n if panels is not None else 0): z = w * .40; F.zone(i * w + (w - z if i % 2 == 0 and n > 1 or n == 1 else 0), 0, i * w + (w if i % 2 == 0 and n > 1 or n == 1 else z), lo + (eaves if ridge_t else 2.62), 'brick', panels)
     for q in f: q.zone(0, 0, q.W, lo + .16, 'plain', base)
     g, up = lo + .12, lo + 2.62; c.splits += [(a0 + i * w, a0 + (i + 1) * w) for i in range(n)]
     for i in range(n):
@@ -277,7 +278,7 @@ House.party = party
 SPL = Ctx
 def pick(b, l): return random.Random(b['street'] + str(int(b['cen'][0]) // 90)).choice(l)
 def k_c30(c, a0, a1, t0, t1, m):
-    b = c.b; r = c.r; base = pick(b, [CR1, CR2, CR2, CR3]); col = V(base, r, .05); L = a1 - a0; fg = [(u, 3.9) for u in ((2.7, L - 2.7) if L > 15 else (L / 2,))] if L > 13 and r.random() < .55 else []; f, lo, e, rs = two_storey(c, a0, a1, t0, t1, m, mat='dash', col=col, unit=7.4 if L > 13 else 6.6, eaves=5.3, pitch=.78, roofmat='slate', roofc=V(SLT, r, .1), hip=True, chmat='harl', chcol=V((.40, .36, .30), r), wfront=1.75, wtype=('win3', 'win2'), porchp=.10, canopyp=.55, base=(.28, .27, .25), fgab=fg)
+    b = c.b; r = c.r; base = pick(b, [CR1, CR2, CR2, CR3]); col = b.get('v7') or V(base, r, .05); L = a1 - a0; fg = [(u, 3.9) for u in ((2.7, L - 2.7) if L > 15 else (L / 2,))] if L > 13 and r.random() < .55 else []; f, lo, e, rs = two_storey(c, a0, a1, t0, t1, m, mat='dash', col=col, unit=7.4 if L > 13 else 6.6, eaves=5.3, pitch=.78, roofmat='slate', roofc=V(SLT, r, .1), hip=True, chmat='harl', chcol=V((.40, .36, .30), r), wfront=1.75, wtype=('win3', 'win2'), porchp=.10, canopyp=.55, base=(.28, .27, .25), fgab=fg)
     F = f[0]; W = c.w; P = F.P; sl = rs / ((t1 - t0) / 2)
     for u, w in fg:                                                         # the wall carries on up into a front gable
         h = w / 2 * .86; o_ = w / 2 + .12; fr = .24; ap = e + h + .10; ev = ap - o_ * .86; W.poly('dash', [P(u - w / 2, e, .0), P(u + w / 2, e, .0), P(u, e + h, .0)], col, dirt=.4, dens=9, off=F.off)
@@ -350,6 +351,7 @@ def k_villa(c, a0, a1, t0, t1, m):
 def k_old(c, a0, a1, t0, t1, m):
     b = c.b; r = c.r; L = a1 - a0; st_ = r.random() < .5; col = V((.27, .215, .15) if st_ else r.choice([CR1, (.50, .43, .33), WHT_]), r)
     two_storey(c, a0, a1, t0, t1, m, mat='rubble' if st_ else 'harl', col=col, unit=7.5, eaves=5.5, pitch=.80, roofmat='slate', roofc=V(SLT, r, .1), chim='ends', chmat='rubble' if st_ else 'harl', chcol=V((.33, .28, .21), r), wfront=1.15, wtype=('wins', 'wins'), porchp=.05, canopyp=.1, base=(.2, .18, .15))
+exec(open(HERE + '/duntkinds.py').read())
 def k_shed(c, a0, a1, t0, t1, m):
     r = c.r; L, D_ = a1 - a0, t1 - t0; mat, col = r.choice([('brick', (.33, .17, .11)), ('dash', WHT_), ('dash', (.48, .44, .38)), ('dash', WHT_)]); f, y, lo = c.box4(a0, a1, t0, t1, 2.3, mat, V(col, r), dens=(7, 4, 4, 4)); F = f[0]
     if F.W > 2.2: door(c, F, F.W / 2 - 1.1, lo + .02, 2.2, 1.98, r.choice([UP, UP, (.16, .17, .18), (.06, .10, .07), (.17, .08, .04)]), 6 + (r.random() < .3), False)
