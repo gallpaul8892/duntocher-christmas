@@ -72,6 +72,7 @@ def l_kile(c):
         if outer is not None: hdoor(c, outer, outer.W * (.5 if i == 0 else .40), g, r); window(c, outer, outer.W * .22, lo + 3.55, .9, 1.1, 'win1', 'bath', UP); window(c, outer, outer.W * .68, lo + 3.55, .9, 1.1, 'win1', 'bed', UP)
         back_(c, B, lo, 2); fin(f)
         if outer is not None: gable(c, outer, D_ / 2 * sl)
+        if n == 1: gable(c, Rr, D_ / 2 * sl)                                   # a house on its own has two ends
         if k == 'g':                                                            # the gable itself, standing a hand's breadth forward
             ga, gb = sorted((X(w * .24), X(w * .99))); gw = gb - ga; rs = gw / 2 * 1.02; G = Frame(W, F.P(ga, 0, .03)[[0, 2]], F.P(gb, 0, .03)[[0, 2]], F.P(0, 0, 0)[1], lo + E, 'harl', col, .4, 7); G.lo = lo; W.poly('harl', [G.P(0, lo + E - .3, 0), G.P(gw, lo + E - .3, 0), G.P(gw, lo + E, 0), G.P(gw / 2, lo + E + rs, 0), G.P(0, lo + E, 0)], col, None, .4, dens=7); back = rs / sl + .3; ym = lo + E
             for s_ in (0, 1): u0 = 0 - .16 if s_ == 0 else gw + .16; z = [G.P(u0, ym - .16 * 1.02, .12), G.P(gw / 2, ym + rs, .12), G.P(gw / 2, ym + rs, -back), G.P(u0, ym - .16 * 1.02, .02 - .1)]; nv = np.cross(np.subtract(z[1], z[0]), np.subtract(z[2], z[0])); W.poly('slate', z if nv[1] > 0 else z[::-1], rc, dirt=.5, dens=6); q = [G.P(u0, ym - .16 * 1.02 - .15, .13), G.P(gw / 2, ym + rs - .15, .13), G.P(gw / 2, ym + rs + .02, .13), G.P(u0, ym - .16 * 1.02 + .02, .13)]; W.poly('trim', q, UP, dirt=.2, dens=5, two=True)

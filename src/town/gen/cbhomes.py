@@ -102,7 +102,8 @@ def k_ctene(c, a0, a1, t0, t1, m):
     if D_ > L * 1.5 and not m: return back_wing(c, a0, a1, t0, t1, q)
     n = (b.get('tn') or {}).get('n') or q['st']; H_ = min(4 * 3.6, max(n * 2.9, q['e'] - .1)); fh = (H_ - .5) / n; tn_ = b.get('tn') or {}; ST = V(tn_.get('col') or pick(b, [(.345, .155, .095), (.36, .17, .105), (.44, .36, .245), (.41, .33, .22)]), r, .03); DR = tuple(min(.6, x * 1.10) for x in ST); f, y, lo = c.box4(a0, a1, t0, t1, H_, 'ashlar', ST, dens=(9, 5, 5, 5)); F, Rr, B, Lf = f; c.wall = ST; k = split(L, 15.5); w = L / k; c.splits += [(a0 + i * w, a0 + (i + 1) * w) for i in range(k)]; bays = tn_['bays'] if tn_ else pick(b, [1, 1, 0]); sh_ = (tn_.get('shops') or b['id'] in TNU) and m; FR = tn_.get('fr') or r.choice([UP, UP, (.10, .055, .035)]); bk_ = ('brick', (.36, .24, .17)) if ST[0] > ST[2] * 2 else ('rubble', tuple(x * .85 for x in ST))
     side_ = TSIDE.get(b['id']) if m else None; SD = max((Rr, Lf, B), key=lambda z: z.N[0] * side_[0][0] + z.N[2] * side_[0][1]) if side_ else None
-    for z in (Rr, B, Lf): z is SD or z.zone(0, 0, z.W, lo + H_, *bk_)
+    gb_ = tn_.get('gab') or bk_
+    for z in (Rr, B, Lf): z is SD or z.zone(0, 0, z.W, lo + H_, *(bk_ if z is B else gb_))
     if SD is not None: tside(c, SD, lo, fh, n, H_, DR, FR, side_[1])
     if m and b['id'] in TNU: tshops3(c, F, lo, fh, w, k, DR, TNU[b['id']])
     elif sh_: tshops(c, F, lo, fh, w, k, DR)
@@ -121,11 +122,11 @@ def k_ctene(c, a0, a1, t0, t1, m):
             x0 = u + (w * .22 if s < 0 else w * .78)
             if bays and w > 11: tbay(c, F, x0 - 1.45, 2.9, .85, lo, g, n, fh, H_, ST, DR, FR, 1, 1 if sh_ else 0)
             else: [swin(c, F, x0 - 1.45 + z, g + j * fh + .8, 1.05, min(1.95, fh * .62), DR, .14, .02, 'wins', 'live', FR, sill=.05) for j in range(1 if sh_ else 0, n) for z in (0, 1.75)]
-            x1 = u + (w * .39 if s < 0 else w * .61); w > 13 and [swin(c, F, x1 - .5, g + j * fh + .8, 1.0, min(1.95, fh * .62), DR, .14, .02, 'wins', 'bed', FR, sill=.05) for j in range(1 if sh_ else 0, n)]
+            x1 = u + (w * .39 if s < 0 else w * .61); w > (12.2 if tn_.get('gab') else 13) and [swin(c, F, x1 - .5, g + j * fh + .8, 1.0, min(1.95, fh * .62), DR, .14, .02, 'wins', 'bed', FR, sill=.05) for j in range(1 if sh_ else 0, n)]
         for j in range(n): [window(c, B, L - (u + w * x) - .55, g + j * fh + .9, 1.1, min(1.7, fh * .55), 'wins', us, FR) for x, us in ((.12, 'kit'), (.32, 'bath'), (.68, 'bath'), (.88, 'kit'))]
         door(c, B, L - m_ - .5, g - .2, 1.0, 2.1, (.05, .07, .05), light=False)
     F.box('plain', -.03, L + .03, lo + H_ - .34, lo + H_, 0, .24, DR, .4, 'flrtu', dens=7); n > 1 and F.box('plain', 0, L, lo + fh + .28, lo + fh + .42, 0, .07, DR, .4, 'ftu', dens=6); [pipe(c, F, i * w + .12, lo, lo + H_ - .4) for i in range(k)]; fin(f); e = lo + H_; rs = max(1.8, min(D_ * .42, q['rise'] + .2)); SL = V((.105, .103, .108), r); ends = [c.open(z, z.W / 2, 3) and q['hip'] > .5 for z in (Lf, Rr)]; l0 = roof(c, F, D_, e, rs, .22, .06, 'slate', SL, hip=tuple(D_ / 2 * .9 if z else 0 for z in ends), vcol=DR, fasc=False); gutter(c, F, 0, L, l0, .24); gutter(c, B, 0, L, l0, .22)
-    for z, h_ in ((Lf, ends[0]), (Rr, ends[1])): h_ or gable(c, z, rs, *bk_)
+    for z, h_ in ((Lf, ends[0]), (Rr, ends[1])): h_ or gable(c, z, rs, *gb_)
     [chimney(c, F, x, -D_ / 2, e + rs - .7, 2.0, 2.6, .8, bk_[0], bk_[1], 6, along=False) for x in ([.45] + [i * w for i in range(1, k)] + [L - .45])]; c.xm and lights(c, F, .3, L - .3, e - .4, .26)
 _hx = lambda h: tuple((int(h[i:i + 2], 16) / 255) ** 2.2 * .92 for i in (1, 3, 5)); GENC = {'gen:' + n: _hx(b) for n, b, f, t in _S2.GEN} | {n: _hx(_S2.style(n, k)[0][0]) for n, k, x, z in _S2.POI}
 SHOPC = [(.03, .16, .42), (.045, .047, .052), (.62, .62, .60), (.34, .03, .035), (.025, .13, .08), (.05, .09, .19), (.42, .30, .05), (.10, .02, .10)]

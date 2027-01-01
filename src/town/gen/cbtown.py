@@ -20,7 +20,7 @@ def tenement(b):
     q = b['cb']; x, z = b['cen']; return b['kind'] in ('cmod', 'cflat', 'ctene') and q['e'] >= 10.4 and q['rise'] >= 1.75 and 6.6 <= b['W'] <= 13.6 and b['L'] >= 7.5 and (not b.get('rc') or b['rc'][0] - b['rc'][2] < .035) and (x < -70 and z > 780 or x > 1040)
 SHOPS_ = {229203393: 1, 478251215: 1, 229203389: 1}
 ADD = {9100000001: ([(830, 1506), (825.3, 1492.7), (813.6, 1496.6), (818, 1510)], (.96, -.29), 'Kilbowie Road', 'ctene', dict(st=4, flat=False, al=True, e=10.9, rise=2.7, hip=0., med=12., name='', use=None)), 9100000011: ([(718.161, 351.42), (723.362, 359.854), (728.142, 367.163), (775.654, 367.163), (776.216, 361.541), (760.472, 360.697), (760.472, 354.231), (753.444, 353.669), (753.444, 360.135), (737.419, 360.135), (737.419, 350.014), (730.25, 350.014), (730.25, 351.42)], (0., 1.), 'Kilbowie Road', 'cblock', dict(st=1, flat=True, al=True, e=3.2, rise=0., hip=0., med=3.2, name='', use=None)), 9100000021: ([(-2559.5, -165.0), (-2555.4, -162.9), (-2543.7, -178.5), (-2547.9, -180.8)], (-.60, .80), 'Dumbarton Road', 'cretail', dict(st=1, flat=True, al=True, e=3.3, rise=0., hip=0., med=3.3, name='', use='wshop'))}      # buildings that stand there but aren't on the map: corners in metres, which way it faces
-TURN = {1157306767: ((.434, -.90), 'cretail'), 1157306768: ((.464, -.886), 'cbrick'), 1157306766: ((.21, -.98), 'cbrick'), 1357880012: ((-.987, -.162), 'cstone'), 1357880013: ((-.988, -.153), 'cstone'), 1368175903: ((.31, .951), 'cstone'), 1368175931: ((-.96, .29), 'cpark'), 1368175933: ((-.98, .21), 'cpost'), 1368175934: ((-.96, .28), 'cnewb'), 1368175924: ((-.97, .26), 'cnewb')}                                       # fronts the map's shape gets wrong
+TURN = {1157306767: ((.434, -.90), 'cretail'), 1157306768: ((.464, -.886), 'cbrick'), 1157306766: ((.21, -.98), 'cbrick'), 1357880012: ((-.987, -.162), 'cstone'), 229203321: ((-.44, .90), 'cretail'), 1357880013: ((-.988, -.153), 'cstone'), 1368175903: ((.31, .951), 'cstone'), 1368175931: ((-.96, .29), 'cpark'), 1368175933: ((-.98, .21), 'cpost'), 1368175934: ((-.96, .28), 'cnewb'), 1368175924: ((-.97, .26), 'cnewb')}                                       # fronts the map's shape gets wrong
 def extra(BLD):
     import base; from shapely.geometry import Polygon
     for b in BLD:
@@ -63,6 +63,8 @@ def look(b):
     if st in ('Cleddans Crescent', 'Stewart Drive') and x > 625 and b['kind'] == 'cbung': return LOOKS['kilb' if st == 'Kilbowie Road' else 'cled']
     if st == 'Kilbowie Road' and x > 620 and 60 < z < 260 and b['kind'] == 'cbung': return LOOKS['kilb']
     return cblooks.look5(b)
+DALT = ('Burns Street', 'Scott Street', 'Pattison Street', 'Dunn Street', 'Stewart Street', 'Swindon Street')      # Dalmuir's red streets, their end walls rendered
+z_ = lambda b: -760 < b['cen'][0] < -420 and 800 < b['cen'][1] < 1090
 def patch(BLD, ROADS):
     extra(BLD); [b.update(tn=dict(dict(col=BL, bays=0), **(b.get('tn') or {}), shops=1)) for b in BLD if b['id'] in OPEN and not T.get(b['id'])]
     main = [r for r in ROADS if r['hw'] in ('primary', 'secondary', 'tertiary') and not r['tun']]; MT = STRtree([r['line'] for r in main]); BT = STRtree([b['poly'] for b in BLD]); n = 0
@@ -70,6 +72,7 @@ def patch(BLD, ROADS):
         if not b.get('new'): continue
         t = T.get(b['id'])
         if t is None and (tenement(b) or b['id'] in SHOPS_): t = tn(PINK if b['cen'][0] < -430 else BL if int(b['cen'][0] + b['cen'][1]) // 160 % 2 else RD, SHOPS_.get(b['id'], 0), 1 if b['cen'][0] < -430 or int(b['cen'][0]) // 120 % 2 else 0)
+        if b['id'] not in T and (b['id'] in SHOPS_ and b['id'] != 478251215 or b['street'] in DALT and b['kind'] in ('cmod', 'ctene', 'cflat') and 6.6 <= b['W'] <= 14 and b['cb']['e'] > 10 and z_(b)): t = tn((.30, .145, .098), SHOPS_.get(b['id'], 0), 1); t['tn']['gab'] = ('harl', (.50, .485, .44))
         if t and b['id'] in OPEN: t = dict(t, tn=dict(t.get('tn') or dict(col=BL, bays=0), shops=1))
         if b['id'] in AV2: b['kind'] = 'cpost'
         if t: b['kind'] = t['kind']; b['cb'] = dict(b['cb'], use=t.get('use', b['cb'].get('use'))); b['tn'] = t.get('tn')

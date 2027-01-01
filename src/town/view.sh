@@ -4,7 +4,7 @@ cd /home/claude/game; rm -f $1*.jpg
 python3 - "$@" <<'P'
 import sys,subprocess,os
 pre,W,H=sys.argv[1:4]
-sh=["-|window.__T0=performance.now(); G.start(); G.REAL.still=0; await G.setReal(%s); await new Promise(r=>setTimeout(r,60)); document.querySelector('#hud').style.display='none'; const b=document.querySelector('#banner'); b.style.display='none'; const t=document.querySelector('#toast'); if(t) t.style.display='none'; return [G.REAL.on, Math.round(performance.now()-window.__T0), document.querySelector('#realnote').textContent.slice(0,60)]"%os.environ.get('RM','2')]
+sh=["-|window.__T0=performance.now(); G.S.hello=1; G.S.told.buy=1; G.start(); G.REAL.still=0; await G.setReal(%s); await new Promise(r=>setTimeout(r,60)); document.querySelector('#hud').style.display='none'; const b=document.querySelector('#banner'); b.style.display='none'; const t=document.querySelector('#toast'); if(t) t.style.display='none'; return [G.REAL.on, Math.round(performance.now()-window.__T0), document.querySelector('#realnote').textContent.slice(0,60)]"%os.environ.get('RM','2')]
 FV=os.environ.get('FV','0')
 for v in sys.argv[4:]:
     q=v.split(); n,x,z,y,p,d=q[:6]; up=q[6] if len(q)>6 else 0
