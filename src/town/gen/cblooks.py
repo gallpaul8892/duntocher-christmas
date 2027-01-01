@@ -34,7 +34,7 @@ S5 = {
  'Andrew Drive Andrew Court': _h('e6dcc6', 'ded2b8', 'e9e4d6'),
  # Parkhall and its edges
  'Barrie Quadrant Dickens Avenue Byron Street Wells Street Swan Street Shelley Drive Spencer Street Irving Avenue': _d('a9a49b', 'a08878', 'b5aa98', 'c9c2b4', '97897b'),
- 'Shakespeare Avenue': dict(mat='clad', pal=P('a9bcb4', 'b4c2bb', 'a5b4b4'), low=('dash', p1('d8d5cc'), 2.64), cm='harl', cc=(.33, .32, .30), base=NOB, porch=.0, can=.7),
+ 'Shakespeare Avenue': dict(mat='dash', pal=[(.47, .375, .305), (.45, .355, .285), (.56, .53, .475), (.49, .40, .33)], rm='tile', rc=[(.115, .085, .070), (.10, .082, .072), (.17, .085, .062)], cm='harl', cc=(.33, .29, .24), base=NOB, porch=.0, can=.7),
  'Hyslop Place': _d('b8ac9c', 'c2b8a8', 'ada091', cm=None),
  'Boquhanran Place': _b('7f4f3f', '875645', cm='brick', cc=(.15, .065, .045), fr=DARKF, porch=.0, can=.2),
  'Smith Crescent Gilmour Avenue Gavins Road Stewart Drive Fisher Crescent Irving Quadrant': _d('8d8a83', 'd6d3ca', 'b3a893', 'a39a8b', 'c4bba9'),

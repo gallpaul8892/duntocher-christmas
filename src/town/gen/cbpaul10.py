@@ -56,7 +56,7 @@ def l_columba(c):
     piece(-14.7, 14.8, 3.9, 12.4, 4.2, 5.6, 's'); f, lo = piece(-6.7, 1.5, 12.4, 15.8, 3.0, 3.2, 't'); piece(-14.3, 14.0, -15.8, -5.3, 4.0, 4.6, 's'); piece(-4.9, 1.4, -5.3, 3.9, 3.4, 3.0, 't'); return c
 def l_tgb(c):
     """the old red sandstone office on Glasgow Road: two tall storeys, windows in stone frames in pairs and singles, round-headed stone gablets with ball finials over every second bay, a flat-topped bay with the door at the right"""
-    W = c.w; y = min(q[2] for q in c.b['seg']); c.b = dict(c.b, rc=None); RS, DR, SL = (.295, .120, .076), (.345, .155, .103), (.088, .088, .092); H_ = 8.0; f, _, lo = c.box4(-17.1, 17.1, -5.4, 9.3, H_, 'ashlar', RS, dens=(6, 5, 6, 8), y=y); F = max(f, key=lambda q: dirF(q, (-.66, .75))); L = F.W; e = lo + H_
+    W = c.w; y = min(q[2] for q in c.b['seg']); c.b = dict(c.b, rc=None); RS, DR, SL = (.265, .122, .084), (.315, .155, .110), (.088, .088, .092); H_ = 8.0; f, _, lo = c.box4(-17.1, 17.1, -5.4, 9.3, H_, 'ashlar', RS, dens=(6, 5, 6, 8), y=y); F = max(f, key=lambda q: dirF(q, (-.66, .75))); L = F.W; e = lo + H_
     def lights(q, u, v, h, n, ww=1.05):
         w = n * ww + (n - 1) * .22; a = u - w / 2; [window(c, q, a + i * (ww + .22), v, ww, h, 'wins', 'live', UP, RS) for i in range(n)]; q.box('ashlar', a - .24, a + w + .24, v + h, v + h + .26, 0, .12, DR, .4, 'flrtu', dens=7); q.box('ashlar', a - .26, a + w + .26, v - .2, v, 0, .15, DR, .4, 'flrtu', dens=7); [q.box('ashlar', p, p + .22, v, v + h, 0, .07, DR, .4, 'flr', dens=7) for p in [a - .22 + i * (ww + .22) for i in range(n + 1)]]
     B_ = [(L * .135, 2), (L * .385, 1), (L * .625, 2)]                          # left to right
@@ -90,19 +90,19 @@ def l_glflats(c):
     return c
 def sty_redblk(c):
     """the three-storey flats in red stone-faced block: brown sashes, slim square bays running the full height, a dark oversailing eaves"""
-    r = c.r; RS, DK = (.300, .130, .088), (.055, .035, .030)
+    r = c.r; RS, DK = (.365, .175, .125), (.055, .035, .030)
     def face(c, F, lo, top, outer, main):
         W_ = F.W
         if W_ < 2: return
-        n = max(1, round((top - lo) / 2.75)); fh = (top - lo) / n; k = max(1, round(W_ / 3.1)); sp = W_ / k; F.box('trim', -.05, W_ + .05, top - .14, top + .06, 0, .45, DK, .2, 'flrtu', dens=5); F.box('ashlar', -.02, W_ + .02, lo + fh - .12, lo + fh + .08, 0, .07, (.24, .10, .068), .4, 'flrtu', dens=6)
+        n = 3 if top - lo > 6.5 else max(1, round((top - lo) / 2.8)); fh = (top - lo) / n; k = max(1, round(W_ / 3.1)); sp = W_ / k; F.box('trim', -.05, W_ + .05, top - .14, top + .06, 0, .45, DK, .2, 'flrtu', dens=5); F.box('pblock', -.02, W_ + .02, lo + fh - .12, lo + fh + .08, 0, .07, (.24, .10, .068), .4, 'flrtu', dens=6)
         for i in range(k):
             u = (i + .5) * sp
             if not c.open(F, u, lo + 1, .6): continue
-            if W_ > 12 and i % 4 == 2:
-                F.box('ashlar', u - 1.25, u + 1.25, 0, top - .12, 0, .55, RS, .4, 'lr', dens=7); G = Frame(c.w, F.P(u - 1.25, 0, .55)[[0, 2]], F.P(u + 1.25, 0, .55)[[0, 2]], F.P(0, 0, 0)[1], top - .1, 'ashlar', RS, .4, 7); G.lo = lo; [window(c, G, .2 + d, lo + j * fh + .85, .95, 1.45, 'wins', 'live', DK, RS) for j in range(n) for d in (0, 1.15)]; G.finish(); continue
+            if W_ > 12 and i % 4 == 1:
+                F.box('pblock', u - 1.25, u + 1.25, 0, top - .12, 0, .55, RS, .4, 'lr', dens=7); G = Frame(c.w, F.P(u - 1.25, 0, .55)[[0, 2]], F.P(u + 1.25, 0, .55)[[0, 2]], F.P(0, 0, 0)[1], top - .1, 'pblock', RS, .4, 7); G.lo = lo; [window(c, G, .2 + d, lo + j * fh + .85, .95, 1.45, 'wins', 'live', DK, RS) for j in range(n) for d in (0, 1.15)]; G.finish(); continue
             for j in range(n): window(c, F, u - .5, lo + j * fh + .85, 1.0, 1.45, 'wins', r.choice(['live', 'bed', 'kit']), DK, RS)
         [pipe(c, F, x, lo, top - .2) for x in np.arange(sp * 2, W_ - 1, sp * 4)]
-    return dict(mat='ashlar', col=V(RS, r, .03), face=face, par=.1, cope=DK, vc=DK, roof=lambda c, h, t, a: ('slate', (.060, .057, .056)) if t else ('felt', (.08, .08, .085)))
+    return dict(mat='pblock', col=V(RS, r, .03), face=face, par=.1, cope=DK, vc=DK, roof=lambda c, h, t, a: ('slate', (.060, .057, .056)) if t else ('felt', (.08, .08, .085)))
 def l_roxb(c):
     """the white two-storey front with the blue boards, a deep frame round a wall of glass"""
     a0, a1, t0, t1 = bbox(c); W = c.w; c.b = dict(c.b, rc=None); WT, BL_, GR = (.62, .62, .60), (.025, .14, .42), (.40, .41, .42); H = 6.6; f, y, lo = c.box4(a0, a1, t0, t1, H, 'harl', GR, dens=(8, 5, 4, 5)); F = max(f, key=lambda q: dirF(q, (-.67, .74))); L = F.W; F.zone(0, 0, L, lo + H, 'plain', WT); g = lo + .1
@@ -159,5 +159,7 @@ def l_stoneworks(c):
     g, _, lo = c.box4(-20.5, 20.4, -17.2, -7.5, 4.4, 'brick', (.22, .09, .065), dens=(5, 4, 5, 4), y=y); [window(c, g[2], u, lo + 1.5, 1.8, 1.2, 'win3', 'kit', UP) for u in np.arange(3, 38, 5.)]; fin(g); flat(c, g, lo + 4.2, .25); return c
 LANDM[85257556] = l_redeem; LANDM[85257436] = l_columba; LANDM[508429032] = l_tgb; LANDM[1150044449] = l_roxb; LANDM[187952720] = l_fieldco; LANDM[187952697] = l_haven; LANDM[1377242583] = l_stoneworks
 for _i in (895577052, 895577053): LANDM[_i] = l_glflats
-for _i in (187952689, 187952685): LANDM[_i] = _sty8(sty_redblk)
+LANDM[187952685] = _sty8(sty_redblk)
+def l_redfl(c): _sty8(sty_redblk)(c); fence7(c, [(-15, 9.2), (15, 9.2)], .38, .95, 0, (.40, .050, .045), (.215, .075, .050)); return c
+LANDM[187952689] = l_redfl
 LANDM[508715228] = _sty8(shedsty((.055, .135, .300), (.10, .17, .30), ('REFLECTION CAR CARE', 'Detailing  •  Valeting  •  Bodywork'))); LANDM[508715224] = _sty8(shedsty((.46, .395, .215), (.10, .085, .07)))

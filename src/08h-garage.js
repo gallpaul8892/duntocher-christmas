@@ -167,7 +167,7 @@ const wad = (() => { let g = null, tm = null; return () => {
     x.fillStyle = '#f4f1e6'; x.fillRect(194, 0, 124, 248); x.fillStyle = '#1f4a35'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = '800 62px Figtree, sans-serif'; x.fillText('£100', 256, 128); x.fillStyle = '#f2f7ee'; x.font = '800 74px Figtree, sans-serif'; x.fillText('£', 104, 128); x.fillText('£', 408, 128); tm = new THREE.CanvasTexture(c); tm.colorSpace = THREE.SRGBColorSpace; tm.anisotropy = 8;
   }
   const m = new THREE.Group(), b = new THREE.Group(); b.add(new THREE.Mesh(g, M.solid)); for (const s of [1, -1]) { const t = new THREE.Mesh(new THREE.PlaneGeometry(.60, .29), new THREE.MeshBasicMaterial({ map: tm, toneMapped: false })); t.material.color.setScalar(fest ? .75 : .95); t.rotation.x = -s * Math.PI / 2; t.position.y = s > 0 ? .1085 : -.1095; b.add(t); } b.rotation.x = .62; const spin = new THREE.Group(); spin.add(b); m.add(spin);
-  m.add(pointsMesh([{ x: 0, y: 0, z: 0, c: '#ffe08a', s: 3.0, halo: 1 }], { gain: .26, soft: 1, max: 300, pull: 2 })); const u = new THREE.Mesh(new THREE.CylinderGeometry(.36, .55, 20, 12, 1, true), beamUp); u.position.y = 9.4; u.renderOrder = 7; m.add(u); return m;
+  m.add(pointsMesh([{ x: 0, y: 0, z: 0, c: '#ffe08a', s: 3.0, halo: 1 }], { gain: .26, soft: 1, max: 300, pull: 2 })); const u = new THREE.Mesh(new THREE.CylinderGeometry(.42, .55, 150, 14, 1, true), cashUp); u.position.y = 74.4; u.frustumCulled = false; u.renderOrder = 7; m.add(u); return m;
 }; })();
 function layCash() {
   clearCash(); if (S.cday !== today()) { S.cday = today(); S.picked = []; save(); } const real = !!REAL.on, r = rng(7700 + S.cday % 997 * 13 + (real ? 0 : 5)), P = [], hyp = Math.hypot;
@@ -186,7 +186,7 @@ function packUp() { clearCash(); CASH.pool.length = 0; CAR.town = undefined; dro
 function cashStep(dt) {
   if (CAR.town !== carMode()) { CAR.town = carMode(); placeFolk(); layCash(); }
   const t = U.uTime.value, near = CAR.on ? 2.4 : RIDE.on ? 1.9 : 1.5; for (const [i, c] of CASH.L.entries()) {
-    const q = Math.hypot(c.x - pl.x, c.z - pl.z); if (q > 175 || pl.room || S.picked.includes(c.k)) { if (c.m) { c.m.removeFromParent(); CASH.pool.push(c.m); c.m = null; } continue; } if (!c.m) { if (q > 150) continue; c.m = CASH.pool.pop() || wad(); c.m.scale.setScalar(REAL.on ? .85 : 1.1); (REAL.on ? me.grp.parent : outdoors).add(c.m); c.y = null; }
+    const q = Math.hypot(c.x - pl.x, c.z - pl.z); if (q > 262 || pl.room || S.picked.includes(c.k)) { if (c.m) { c.m.removeFromParent(); CASH.pool.push(c.m); c.m = null; } continue; } if (!c.m) { if (q > 240) continue; c.m = CASH.pool.pop() || wad(); c.m.scale.setScalar(REAL.on ? .85 : 1.1); (REAL.on ? me.grp.parent : outdoors).add(c.m); c.y = null; }
     c.y = lerp(c.y ?? gH(c.x, c.z), gH(c.x, c.z), .1); c.m.position.set(c.x, c.y + (REAL.on ? .62 : .82), c.z); c.m.children[0].rotation.y = t * 1.5 + i; c.m.children[0].position.y = Math.sin(t * 2 + i) * .07; if (q < near) take(c); }
 }
 // ---- what's in your pocket

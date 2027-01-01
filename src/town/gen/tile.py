@@ -235,6 +235,7 @@ class Tile:
             rr = random.Random(b['id'] + int(p[0][0])); 
             if sty in ('hedge', 'wirehedge', 'wallhedge'): s.hedge(p, (h or rr.uniform(.85, 1.35)) * (1.25 if sty == 'wallhedge' else 1), rr, lit=h is None and rr.random() < .20)
             if sty in ('lowwall', 'wallhedge'): c = pick(b, [(.33, .175, .115), (.40, .25, .16), (.50, .47, .42)]); mt = 'brick' if c[0] < .45 else 'dash'; s.wall(p, rr.choice([.45, .6, .75]) if sty == 'lowwall' else .5, .20, mt, V(c, rr)); ends and [s.pier(e, (p[-1] - p[0]) / (np.linalg.norm(p[-1] - p[0]) + 1e-6), .95, mt, V(c, rr)) for e in (p[0], p[-1])]
+            if sty == 'hwhite': s.wall(p, h or 1.0, .24, 'harl', V((.60, .595, .57), rr, .04), (.50, .495, .47))
             if sty == 'stone': s.wall(p, rr.uniform(.7, 1.1), .42, 'rubble2', V((.17, .14, .10), rr), (.20, .17, .13))
             if sty == 'brickrail': s.wall(p, .62, .26, 'brick', (.33, .125, .065), (.27, .10, .055)); s.panels('rail', p, .90, 2., n_(p), lift=.66 * S)
             if sty == 'rail': s.panels('rail', p, .95, 2., n_(p))
@@ -334,3 +335,4 @@ exec(open(HERE + '/cbhelpA.py').read())
 exec(open(HERE + '/cbpaulg3.py').read())
 exec(open(HERE + '/cbpaulg4.py').read())
 exec(open(HERE + '/cbpaulg5.py').read())
+exec(open(HERE + '/cbpaulg6.py').read())
