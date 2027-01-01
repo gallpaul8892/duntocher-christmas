@@ -342,7 +342,7 @@ exec(open(HERE + '/cbpaul8.py').read())
 exec(open(HERE + '/cbpaul10.py').read())
 _dw = dwelling
 def dwelling(w, b):
-    k = b['kind']; c = landwell(w, b) if b.get('new') else None
+    k = b['kind']; c = landwell(w, b) if b.get('new') or b['id'] in LANDM else None
     if c is not None: return c
     if not k.startswith('sp_') or k[3:] not in SPEC: return _dw(w, b)
     c = House(w, b); SPEC[k[3:]](c)

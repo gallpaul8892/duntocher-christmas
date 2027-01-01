@@ -36,7 +36,7 @@ def l_spar9(c):
     fin(f); ye = y + KH + (H + .05) * S; hip8(c, [(483.6, 489.9), (485.5, 508.1), (475.7, 509.2), (473.8, 491.0)], ye, 3.5, RF); hip8(c, [(483.0, 488.9), (470.9, 485.9), (469.1, 493.2), (481.4, 496.6)], ye - .02, 3.1, tuple(1.06 * v for v in RF)); return c
 def l_eunan(c):
     """St Eunan's: a long plain church in brown brick under a shallow tiled roof, a square block at the Gilmour Street end with one tall slot of glass, a white canopy over the steps, and the hall alongside"""
-    y = min(q[2] for q in c.b['seg']); W = c.w; c.b = dict(c.b, rc=None); BR, HB, DK, RF, WT = (.235, .160, .098), (.225, .110, .068), (.055, .052, .05), (.120, .088, .068), (.60, .60, .58); wd = (.12, .07, .045)
+    y = min(q[2] for q in c.b['seg']); W = c.w; c.b = dict(c.b, rc=None); BR, HB, DK, RF, WT = (.195, .136, .088), (.200, .098, .062), (.055, .052, .05), (.120, .088, .068), (.60, .60, .58); wd = (.12, .07, .045)
     def block(a0, a1, t0, t1, H, col, rise=0, al='s', rc=RF, mat='tile', o=.3):
         f, _, lo = c.box4(a0, a1, t0, t1, H, 'brick', col, dens=(6, 6, 6, 6), y=y); [q.zone(0, 0, q.W, lo + .25, 'plain', (.15, .13, .11)) for q in f]
         return f, lo
@@ -63,8 +63,8 @@ def l_dvh(c):
     """Duntocher Village Hall: rough white walls on a black base, tall brown-framed windows, a white band under dark eaves, a door between two dark posts"""
     a0, a1, t0, t1 = bbox(c); W = c.w; y = min(q[2] for q in c.b['seg']); c.b = dict(c.b, rc=None); WH, BK, BN, RF = (.665, .665, .65), (.035, .037, .042), (.20, .145, .10), (.100, .078, .064); H = 3.9; f, _, lo = c.box4(a0, a1, t0, t1, H, 'harl', WH, dens=(9, 7, 5, 7), y=y); F, Rr, B, Lf = f; L = F.W; X = lambda a: a - a0
     for q in f: q.zone(0, 0, q.W, lo + .42, 'plain', BK); q.box('trim', -.05, q.W + .05, lo + 3.12, lo + 3.22, 0, .05, BK, .2, 'flrtu', dens=6); q.box('trim', -.08, q.W + .08, lo + 3.22, lo + 3.82, 0, .16, (.64, .64, .62), .3, 'flrtu', dens=7); q.box('trim', -.1, q.W + .1, lo + 3.82, lo + 3.94, 0, .24, BK, .2, 'flrtu', dens=6)
-    def sash(q, u, w=.95, v=1.05, h=2.0): q.holes.append((u - w / 2, lo + v, u + w / 2, lo + v + h)); window(c, q, u - w / 2, lo + v, w, h, 'wins', 'hall' if 0 else 'live', BN, WH); q.box('plain', u - w / 2 - .1, u + w / 2 + .1, lo + v - .14, lo + v, 0, .1, BK, .2, 'flrtu', dens=6)
-    F.holes = [h for h in F.holes]; [sash(F, X(a)) for a in (-12.0, -10.2, -8.4, -6.6, -4.6, -2.7, -.9, .9, 2.7, 4.6, 6.6, 8.6, 10.4, 12.2, 14.0)]; window(c, F, X(-15.9), lo + 2.35, .8, .55, 'win1', 'bath', BN, WH)
+    def sash(q, u, w=.95, v=1.05, h=2.0): window(c, q, u - w / 2, lo + v, w, h, 'wins', 'hall' if 0 else 'live', BN, WH); q.box('plain', u - w / 2 - .1, u + w / 2 + .1, lo + v - .14, lo + v, 0, .1, BK, .2, 'flrtu', dens=6)
+    [sash(F, X(a)) for a in (-12.0, -10.2, -8.4, -6.6, -4.6, -2.7, -.9, .9, 2.7, 4.6, 6.6, 8.6, 10.4, 12.2, 14.0)]; window(c, F, X(-15.9), lo + 2.35, .8, .55, 'win1', 'bath', BN, WH)
     for a in (-4.6, 4.6): [F.box('trim', X(a) + e - .12, X(a) + e + .12, lo - .1, lo + 3.1, .0, .42, BK, .3, 'flrt', dens=6) for e in (-.82, .82)]; F.box('trim', X(a) - 1.15, X(a) + 1.15, lo + 3.05, lo + 3.75, 0, .55, (.64, .64, .62), .3, 'flrtu', dens=7)
     W.cyl('trim', F.P(X(-13.6), lo, .1), F.P(X(-13.6), lo + 3.9, .1), .06 * S, .06 * S, (.16, .06, .035), 6, dens=5)
     w = Lf if Lf.P(0, 0, 0)[0] < Rr.P(0, 0, 0)[0] else Rr; [window(c, w, w.W * p - .5, lo + 2.1, 1.0, .65, 'win1', 'bath', BN, WH) for p in (.13, .30, .47, .64)]; door(c, w, w.W * .80, lo + .15, 1.1, 2.1, (.42, .43, .44), light=False); [w.box('trim', u - .09, u + .09, lo, lo + 3.1, 0, .06, BK, .2, 'flr', dens=5) for u in (.1, w.W - .1)]

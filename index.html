@@ -315,7 +315,7 @@ body.real #fade{background:#070b14}
   </div>
 </section>
 <script type="module">
-const BUILD='2027-01-01.2330';
+const BUILD='2027-01-01.2335';
 // ============================================================ set-up
 const $ = s => document.querySelector(s);
 const TEST = window.__TEST || null;               // used only by the local test harness
@@ -3297,7 +3297,7 @@ let cashT = 0;
   const frame = (w, h, d) => { const g = new Geo(); g.box(0, 0, 0, w, h, d, '#23262e', { sn: 0 }); return mesh(g); };
   LIFE.signs = () => { if (SPOT.aboard) return SPOT; const a = new THREE.Group(), l = board(400, 560, '#12151c', '#f5f6f8', by('OPEN TONIGHT', 'OPEN TODAY'), ['Electric scooter', gbp(1000), 'Cars from', gbp(4000)], .86, 1.20); l.position.set(0, .80, .045); const r = l.clone(); r.position.z = -.045; r.rotation.y = Math.PI; const e = frame(.96, 1.34, .07); e.position.y = .13; const ft = frame(.80, .14, .42); a.add(e, ft, l, r); return Object.assign(SPOT, { aboard: a }); };
 }
-// ---- cash: bundles of £100 lying about the streets, one for every five or so, and six round Hardgate Cross to get you going. Put out fresh every day.
+// ---- cash: bundles of £100 lying about the streets, two for every five or so, and twelve round Hardgate Cross to get you going. Put out fresh every day.
 const HOME6 = [[646.5, -49.2], [658, -44.3], [627.5, -46.5], [612.5, -37], [609, -16], [614.5, 4]], today = () => Math.floor((Date.now() - new Date().getTimezoneOffset() * 6e4) / 864e5);
 const CASH = { L: [], pool: [], left: () => CASH.L.filter(c => !S.picked.includes(c.k)) };
 const wad = (() => { let g = null, tm = null; return () => {
@@ -3314,11 +3314,13 @@ function layCash() {
   const ok = (x, z) => real ? REAL.inPlay(x, z) && [[0, 0], [.75, 0], [-.75, 0], [0, .75], [0, -.75]].every(([a, b]) => !REAL.hits(x + a, REAL.ground(x + a, z + b) + .3, z + b)) : x > W.x + 20 && x < W.x + W.w - 20 && z < 110 && z > W.z + 28, clear = (x, z) => { for (let i = 0; i < 60; i++) { const a = i * 2.4, d = .55 * Math.sqrt(i), u = x + Math.cos(a) * d, v = z + Math.sin(a) * d; if (ok(u, v)) return [u, v]; } return null; };
   const roads = real ? REAL.roads : ROADS.filter(q => q.n).map(q => { const p = []; for (let s = 0; s <= q.path.len; s += 6) { const e = q.path.at(Math.min(s, q.path.len)); p.push([e.x, e.z]); } return [q.n, [p]]; });
   const at = (l, d) => { for (let i = 1; i < l.length; i++) { const a = l[i - 1], b = l[i], s = hyp(b[0] - a[0], b[1] - a[1]); if (d <= s || i === l.length - 1) { const t = clamp(d / (s || 1)); return [lerp(a[0], b[0], t), lerp(a[1], b[1], t), (b[1] - a[1]) / (s || 1), -(b[0] - a[0]) / (s || 1)]; } d -= s; } return [...l[0], 0, 0]; };
-  const c0 = real ? START6() : PLACES.find(p => p.id === 'cross').tp; if (real) for (const q of HOME6) { const p = clear(...q); p && P.push(p); } else { const near = roads.flatMap(q => q[1].flat()).filter(q => { const d = hyp(q[0] - c0[0], q[1] - c0[1]); return d > 9 && d < 70; }).sort((a, b) => hyp(a[0] - c0[0], a[1] - c0[1]) - hyp(b[0] - c0[0], b[1] - c0[1])); for (const q of near) if (P.length < 6 && !P.some(p => hyp(p[0] - q[0], p[1] - q[1]) < 12)) P.push([q[0], q[1]]); }
+  const c0 = real ? START6() : PLACES.find(p => p.id === 'cross').tp; if (real) { for (const q of HOME6) { const p = clear(...q); p && P.push(p); } for (const gap of [13, 9]) for (let d = 12; d < 78; d += 3) for (let i = 0; i < 16 && P.length < 12; i++) { const a = i * 2.4 + d, x = c0[0] + Math.cos(a) * d, z = c0[1] + Math.sin(a) * d; if (!ok(x, z) || !roads.some(q => q[1].some(l => l.some((e, j) => { if (!j) return false; const f = l[j - 1], u = e[0] - f[0], v = e[1] - f[1], t = clamp(((x - f[0]) * u + (z - f[1]) * v) / (u * u + v * v || 1)); return hyp(f[0] + u * t - x, f[1] + v * t - z) < 3.6; }))) || P.some(p => hyp(p[0] - x, p[1] - z) < gap)) continue; P.push([x, z]); } } else { const near = roads.flatMap(q => q[1].flat()).filter(q => { const d = hyp(q[0] - c0[0], q[1] - c0[1]); return d > 9 && d < 70; }).sort((a, b) => hyp(a[0] - c0[0], a[1] - c0[1]) - hyp(b[0] - c0[0], b[1] - c0[1])); for (const q of near) if (P.length < 12 && !P.some(p => hyp(p[0] - q[0], p[1] - q[1]) < 10)) P.push([q[0], q[1]]); }
   P.forEach((p, i) => CASH.L.push({ x: p[0], z: p[1], k: 'h' + i }));
   const st = roads.map(([n, ls]) => { let l = null, len = 0; for (const q of ls) { let s = 0; for (let i = 1; i < q.length; i++) s += hyp(q[i][0] - q[i - 1][0], q[i][1] - q[i - 1][1]); if (s > len) { len = s; l = q; } } return { n, l, len, o: r() }; }).filter(q => q.len > 20 && !/Bridge|Great Western|Expressway/.test(q.n)).sort((a, b) => a.o - b.o); for (const q of st) q.c = at(q.l, q.len / 2);
-  let n = 0; for (const q of st) { if (q.done) continue; q.done = 1; st.filter(e => !e.done).map(e => [hyp(e.c[0] - q.c[0], e.c[1] - q.c[1]), e]).sort((a, b) => a[0] - b[0]).slice(0, 4).forEach(([, e]) => e.done = 1);      // this street and the four nearest share one
-    for (let i = 0; i < 9; i++) { const a = at(q.l, q.len * (.15 + .7 * r())), o = (r() - .5) * 2.4, p = clear(a[0] + a[2] * o, a[1] + a[3] * o); if (!p || hyp(p[0] - c0[0], p[1] - c0[1]) < 75 || CASH.L.some(e => hyp(e.x - p[0], e.z - p[1]) < 40)) continue; CASH.L.push({ x: p[0], z: p[1], k: `${real ? 'r' : 't'}${n}` }); break; } n++; }
+  const put = (q, k) => { for (let i = 0; i < 9; i++) { const a = at(q.l, q.len * (.15 + .7 * r())), o = (r() - .5) * 2.4, p = clear(a[0] + a[2] * o, a[1] + a[3] * o); if (!p || hyp(p[0] - c0[0], p[1] - c0[1]) < 75 || CASH.L.some(e => hyp(e.x - p[0], e.z - p[1]) < 40)) continue; CASH.L.push({ x: p[0], z: p[1], k }); return true; } return false; };
+  let n = 0; const two = []; for (const q of st) { if (q.done) continue; q.done = 1; const five = st.filter(e => !e.done).map(e => [hyp(e.c[0] - q.c[0], e.c[1] - q.c[1]), e]).sort((a, b) => a[0] - b[0]).slice(0, 4).map(e => e[1]); five.forEach(e => e.done = 1);      // this street and the four nearest share two
+    put(q, `${real ? 'r' : 't'}${n}`); two.push([q, five, n]); n++; }
+  for (const [q, five, m] of two) for (const e of [...five, q]) if (put(e, `${real ? 'r' : 't'}${m}b`)) break;
 }
 const START6 = () => REAL.town?.pts.start || [636.5, -48.6];
 function clearCash() { for (const c of CASH.L) if (c.m) { c.m.removeFromParent(); CASH.pool.push(c.m); } CASH.L = []; }
@@ -3334,7 +3336,7 @@ function take(c) { S.picked.push(c.k); S.cash += WORTH; save(); ding([784, 988, 
 function purse() { $('#num').textContent = gbp(S.cash); }
 function welcome() {                                                 // £500 for turning up, once; anybody who still had things to sell from before is paid for them too
   if (S.hello) return; S.hello = 1; const was = S.got.length || S.sold || S.cash || S.own.length, old = Math.max(0, S.bag) * 500; if (S.got.includes(11)) S.quiz = 1; S.bag = 0; S.cash += 500 + old; save(); hud();
-  popup(was ? { icon: 'pound', h: `£${(500 + old).toLocaleString('en-GB')} for you`, p: `There’s nothing to sell any more. Cash lies about the streets in bundles of £100, and you spend it at the Peugeot garage. Here’s £500 to start${old ? `, plus ${gbp(old)} for what you hadn’t sold` : ''}.`, b: [['Thanks', null]] } : { icon: 'pound', h: 'Here’s £500 to start', p: 'Look for the gold lights: there’s a £100 bundle under each one, and six of them are close by. £1,000 buys you a scooter.', b: [['Start looking', null]] });
+  popup(was ? { icon: 'pound', h: `£${(500 + old).toLocaleString('en-GB')} for you`, p: `There’s nothing to sell any more. Cash lies about the streets in bundles of £100, and you spend it at the Peugeot garage. Here’s £500 to start${old ? `, plus ${gbp(old)} for what you hadn’t sold` : ''}.`, b: [['Thanks', null]] } : { icon: 'pound', h: 'Here’s £500 to start', p: 'Look for the gold lights: there’s a £100 bundle under each one, and a dozen of them are close by. £1,000 buys you a scooter.', b: [['Start looking', null]] });
 }
 // ---- pop-ups wait their turn: never on top of a chat, a map or a fade
 const POPS = []; function popup(o) { POPS.push(o); }
