@@ -123,7 +123,7 @@ GLYPH = dict(D=['1110', '1001', '1001', '1001', '1110'], R=['1110', '1001', '111
 def s_stand(c):
     """the covered terrace at Glenhead Park: brick at the road, open steps to the pitch, a mono-pitched tin roof on black posts"""
     W = c.w; y = c.level(0, 0); a0, a1 = -27.6, 27.6; hb, hf = 3.25, 4.55; BK = (.24, .13, .085); BLK = (.022, .022, .024); f, y, lo = c.box4(a0, a1, 2.45, 2.75, hb, 'brick', BK, y=y); F, Rr, B, Lf = f
-    B.col = (.70, .70, .68); B.zone(0, 0, B.W, lo + 1.75, 'brick', (.34, .028, .03)); fin(f); x = 9.5; txt = 'DRUMCHAPEL  AMATEURS'; q = .235                            # painted wall, seen from the pitch
+    F.col = (.285, .270, .238); [F.box('trim', x - .07, x + .07, 0, lo + hb + .05, 0, .14, BLK, .3, 'flrt', dens=6) for x in np.arange(2.3, F.W, 4.6)]; [W.cyl('trim', F.P(x, lo + hb - .75, .10), F.P(x + sg * .75, lo + hb + .02, .42), .05 * S, .05 * S, BLK, 5, dens=4) for x in np.arange(2.3, F.W, 4.6) for sg in (-1, 1)]; B.col = (.70, .70, .68); B.zone(0, 0, B.W, lo + 1.75, 'brick', (.34, .028, .03)); fin(f); x = 9.5; txt = 'DRUMCHAPEL  AMATEURS'; q = .235                            # painted wall, seen from the pitch
     for ch in txt:
         g = GLYPH.get(ch)
         if not g: x += .7; continue

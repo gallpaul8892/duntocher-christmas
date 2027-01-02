@@ -20,7 +20,9 @@ OKW = [((-1330, 606), (-1716, 240), 'W', 'rub', .85, 0), ((-1534, 515), (-1646, 
        ((-1926, -155), (-1984, -169), 'W', 'rub', 2.1, 0), ((-2030, -186), (-2055, -199), 'E', 'tim', 1.65, 0), ((-1986, -168), (-2024, -183), 'E', 'rub', .7, 0), ((-1806, -80), (-1822, -98), 'W', 'hed', 1.25, 0), ((-1838, -112), (-1852, -124), 'W', 'hed', 1.25, 0),
        ((-2136, -259), (-2182, -290), 'E', 'hrl', .6, 1.25), ((-2062, -205), (-2105, -235), 'W', 'non', 0, 0), ((-2104, -235), (-2132, -256), 'E', 'non', 0, 0), ((-1784, -44), (-1806, -80), 'W', 'non', 0, 0)]
 DUW = [((-353, 912), (-328, 868), 'E', 'rra', .75, 0), ((-341, 893), (-322, 858), 'W', 'rub', 1.6, 0), ((-301, 826), (-242, 781), 'W', 'rub', .55, 2.0), ((-231, 776), (-150, 731), 'W', 'rrw', .6, 0), ((-206, 767), (-120, 712), 'E', 'hrl', .7, 1.8), ((-300, 828), (-246, 787), 'E', 'hr2', .75, 0)]
-OKL = cached('okwalls', lambda: [(q, k, h, hh) for a, b, sd, k, h, hh in OKW for q in _edge20(a, b, sd)] + [(q, 'hed', 1.25, 0) for sd in 'WE' for q in _edge20((-1826, -93), (-1846, -66), sd, road='Erskine View')] + [(q, k, h, hh) for a, b, sd, k, h, hh in DUW for q in _edge20(a, b, sd, road='Duntocher Road')])
+SRW = [((-1741, -63), (-1719, -54), 'E', 'rub', .55, 1.0), ((-1716, -53), (-1707, -54), 'E', 'tim', 1.15, 0), ((-1704, -54), (-1681, -56), 'E', 'rub', .5, 0), ((-1723, -55), (-1700, -54), 'W', 'rub', 1.3, 0), ((-1670, -57), (-1640, -59), 'E', 'rub', 1.05, 1.9), ((-1606, -63), (-1545, -79), 'E', 'con', 3.1, 0), ((-1606, -63), (-1566, -71), 'W', 'rub', 1.15, 2.0)]
+MXW = [((737, 1712), (721, 1792), 'E', 'brk', .85, 0, 'Argyll Road'), ((-667, 496), (-657, 552), 'W', 'rub', .9, 0, 'Mountblow Road'), ((473, -374), (452, -470), 'E', 'srl', .5, 0, 'Cochno Road'), ((497, -264), (480, -345), 'E', 'rub', 1.0, 0, 'Cochno Road')]
+OKL = cached('okwalls', lambda: [(q, k, h, hh) for a, b, sd, k, h, hh, rn in MXW for q in _edge20(a, b, sd, road=rn)] + [(q, k, h, hh) for a, b, sd, k, h, hh in SRW for q in _edge20(a, b, sd, road='Station Road')] + [(q, k, h, hh) for a, b, sd, k, h, hh in OKW for q in _edge20(a, b, sd)] + [(q, 'hed', 1.25, 0) for sd in 'WE' for q in _edge20((-1826, -93), (-1846, -66), sd, road='Erskine View')] + [(q, k, h, hh) for a, b, sd, k, h, hh in DUW for q in _edge20(a, b, sd, road='Duntocher Road')])
 NOWL = NOWL.union(unary_union([LineString(q).buffer(2.2 if k == 'non' else 1.5) for q, k, h, hh in OKL]))
 NOWP = unary_union([LineString(q).buffer(2.4) for q, k, h, hh in OKL]); _pan8 = Tile.panels
 def _panel8(s, name, pts, *a, **k): return None if len(pts) and NOWP.contains(Point(np.mean([p[:2] for p in pts], 0))) else _pan8(s, name, pts, *a, **k)
@@ -30,7 +32,7 @@ def _okgates():
     """a way in to every house that stands behind one of these walls"""
     o = []; T = STRtree([b['poly'] for b in bld.BLD])
     for q, k, h, hh in OKL:
-        if k == 'non' or h > 1.9: continue
+        if k in ('non', 'con') or h > 1.9: continue
         l = LineString(q)
         for i in T.query(l.buffer(15)):
             b = bld.BLD[i]
@@ -51,6 +53,9 @@ def okthings(s):
             p = [np.array(v) for v in z.coords]
             if k == 'rub': _wal8(s, p, h, .42, 'rubble2', RUB, RUC)
             elif k in ('rra', 'rrw'): _wal8(s, p, h, .42, 'rubble2', RUB, RUC); _pan8(s, 'rail', p, .8, 2., (.045, .046, .048) if k == 'rra' else (.52, .52, .50), lift=h * S)
+            elif k == 'brk': _wal8(s, p, h, .3, 'brick', (.245, .100, .066), (.20, .095, .070))
+            elif k == 'srl': _wal8(s, p, h, .32, 'rubble2', (.285, .235, .165), (.32, .28, .21)); _pan8(s, 'rail', p, .75, 2., (.040, .041, .044), lift=h * S); z_ = LineString(p); [_pie8(s, np.array(z_.interpolate(d).coords[0]), (p[-1] - p[0]) / np.linalg.norm(p[-1] - p[0]), 1.25, 'rubble2', (.300, .250, .175), .62) for d in np.arange(.3, z_.length, 3.3)]
+            elif k == 'con': _wal8(s, p, h, .5, 'plain', (.300, .290, .265), (.26, .255, .24))
             elif k == 'hr2': _wal8(s, p, h, .3, 'dash', (.300, .270, .220), (.26, .24, .21))
             elif k == 'hrl': _wal8(s, p, h, .3, 'harl', (.43, .41, .37), (.33, .32, .30))
             elif k == 'hed': _hed8(s, p, h, random.Random(int(p[0][0] * 7)))
@@ -58,6 +63,7 @@ def okthings(s):
             if hh: o = [np.array(v) for v in z.parallel_offset(.55, 'right').coords]; _hed8(s, o, hh, random.Random(int(p[0][0] * 7)))
 def okpre(s):
     if OKCAR.intersects(s.big): s.clear.append(OKCAR); s.surf.append(('tar', _rest(OKCAR), (.120, .115, .108), -2))
-_pre151, _things151 = paulpre, paulthings
+_pre151 = paulpre
 def paulpre(s): _pre151(s); okpre(s)
-def paulthings(s): _things151(s); okthings(s)
+_o8t15 = old8things
+def old8things(s): _o8t15(s); okthings(s)                                        # both old and new tiles come through here

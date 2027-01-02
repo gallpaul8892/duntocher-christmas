@@ -58,7 +58,7 @@ def k_point4(c, a0, a1, t0, t1, m):
     fin(f); L, D_ = a1 - a0, t1 - t0; pitched(c, f, lo + H_, min(L, D_) / 2 * .62, 'tile', tuple(c.b['rc'] or TGR), .3, 's' if L >= D_ else 't'); [pipe(c, q, .25, lo, lo + H_ - .2) for q in f[:2]]
 def s_kiosk(c):
     """the little pyramid-roofed shop beside Stevie's"""
-    f, y, lo = c.box4(*c.R[0], 3.0, 'brick', (.31, .17, .115)); F = f[0]; plinth(f, lo); parade(c, F, .3, F.W - .3, lo, [('gtake', (.10, .10, .11), 'icafe', .6, UP, 0)], 2.2, .62); q = f[3]; window(c, q, q.W / 2 - .8, lo + 1, 1.6, 1.3, 'win2', 'kit'); door(c, f[2], 1.2, lo + .1); fin(f); P = F.P; o = .4; e = lo + 3.0; L, D_ = F.W, f[1].W; ap = P(L / 2, e + min(L, D_) * .34, -D_ / 2)
+    f, y, lo = c.box4(*c.R[0], 3.0, 'harl', (.53, .52, .485)); F = f[0]; plinth(f, lo); parade(c, F, .3, F.W - .3, lo, [('gtake', (.10, .10, .11), 'icafe', .6, UP, 0)], 2.2, .62); q = f[3]; window(c, q, q.W / 2 - .8, lo + 1, 1.6, 1.3, 'win2', 'kit'); door(c, f[2], 1.2, lo + .1); fin(f); P = F.P; o = .4; e = lo + 3.0; L, D_ = F.W, f[1].W; ap = P(L / 2, e + min(L, D_) * .34, -D_ / 2)
     for q in f: c.w.poly('tile', [q.P(-o, e - .1, o), q.P(q.W + o, e - .1, o), ap], (.135, .083, .064), dirt=.4, dens=6); gutter(c, q, -o, q.W + o, e - .1, o)
 def s_stevie(c):
     """the supermarket on Beeches Road: a low flat-roofed box, dark fascia, the shopfront on the gable to the street"""
