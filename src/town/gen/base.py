@@ -190,7 +190,7 @@ def _ground3():
     Z, rd, wk = cached('frontage', _frontages); g['ROAD'] = g['ROAD'].difference(Z).union(rd).buffer(.02).buffer(-.02).difference(MEDP); g['PAVE'] = g['PAVE'].difference(Z).union(wk).difference(g['ROAD']).buffer(-.05).buffer(.05); g['PATH'] = g['PATH'].difference(rd)
     return g
 # stretches with grass at the edge of the road and the footpath behind it, or no footpath at all: checked against street pictures
-VERG4 = [('Glasgow Road', (768, -45), (1037, -42), 'S'), ('Glasgow Road', (1037, -42), (1078, -45), 'S', 1), ('Glasgow Road', (1022, -41), (1445, -160), 'N'), ('Great Western Road', (-1085, -44), (-812, -17), 'N'), ('Faifley Road', (600, -112), (617, -192), 'W'), ('Faifley Road', (604, -122), (628, -310), 'E'), ('Faifley Road', (626, -312), (607, -430), 'E'), ('Argyll Road', (694, 1895), (661, 2022), 'E'), ('Argyll Road', (690, 1905), (664, 2012), 'W')]
+VERG4 = [('Glasgow Road', (768, -45), (1037, -42), 'S'), ('Glasgow Road', (1037, -42), (1078, -45), 'S', 1), ('Glasgow Road', (1022, -41), (1445, -160), 'N'), ('Great Western Road', (-1085, -44), (-812, -17), 'N'), ('Faifley Road', (600, -112), (617, -192), 'W'), ('Faifley Road', (604, -122), (628, -310), 'E'), ('Faifley Road', (626, -312), (607, -430), 'E'), ('Argyll Road', (694, 1895), (661, 2022), 'E'), ('Argyll Road', (690, 1905), (664, 2012), 'W'), ('Livingstone Street', (792, 1636), (1330, 1640), 'M')]
 def _verge4():
     from shapely.ops import substring
     Z, K = [], []
@@ -200,7 +200,12 @@ def _verge4():
             if r['name'] != nm or r['tun'] or not r['line'].intersects(box): continue
             l = LineString(np.array(r['line'].coords)[:, :2]); d0, d1 = sorted((l.project(Point(a)), l.project(Point(b))))
             if d1 - d0 < 3: continue
-            g = substring(l, d0, d1); c = np.array(g.coords); u = c[-1] - c[0]; n = np.array([-u[1], u[0]]); k = n @ dict(N=(0, -1), S=(0, 1), E=(1, 0), W=(-1, 0))[sd]
+            g = substring(l, d0, d1); c = np.array(g.coords); u = c[-1] - c[0]; n = np.array([-u[1], u[0]])
+            if sd == 'M':                                                     # the strip between the two halves of one street
+                m_ = g.interpolate(.5, True); ot = [q['line'] for q in ROADS if q is not r and q['name'] == nm]; ot = min(ot, key=lambda z_: z_.distance(m_)) if ot else None
+                if ot is None or not 3.5 < ot.distance(m_) < 16: continue
+                e_ = ot.interpolate(ot.project(m_)); k = n @ np.array([e_.x - m_.x, e_.y - m_.y])
+            else: k = n @ dict(N=(0, -1), S=(0, 1), E=(1, 0), W=(-1, 0))[sd]
             if g.distance(LineString([a, b])) > 30: continue
             oth = unary_union([q['line'].buffer(q['w'] + 2.6, cap_style=2) for q in ROADS if q is not r and q['name'] != nm and q['line'].intersects(box) and not q['tun'] and not q['br']] + [Point(0, 1e5).buffer(1)])
             E_ = []; sg = 1 if k > 0 else -1

@@ -1,4 +1,9 @@
 # ================================================= Glasgow Road at Hardgate, north and south side, against street pictures, 2 January (exec'd after cbpaul24.py)
+def winF(c, *a, **k):
+    """a window where the wall stands back inside the building's own outline: a dormer in the roof"""
+    c.open = lambda *q: True
+    try: window(c, *a, **k)
+    finally: del c.open
 def l_bung25(mat, WL, RF, P_=None, H=2.7, sl=.36, hip=(0, 0), dorm=None, ps=(.27, .73), porch=None, chim=(), mar=None, base=(.19, .175, .155), vg=(.13, .10, .08), dr=(.10, .05, .035), rm='tile', wk='win3', ww=1.9, dh=None, dp=.5, side=None):
     """a house of one floor, with or without rooms in the roof: windows either side of the door, the roof along the street"""
     def g(c):
@@ -15,7 +20,7 @@ def l_bung25(mat, WL, RF, P_=None, H=2.7, sl=.36, hip=(0, 0), dorm=None, ps=(.27
         if dorm or dh: [wi(q, q.W / 2, lo + H + .25, 1.1, 1.15, 'bed') for q in (Rr, Lf) if not hip[0]] if 0 else None
         fin(f); roof(c, F, D_, lo + H, rs, .35, .1, rm, RF, hip=tuple(min(D_ * .45, L * .42) if h else 0 for h in hip), vcol=vg, fasc=True); gutter(c, F, 0, L, lo + H - .04, .35); gutter(c, B, 0, L, lo + H - .04, .35); [(gable(c, q, rs, *(side or (mat, WL))), verge_(c, q, lo + H, rs, vg, .12)) for q, h in ((Lf, hip[0]), (Rr, hip[1])) if not h]
         for p in (dorm[1] if dorm else ()):
-            k = dorm[0]; w = 1.9 if k == 'wall' else 2.3; x = L * p; z0 = x - w / 2; d = .02 if k == 'wall' else -D_ * .15; bt = lo + H - (.1 if k == 'wall' else 2 * rs * d / D_ + .05); e = bt + (1.25 if k == 'wall' else 1.5); G = Frame(W, F.P(z0, 0, d)[[0, 2]], F.P(z0 + w, 0, d)[[0, 2]], F.P(0, 0, 0)[1], e, mat if k == 'wall' else 'plain', WL if k == 'wall' else dorm[2], .4, 7); G.lo = lo; window(c, G, (.35 if k == 'wall' else .25), bt + (.35 if k == 'wall' else .28), w - (.7 if k == 'wall' else .5), .98, 'win2', 'bed', UP, dorm[2]); G.holes.append((0, 0, w, bt)); G.finish(); gr = w * (.45 if k == 'wall' else .3); T_ = -D_ * .5 - d; gable(c, G, gr, mat if k == 'wall' else 'tile', WL if k == 'wall' else dorm[2]); verge_(c, G, e, gr, vg, .1)
+            k = dorm[0]; w = 1.9 if k == 'wall' else 2.3; x = L * p; z0 = x - w / 2; d = .02 if k == 'wall' else -D_ * .15; bt = lo + H - (.1 if k == 'wall' else 2 * rs * d / D_ + .05); e = bt + (1.25 if k == 'wall' else 1.5); G = Frame(W, F.P(z0, 0, d)[[0, 2]], F.P(z0 + w, 0, d)[[0, 2]], F.P(0, 0, 0)[1], e, mat if k == 'wall' else 'plain', WL if k == 'wall' else dorm[2], .4, 7); G.lo = lo; winF(c, G, (.35 if k == 'wall' else .25), bt + (.35 if k == 'wall' else .28), w - (.7 if k == 'wall' else .5), .98, 'win2', 'bed', UP, dorm[2]); G.holes.append((0, 0, w, bt)); G.finish(); gr = w * (.45 if k == 'wall' else .3); T_ = -D_ * .5 - d; gable(c, G, gr, mat if k == 'wall' else 'tile', WL if k == 'wall' else dorm[2]); verge_(c, G, e, gr, vg, .1)
             for u in (0, w): W.poly('tile' if k != 'wall' else mat, [G.P(u, bt, 0), G.P(u, e, 0), G.P(u, e, T_), G.P(u, bt, T_)], dorm[2] if k != 'wall' else WL, dirt=.4, dens=6, two=True)
             for z in ([G.P(-.2, e - .07, .2), G.P(w / 2, e + gr + .05, .2), G.P(w / 2, e + gr + .05, T_), G.P(-.2, e - .07, T_)], [G.P(w / 2, e + gr + .05, .2), G.P(w + .2, e - .07, .2), G.P(w + .2, e - .07, T_), G.P(w / 2, e + gr + .05, T_)]): W.poly(rm, up_(z), RF, dirt=.45, dens=6, two=True)
         [chimney(c, F, L * p + (.4 if p == 0 else -.4 if p == 1 else 0), -D_ / 2, lo + H + rs - .7, 1.7, 1.2, .7, m_, k_, 3, along=False) for p, m_, k_ in chim]; return c

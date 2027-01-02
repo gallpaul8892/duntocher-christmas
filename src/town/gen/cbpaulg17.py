@@ -1,4 +1,5 @@
 # ================================================= Glasgow Road between the town centre and Argyll Road: the paving, the square, planters, garden walls, poles (exec'd after cbpaulg16.py)
+RG17 = ROADP.intersection(sbox(460, 1840, 680, 2040)).buffer(.02)
 GLN = max((lambda m: getattr(m, 'geoms', [m]))(__import__('shapely.ops', fromlist=['linemerge']).linemerge([LineString(np.array(r['line'].coords)[:, :2]) for r in ROADS if r['id'] in (45886533,)])), key=lambda g: g.length)
 GLD = lambda x, z: GLN.project(Point(x, z))
 def gl_(d, o):
@@ -10,11 +11,11 @@ _h0, _h1 = GLD(546.5, 1923), GLD(550.8, 1926.8)                                 
 FLG, STT, STP = (.330, .245, .165), (.165, .160, .150), (.165, .138, .115)
 NPAV = [glp(GLD(484, 1867), GLD(509, 1889), 1.3, 3.5), glp(GLD(509, 1889), _h0 - 1.2, -.0, 4.3), glp(_h1 + .2, GLD(583.5, 1957.5), 1.3, 5.7), glp(GLD(583.5, 1957.5), GLD(604, 1976.3), 1.3, 2.25), glp(GLD(604, 1976.3), GLD(622, 1993), 1.3, 5.7)]
 SPAV = [Polygon([(520.5, 1909.5), (537.6, 1925.2), (535.3, 1928.0), (531.8, 1924.4), (520.1, 1911.8)]), Polygon([(542.9, 1931.9), (574.5, 1961.1), (571.6, 1964.0), (559.8, 1951.0), (557.9, 1952.6), (552.6, 1947.2), (550.9, 1948.7), (541.3, 1938.4), (538.9, 1940.6), (537.4, 1937.6)]), Polygon([(511.6, 1900.8), (506.9, 1904.6), (499.4, 1897.9), (474.1, 1875.6), (475.5, 1873.9), (500.5, 1896.0)])]
-PAVG = unary_union(NPAV + SPAV).difference(P['BL'].buffer(.05)).difference(ROADP.buffer(.02))
+PAVG = unary_union(NPAV + SPAV).difference(P['BL'].intersection(sbox(460, 1840, 680, 2040)).buffer(.05)).difference(RG17)
 PAVR = [LineString([(527.5, 1922.3), (541.5, 1906.5)]).buffer(4.6, cap_style=2).union(LineString([(537.0, 1929.8), (549.5, 1916.6)]).buffer(1.5, cap_style=2)), LineString([(502.0, 1893.5), (507.6, 1887.4)]).buffer(3.2, cap_style=2), LineString([(595.2, 1989.5), (609.5, 1974.0)]).buffer(2.4, cap_style=2)]      # setts across the carriageways
 MSET = [(496.8, 1882.6), (503.5, 1888.6), (514.0, 1898.0), (524.0, 1906.9), (531.5, 1913.4)]; PAVR = unary_union(PAVR + [LineString(MSET).buffer(.55, cap_style=2)]).intersection(ROADP)
 BED17 = [(d, o) for d in (GLD(511.5, 1891.6), GLD(516.5, 1896.2), GLD(525.5, 1904.4), GLD(531, 1909.4)) for o in (5.1,)]
-CRT17 = Polygon([(499.3, 1928.8), (510.4, 1913.4), (512.1, 1919.0), (517.5, 1924.9), (508.4, 1933.5), (503.0, 1932.0)]).difference(P['BL']).difference(ROADP.buffer(.02))      # cars stand in the crook of the flats
+CRT17 = Polygon([(499.3, 1928.8), (510.4, 1913.4), (512.1, 1919.0), (517.5, 1924.9), (508.4, 1933.5), (503.0, 1932.0)]).difference(P['BL']).difference(RG17)      # cars stand in the crook of the flats
 def g17pre(s):
     if CRT17.intersects(s.big): s.clear.append(CRT17); s.surf.append(('mono', CRT17, (.185, .160, .135), -2))
     if PAVG.intersects(s.big): s.clear.append(PAVG); s.surf.append(('slab', PAVG.difference(PAVR), FLG, -3))
