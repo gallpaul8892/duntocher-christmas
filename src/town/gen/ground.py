@@ -6,6 +6,7 @@ def off(l, d, a=.5):
     p, q, e = l.interpolate(max(0, d - a)), l.interpolate(min(l.length, d + a)), l.interpolate(d); u = np.array([q.x - p.x, q.y - p.y]); u /= np.linalg.norm(u) + 1e-9; return np.array([e.x, e.y]), u, np.array([-u[1], u[0]])
 _RT = STRtree([r['line'] for r in ROADS])
 _f60 = prep(FULL0.buffer(60))
+WOODX = [(Polygon([(-699.4, 287.9), (-689., 349.2), (-686.3, 388.2), (-675.1, 430.), (-666.8, 477.4), (-661.2, 513.6), (-639.5, 513.6), (-642.2, 496.9), (-657.6, 443.9), (-664.5, 402.1), (-676., 366.), (-681., 340.), (-688.2, 293.5)]), 6.5, 12.)]      # grown up since the survey was flown: the belt along Mountblow Road
 def _oldtrees():
     """the first town's trees: where the photographs from the air show one, as tall as the laser survey found it; and the ones only the survey saw"""
     import cbveg, lid; from scipy.spatial import cKDTree; M = [t for t in gmap.TREES if _f60.contains(Point(t[0], t[1])) and not (newside(t[0], t[1]) or t[1] > 42)]; Q = np.array([t[:2] for t in M], float); o = [(a, b) for a in (-2.2, -1.1, 0, 1.1, 2.2) for b in (-2.2, -1.1, 0, 1.1, 2.2) if math.hypot(a, b) < 2.7]; H_ = np.stack([np.nan_to_num(lid.nd_at(Q[:, 0] + a, Q[:, 1] + b)) for a, b in o]); H_ = np.sort(H_, 0)[-3]; BT = STRtree([b for b in P['BL'].geoms]); out = []
@@ -240,6 +241,27 @@ def nature(s):
             if h_ < 3.4: s.bush.append((rr.randrange(2), x, z, h_ * .42)); continue
             h = min(21., h_ * .97)
         k = rr.choice([3, 3, 7, 6, 2]) if h < 5.6 else 5 if w < 3.2 and rr.random() < (.13 if wd_ else .06) else rr.choice([0, 0, 1, 1, 2, 2, 3, 6]) if h < 9.5 or wd_ else rr.choice([0, 0, 0, 1, 1, 6, 2]); s.trees.append((k, x, z, h))
+    # woods, filled in: wherever the survey found a canopy and no tree has been set yet; shrubs beneath them
+    import lid as _lid; gr = random.Random(int(s.x0) * 31 + int(s.z0) * 17); n0 = len(s.trees); st = 3.3; gx, gz = np.meshgrid(np.arange(s.x0 + st / 2, s.x0 + TS, st), np.arange(s.z0 + st / 2, s.z0 + TS, st)); gx = gx.ravel() + np.array([gr.uniform(-.9, .9) for _ in range(gx.size)]); gz = gz.ravel() + np.array([gr.uniform(-.9, .9) for _ in range(gz.size)])
+    nv = np.stack([np.nan_to_num(_lid.nd_at(gx + a, gz + b)) for a, b in ((0, 0), (1.1, 0), (-1.1, 0), (0, 1.1), (0, -1.1))]); lo_, hi_ = np.sort(nv, 0)[1], nv.max(0)
+    for g_, h0_, h1_ in WOODX:
+        if g_.intersects(s.box): k_ = contains_xy(g_, gx, gz) & (lo_ < 5); lo_ = np.where(k_, 6., lo_); hi_ = np.where(k_, [gr.uniform(h0_, h1_) for _ in range(gx.size)], hi_)
+    pick = np.nonzero((lo_ > 4.2) & (hi_ < 27))[0]; got = [(t[1], t[2]) for t in s.trees if t[0] != 8]; add = []
+    if len(pick):
+        K_ = cKDTree(np.array(got or [(1e6, 1e6)])); b2_ = prep(bl.buffer(1.3)); gr.shuffle(pick := [int(i) for i in pick])
+        for i in pick:
+            x, z = float(gx[i]), float(gz[i]); p = Point(x, z)
+            if len(add) >= 230: break
+            if K_.query((x, z))[0] < 2.7 or any(abs(x - q[0]) < 2.7 and abs(z - q[1]) < 2.7 and math.hypot(x - q[0], z - q[1]) < 2.7 for q in add): continue
+            if not s.inside(x, z) or hd.contains(p) or b2_.contains(p) or pit.contains(p) or bp.contains(p) or old_.contains(p) or pv.contains(p) or any(c_.contains(p) for c_ in s.clear): continue
+            h = float(min(20., max(4.5, hi_[i] * gr.uniform(.78, .97)))); add.append((x, z, h)); s.trees.append((gr.choice([3, 7, 6, 2]) if h < 6 else gr.choice([0, 0, 1, 1, 2, 2, 3, 6, 5 if gr.random() < .3 else 1]), x, z, h))
+    tall = [(t[1], t[2]) for t in s.trees if t[0] != 8 and t[3] > 6.5]
+    if len(tall) > 5:
+        KT_ = cKDTree(np.array(tall))
+        for x, z in tall:
+            if len(KT_.query_ball_point((x, z), 6.5)) < 4 or gr.random() > .62: continue
+            a = gr.uniform(0, 6.28); d = gr.uniform(.9, 2.3); q = (x + math.cos(a) * d, z + math.sin(a) * d); p = Point(q)
+            if s.inside(*q) and not hd.contains(p) and not b1.contains(p) and not pit.contains(p) and not bp.contains(p) and not pv.contains(p) and not old_.contains(p) and not any(c_.contains(p) for c_ in s.clear): s.bush.append((gr.randrange(2), q[0], q[1], gr.uniform(.8, 1.55)))
     # standard trees on greens and verges
     green = NAT['green'].intersection(s.big); gp = prep(green)
     for i in range(int(TS / 9) + 1):
@@ -255,10 +277,12 @@ def nature(s):
             for sg in (1, -1):
                 q = p + n * sg * (rd['w'] + 1.95 * S + rr.uniform(1.4, 2.4))
                 if rr.random() < .5 and s.inside(*q) and not AIR.contains(Point(q)) and not no.contains(Point(q)) and not plots.contains(Point(q)) and not wp.contains(Point(q)) and not ZONE.buffer(3).contains(Point(q)): s.trees.append((rr.choice([0, 1, 2]), *q, rr.uniform(6, 9.5)))
+# the paths that are surfaced: those marked so on the map, and whatever runs along a main road
+TARP = unary_union([r['line'].buffer(r['w'] + 13, quad_segs=3) for r in ROADS if r['hw'] in ('primary', 'secondary', 'tertiary', 'trunk') and not r['tun']] + [l.buffer(1.2) for h, l, sf in P['paths'] if h in ('path', 'track') and sf in ('asphalt', 'paved', 'concrete', 'paving_stones', 'tarmac')])
 def surface(s):
     """the ground itself: one triangulation of the tile, sorted into road, pavement, garden, grass"""
     W = s.w; B = s.box; B2 = B.buffer(.06, join_style=2); cl = lambda g: g.intersection(B2); pz_, pm_, pa_ = paving(s, cl); C = pz_ + [('road', cl(s.roadb), GCOL['road'])] + pm_ + [('pave', cl(s.pavb), GCOL['pave']), ('pave', cl(PATHP), GCOL['pave'])] + pa_; it = sorted([(o, i, m, q, c) for i, (m, q, c, o) in enumerate(s.surf)], key=lambda z: z[:2]); C += [(m, cl(q), c) for o, i, m, q, c in it]
-    C = [('skip', cl(g), (0, 0, 0)) for g, _, _ in s.water] + C + ([('chips', cl(RAILP), (.155, .135, .115))] if not RAILP.is_empty and RAILP.intersects(B2) else []); C += [('pitch', cl(PITCH), GCOL['pitch']), ('mud', cl(TRAILP), (.13, .11, .085))]; bed = unary_union([LineString(q).buffer(b * .75 + .55, cap_style=2) for q, w, b, n in hgt.BURNS if LineString(q).intersects(B)] or [Polygon()]); C += [('mud', cl(bed), (.075, .062, .048)), ('mud', cl(WOOD), GCOL['mud']), ('grass', B2, GCOL['grass'])]; C = [(m, g, c) for m, g, c in C if not g.is_empty]
+    C = [('skip', cl(g), (0, 0, 0)) for g, _, _ in s.water] + C + ([('chips', cl(RAILP), (.155, .135, .115))] if not RAILP.is_empty and RAILP.intersects(B2) else []); C += [('pitch', cl(PITCH), GCOL['pitch']), ('pave', cl(TRAILP.intersection(TARP)), GCOL['pave']), ('mud', cl(TRAILP), (.13, .11, .085))]; bed = unary_union([LineString(q).buffer(b * .75 + .55, cap_style=2) for q, w, b, n in hgt.BURNS if LineString(q).intersects(B)] or [Polygon()]); C += [('mud', cl(bed), (.075, .062, .048)), ('mud', cl(WOOD), GCOL['mud']), ('grass', B2, GCOL['grass'])]; C = [(m, g, c) for m, g, c in C if not g.is_empty]
     ex = [cl(LineString(q)) for q, w, b, n in hgt.BURNS if LineString(q).intersects(B)] + [cl(LineString(q).buffer(b * .75 + 3.0).boundary) for q, w, b, n in hgt.BURNS if LineString(q).intersects(B)]
     pads = cl(unary_union([b['poly'].buffer(.55, join_style=2) for b in _near(B, 2)] or [Polygon()])).simplify(.1); ex += [pads.boundary] if not pads.is_empty else []
     import shapely; ln = shapely.union_all([g.boundary if g.geom_type.endswith('Polygon') else shapely.union_all([z.boundary for z in g.geoms if z.geom_type.endswith('Polygon')]) if g.geom_type == 'GeometryCollection' else g for m, g, c in C] + [e for e in ex if not e.is_empty], grid_size=.03); ln = segmentize(ln, 2.6); ids = {}; V_, E_ = [], []

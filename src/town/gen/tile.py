@@ -327,7 +327,7 @@ def kit_size(k):
     return _ks[k]
 _rwu = []
 def RWU():
-    if not _rwu: _rwu.append(unary_union([P['ROAD'], P['WALK']]))
+    if not _rwu: _rwu.append(cached('rwu', lambda: unary_union([P['ROAD'], P['WALK']])))
     return _rwu[0]
 exec(open(HERE + '/ground.py').read())
 exec(open(HERE + '/cbground.py').read())
@@ -345,3 +345,5 @@ exec(open(HERE + '/cbpaulg8.py').read())
 exec(open(HERE + '/cbpaulg9.py').read())
 exec(open(HERE + '/cbpaulg10.py').read())
 exec(open(HERE + '/cbpaulg11.py').read())
+exec(open(HERE + '/cbpaulg12.py').read())
+exec(open(HERE + '/cbpaulg13.py').read())

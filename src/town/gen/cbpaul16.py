@@ -46,3 +46,39 @@ def l_clar16(c):
         dn = -.95 * .30; a, b = P(e0 + u * s_ * ho + n * ho, dn), P(e1 + u * s_ * ho - n * ho, dn); r0, r1 = P(m0 + n * ho, rs), P(m1 - n * ho, rs); W.poly('tile', up_([a, b, r1, r0]), RC, dirt=.5, dens=6, two=True); W.poly('trim', [a, r0, r0 - Y * .2 * S, a - Y * .2 * S], (.62, .62, .60), dens=5, two=True); W.poly('trim', [a, b, b - Y * .16 * S, a - Y * .16 * S], (.05, .05, .05), dens=5, two=True)
     return c
 for _i in (1368175933, 1368175934, 1368175935): LANDM[_i] = l_clar16
+# ---- Great Western Road at the Village Tavern: Fosters in charcoal, a gabled shed with flat-roofed fronts; the flats and houses at Oceanfield opposite
+def l_foster(c):
+    W = c.w; r = c.r; y = min(q[2] for q in c.b['seg']); c.b = dict(c.b, rc=None); BK, MT, CR, TX, WF = (.046, .046, .050), (.170, .180, .190), (.60, .585, .525), (.075, .075, .08), (.030, .030, .033); c.wall = BK; west = lambda f: max(f, key=lambda q: dirF(q, -np.array(c.b['d'], float)))
+    f, _, lo = c.box4(-2.1, 13.2, -8.2, 9.0, 4.3, 'vclad', BK, dens=(7, 6, 7, 6), y=y); F = west(f); k = f.index(F); L_ = f[(k + 1) % 4]; rs = 3.3; [fin([q]) for q in f]; A = (F.P(0, lo + 4.3, 0), F.P(F.W, lo + 4.3, 0)); D_ = L_.W; m = F.W / 2
+    [W.poly('vclad', z, BK, dirt=.4, dens=6, two=True) for z in ([F.P(0, lo + 4.25, dd), F.P(F.W, lo + 4.25, dd), F.P(m, lo + 4.3 + rs, dd)] for dd in (0, -D_))]; [W.poly('metal', up_(z), MT, dirt=.45, dens=7, two=True) for z in ([F.P(-.3, lo + 4.17, .3), F.P(-.3, lo + 4.17, -D_ - .3), F.P(m, lo + 4.34 + rs, -D_ - .3), F.P(m, lo + 4.34 + rs, .3)], [F.P(F.W + .3, lo + 4.17, .3), F.P(F.W + .3, lo + 4.17, -D_ - .3), F.P(m, lo + 4.34 + rs, -D_ - .3), F.P(m, lo + 4.34 + rs, .3)])]
+    for a, b in ((-.3, lo + 4.17), (F.W + .3, lo + 4.17)): W.poly('trim', [F.P(a, b, .31), F.P(m, lo + 4.34 + rs, .31), F.P(m, lo + 4.10 + rs, .31), F.P(a, b - .24, .31)], WF, dens=6, two=True)
+    F.box('trim', m - 3.6, m + 1.9, lo + 4.55, lo + 5.55, 0, .10, CR, .2, 'flrtu', dens=8); let8(c, F, 'FOSTERS', 'Liberation Serif', m - .4, lo + 5.0, .42, .10, TX, 1, maxw=3.6); let8(c, F, 'FUNERAL DIRECTORS', 'Liberation Sans', m - .4, lo + 4.72, .16, .10, TX, 0, maxw=3.8)
+    for a0, a1, h, gl in ((-1.7, 3.2, 3.3, 1), (3.2, 7.3, 3.5, 1), (7.1, 12.0, 3.3, 0)):
+        g, _, l2 = c.box4(a0, a1, -11.7 if a0 != 3.2 else -10.2, -8.1, h, 'vclad', BK, dens=(6, 6, 7, 6), y=y); G = west(g)
+        if gl: glaze(c, G, .5, l2 + .5, G.W - 1.0, 2.0, 4, 'inight', .25, WF, .08, door=None, lc=COOL)
+        else: G.box('trim', G.W * .5 - .85, G.W * .5 + .85, l2 + .75, l2 + 2.35, 0, .05, CR, .2, 'flrtu', dens=8); [let8(c, G, t, 'Liberation Sans', G.W * .5 - .1, l2 + v, .21, .05, TX, 1, maxw=1.4) for t, v in (('your change', 1.95), ('has been', 1.67), ('so well', 1.39))] if 0 else [G.box('trim', G.W * .5 - .7, G.W * .5 - .7 + w, l2 + v, l2 + v + .11, .05, .055, TX, .2, 'f', dens=6) for w, v in ((1.25, 2.0), (.95, 1.74), (1.1, 1.48), (.8, 1.22))]
+        G.box('trim', -.1, G.W + .1, l2 + h - .32, l2 + h + .06, 0, .18, WF, .3, 'flrtu', dens=6); fin(g); flat(c, g, l2 + h - .1, .06, WF)
+    f, _, lo = c.box4(-15.1, -2.0, 1.2, 11.8, 4.1, 'vclad', BK, dens=(7, 6, 8, 6), y=y); F = west(f); L = F.W
+    for p0, p1 in ((.06, .46), (.56, .94)):
+        u0, u1 = L * p0, L * p1; F.box('trim', u0, u1, lo + 2.95, lo + 3.75, 0, .12, CR, .2, 'flrtu', dens=8); let8(c, F, 'FOSTERS', 'Liberation Serif', (u0 + u1) / 2 + .3, lo + 3.28, .36, .12, TX, 1, maxw=(u1 - u0) * .6); let8(c, F, 'FUNERAL DIRECTORS', 'Liberation Sans', (u0 + u1) / 2 + .3, lo + 3.07, .12, .12, TX, 0, maxw=(u1 - u0) * .62); glaze(c, F, u0 + .1, lo + .35, u1 - u0 - .2, 2.3, 4, 'inight', .25, WF, .1, door=2 if p0 < .2 else None, lc=COOL)
+    fin(f); flat(c, f, lo + 3.95, .12, WF, (.50, .51, .52)); return c
+LANDM[1364099147] = l_foster
+for _b in bld.BLD:
+    if _b['id'] == 1364099147: _b['kind'] = 'cretail'                          # no garden round it
+def l_ocean(c):
+    """four storeys of pale roughcast on a red brick base, thin brick courses at every floor, a dark piended roof"""
+    W = c.w; r = c.r; y = min(q[2] for q in c.b['seg']); c.b = dict(c.b, rc=None); WL, BR, RF = (.50, .485, .445), (.235, .085, .052), (.050, .046, .046); c.wall = WL; P_ = np.array(c.b['poly'].exterior.coords) - c.b['cen']; A, T_ = P_ @ c.U / S, P_ @ np.array(c.b['d']) / S; H = 11.1
+    boxes = [(-8.5, 2.1, -9.4, 9.3), (2.0, 8.5, -2.1, 9.35)] if c.b['id'] == 1383834402 else [(-2.3, 9.3, -8.5, 8.5), (-9.3, -2.2, -2.0, 8.45)]
+    for n, (a0, a1, t0, t1) in enumerate(boxes):
+        f, _, lo = c.box4(a0, a1, t0, t1, H, 'dash', WL, dens=(7, 7, 7, 7), y=y)
+        for q in f:
+            q.zone(0, 0, q.W, lo + .95, 'brick', BR); [q.zone(0, lo + v, q.W, lo + v + .30, 'brick', BR) for v in (2.75, 5.5, 8.25)]; m = max(1, round(q.W / 3.3))
+            for i in range(m):
+                u = q.W * (i + .5) / m; w = 1.5 if (i + n) % 2 == 0 else .9
+                if c.open(q, u, lo + 4): [window(c, q, u - w / 2, lo + 1.2 + 2.75 * j, w, 1.25, 'win2' if w > 1 else 'win1', r.choice(['live', 'bed', 'kit']), UP, WL) for j in range(4)]
+            pipe(c, q, .3, lo, lo + H - .2)
+        fin(f); S_ = max(f, key=lambda q: q.W); dp = min(f[0].W, f[1].W); roof(c, S_, dp, lo + H, dp * .26, .45, .12, 'tile', RF, hip=(dp * .46, dp * .46), vcol=UP, fasc=True); O = f[(f.index(S_) + 2) % 4]; gutter(c, O, 0, O.W, lo + H - .05, .45)
+    return c
+LANDM[1383834402] = LANDM[1383835202] = l_ocean
+cbtown.cblooks.TAB['Oceanfield'] = cbtown.cblooks._b('c29d6e', 'bb9262', 'c9a97a', 'd9d2c2', rm='tile', rc=[(.085, .062, .050), (.075, .058, .050)], porch=.3, can=.6)
+cbtown.cblooks.TAB['Mountblow Road'] = _d15('7f6f61', '8b7a6a', '756759', '94836f', rm='tile', rc=[(.200, .088, .062), (.165, .078, .057)], base=(.12, .10, .085), porch=.05, can=.5)
