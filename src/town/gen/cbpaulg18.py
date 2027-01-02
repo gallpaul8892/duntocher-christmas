@@ -25,3 +25,19 @@ def _trees18(s):
         if s.inside(x, z) and all(math.hypot(t[1] - x, t[2] - z) > 2. for t in s.trees): s.trees.append((3 if i % 3 else 6, x, z, h))
 _pre182 = paulpre
 def paulpre(s): _pre182(s); _trees18(s)
+# ---- Livingstone Street: grass and a row of big trees between its two halves
+_lv = [LineString(np.array(r['line'].coords)[:, :2]) for r in ROADS if r['name'] == 'Livingstone Street']; _lw = unary_union([l.buffer(2.06) for l in _lv]); LVM = []
+for _x in np.arange(792., 1330., 2.):
+    _c = LineString([(_x, 1600), (_x, 1680)]); _z = sorted(p.y for l in _lv for p in (lambda q: getattr(q, 'geoms', [q]))(l.intersection(_c)) if not p.is_empty and p.geom_type == 'Point')
+    if len(_z) == 2 and 5.2 < _z[1] - _z[0] < 15: LVM.append(sbox(_x - .02, _z[0], _x + 2.02, _z[1]))
+LVM = unary_union(LVM).difference(ROADP.intersection(sbox(780, 1590, 1340, 1690)).buffer(.02)) if LVM else Polygon(); LVM = LVM.buffer(-.15).buffer(.15)
+LVT = []
+for _x in [812.] + list(np.arange(955., 1070., 10.5)) + [1092., 1112., 1150., 1190.]:
+    _q = LVM.intersection(LineString([(_x, 1600), (_x, 1680)]))
+    if not _q.is_empty and _q.length > 1.0: LVT.append((_x, _q.centroid.y, 9.5 + (_x * 7 % 4)))
+def g18lv(s):
+    if LVM.intersects(s.big): s.surf.append(('grass', LVM, (.088, .115, .038), -3))
+    for x, z, h_ in LVT:
+        if s.inside(x, z): s.trees = [t for t in s.trees if math.hypot(t[1] - x, t[2] - z) > 4.]; s.trees.append((1 if int(x) % 2 else 0, float(x), float(z), h_)); s.clear.append(Point(x, z).buffer(.5))
+_pre183 = paulpre
+def paulpre(s): _pre183(s); g18lv(s)
