@@ -5,6 +5,7 @@ def medkerbs(s):
         if not m.intersects(s.box): continue
         for g in (m.geoms if hasattr(m, 'geoms') else [m]):
             if g.geom_type != 'Polygon' or g.area < 3: continue
+            KB = (.070, .072, .076) if 480 < g.centroid.x < 680 and g.centroid.y > 1880 else (.30, .295, .28)
             for rg in [g.simplify(.18).exterior]:
                 c = [np.array(p) for p in rg.coords]; ccw = rg.is_ccw
                 for a, b in zip(c, c[1:]):

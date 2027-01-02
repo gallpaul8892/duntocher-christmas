@@ -208,8 +208,12 @@ def _verge4():
             Z.append(unary_union([Polygon([a_[0], b_[0], b_[1], a_[1]]).buffer(.01) for a_, b_ in zip(E_, E_[1:])]).difference(oth))
             if mk: o_ = [a_[0] + (a_[1] - a_[0]) / np.linalg.norm(a_[1] - a_[0]) * 2.55 for a_ in E_]; K.append(LineString(o_).buffer(.68, cap_style=2))      # a footpath of its own behind the grass
     return unary_union(Z), unary_union(K + [Point(0, 1e5).buffer(.1)])
+# the square where Alexander Street used to run down to Glasgow Road: paved from wall to kerb
+SQR17 = Polygon([(508.2, 1886.0), (510.8, 1879.6), (519.0, 1879.9), (528.4, 1881.3), (533.8, 1883.0), (536.9, 1888.9), (557.2, 1906.2), (553.6, 1912.5), (545.5, 1921.5), (544.0, 1922.5)]).difference(unary_union([r['line'].buffer(r['w']) for r in ROADS if r['id'] == 45886533])); SQR17 = max(getattr(SQR17, 'geoms', [SQR17]), key=lambda g: g.area)
+for r in ROADS:
+    if r['id'] == 121391103: r['line'] = (lambda g: max(getattr(g, 'geoms', [g]), key=lambda q: q.length))(r['line'].difference(SQR17.buffer(.3)))
 def _ground4():
-    g = dict(cached('ground3', _ground3)); z, k4 = cached('verge4', _verge4); zz = z.buffer(3.); g['PAVE'] = unary_union([g['PAVE'].difference(zz), g['PAVE'].intersection(zz).difference(z).buffer(-.12).buffer(.12), k4.difference(P['BL']).difference(g['ROAD'])]); g['PATH'] = g['PATH'].difference(k4); return g
+    g = dict(cached('ground3', _ground3)); z, k4 = cached('verge4', _verge4); zz = z.buffer(3.); g['PAVE'] = unary_union([g['PAVE'].difference(zz), g['PAVE'].intersection(zz).difference(z).buffer(-.12).buffer(.12), k4.difference(P['BL']).difference(g['ROAD'])]); g['PATH'] = g['PATH'].difference(k4); g['ROAD'] = g['ROAD'].difference(SQR17); g['PAVE'] = g['PAVE'].difference(SQR17); g['PATH'] = g['PATH'].difference(unary_union([r['line'].buffer(8.1) for r in ROADS if r['id'] == 45886533]).intersection(sbox(545, 1915, 645, 2012))); return g
 def ground_polys():
     if not _GP: _GP.update(cached('ground4', _ground4))
     return dict(_GP)

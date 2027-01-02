@@ -86,11 +86,11 @@ def streets(s):
                     k = 'lamp8' if r['hw'] in ('primary', 'tertiary') else 'lamp6'; v = -n * sd; U_ = np.array([v[1], -v[0]]); y = s.yoff(*q); W.put(k, (q[0], y, q[1]), U_, S, S, n=0.); h, arm = KL[k]; r['name'] in MAIN and int(d) % 2 == 0 and motif(s, q, y, v, int(d // 2) % 3); W.lamps.append(np.array([q[0] + v[0] * (arm + .28) * S, y + (h + .16) * S - .10, q[1] + v[1] * (arm + .28) * S])); W.solids.append([[float(q[0] + a), float(q[1] + b)] for a, b in ((-.08, -.08), (.08, -.08), (.08, .08), (-.08, .08))])
                 d += step
         big = r['hw'] in ('primary', 'tertiary', 'secondary'); inz = lambda d: Z.contains(l.interpolate(d))
-        if big and not r['loop'] and w > 3.4 * S:                          # centre line
-            d = 2.
+        if big and not r['loop'] and w > 3.4 * S:                          # centre line, and the lines between lanes
+            d = 2.; n_ = max(1, round(2 * w / S / 3.25)); LT_ = [w * (2 * k_ / n_ - 1) for k_ in range(1, n_)] if r.get('oneway') else [0, w * .5, -w * .5] if w > 6 * S else [0]
             while d < L - 3:
                 m = l.interpolate(d + 1.4)
-                if not Z.contains(m) and free((m.x, m.y), 6.5) and not any(a_ < d + 2.8 and d < b_ for a_, b_ in HATCH.get(r['id'], ())): stripe(s, l, d, d + 2.8, 0, .075, WHT, wear=.5)
+                if not Z.contains(m) and free((m.x, m.y), 6.5) and not any(a_ < d + 2.8 and d < b_ for a_, b_ in HATCH.get(r['id'], ())): [stripe(s, l, d, d + 2.8, t_, .075, WHT, wear=.5) for t_ in LT_]
                 d += 4.3
         for d0, qw, qh, lp in J:                                           # give way, or stop short of the bigger road
             if r['hw'] == 'service' and qh != 'primary': continue
