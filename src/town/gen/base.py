@@ -190,7 +190,7 @@ def _ground3():
     Z, rd, wk = cached('frontage', _frontages); g['ROAD'] = g['ROAD'].difference(Z).union(rd).buffer(.02).buffer(-.02).difference(MEDP); g['PAVE'] = g['PAVE'].difference(Z).union(wk).difference(g['ROAD']).buffer(-.05).buffer(.05); g['PATH'] = g['PATH'].difference(rd)
     return g
 # stretches with grass at the edge of the road and the footpath behind it, or no footpath at all: checked against street pictures
-VERG4 = [('Glasgow Road', (768, -45), (1037, -42), 'S'), ('Glasgow Road', (1037, -42), (1078, -45), 'S', 1), ('Glasgow Road', (1022, -41), (1445, -160), 'N'), ('Great Western Road', (-1085, -44), (-812, -17), 'N'), ('Faifley Road', (600, -112), (617, -192), 'W'), ('Faifley Road', (604, -122), (628, -310), 'E'), ('Argyll Road', (694, 1895), (661, 2022), 'E'), ('Argyll Road', (690, 1905), (664, 2012), 'W')]
+VERG4 = [('Glasgow Road', (768, -45), (1037, -42), 'S'), ('Glasgow Road', (1037, -42), (1078, -45), 'S', 1), ('Glasgow Road', (1022, -41), (1445, -160), 'N'), ('Great Western Road', (-1085, -44), (-812, -17), 'N'), ('Faifley Road', (600, -112), (617, -192), 'W'), ('Faifley Road', (604, -122), (628, -310), 'E'), ('Faifley Road', (626, -312), (607, -430), 'E'), ('Argyll Road', (694, 1895), (661, 2022), 'E'), ('Argyll Road', (690, 1905), (664, 2012), 'W')]
 def _verge4():
     from shapely.ops import substring
     Z, K = [], []

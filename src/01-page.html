@@ -51,6 +51,42 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 </section>
 
 <style>
+#coffee{margin:auto;width:min(400px,calc(100vw - 32px));max-height:calc(100dvh - 32px);overflow:auto;border:0;border-radius:22px;padding:24px 22px 18px;background:var(--cream);color:#2a1530;box-shadow:0 20px 60px #000b;text-align:center;touch-action:auto}
+#coffee::backdrop{background:#0f0e30b8}
+#coffee svg{display:block;margin:0 auto 8px}
+#coffee h2{font-size:36px;color:var(--claret)}#coffee h2:focus,#coffee h2:focus-visible{outline:none}
+#coffee p{margin:12px 0 0;font-size:17px;line-height:1.4}
+#coffee p.opt{background:#f3dfc0;border-radius:14px;padding:12px 14px;font-weight:700}
+#coffee .two{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px}
+#coffee .two>*{display:grid;place-items:center;min-height:54px;padding:8px 10px;border-radius:14px;font-weight:800;font-size:17px;line-height:1.2;text-decoration:none}
+#coffee .no{background:#2a1530;color:var(--cream)}
+#coffee .yes{background:var(--gold);color:#3a1204}
+#coffee small{display:block;margin-top:10px;font-size:14px;color:#5c4560}
+#coffee .never{min-height:44px;margin-top:2px;padding:8px 14px;font-size:14.5px;font-weight:700;color:#5c4560;text-decoration:underline;text-underline-offset:3px}
+#coffee p,#coffee .two>*{text-wrap:balance}
+#coffee button:focus-visible,#coffee a:focus-visible{outline:3px solid var(--claret);outline-offset:2px}
+@media (max-height:520px){#coffee{width:min(620px,calc(100vw - 32px));padding:14px 20px 8px}#coffee svg{display:none}#coffee h2{font-size:30px}#coffee p{margin-top:8px;font-size:16px}#coffee p.opt{padding:9px 12px}#coffee .two{margin-top:10px}#coffee .two>*{min-height:46px}#coffee small{margin-top:6px}#coffee .never{margin-top:0}}
+</style>
+<dialog id="coffee" aria-labelledby="coffeeh">
+  <svg width="58" height="54" viewBox="0 0 58 54" fill="none" stroke="#8d1737" stroke-width="3.400" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21h32v14a13 13 0 0 1-13 13h-6A13 13 0 0 1 9 35z" fill="#ffc862"/><path d="M41 25h4a6.500 6.500 0 0 1 0 13h-4.500"/><path d="M18 13c-2.500-3 2.500-5 0-8.500M26 13c-2.500-3 2.500-5 0-8.500M34 13c-2.500-3 2.500-5 0-8.500"/></svg>
+  <h2 id="coffeeh" tabindex="-1" autofocus>Buy me a coffee?</h2>
+  <p>Bankies World is free to play. If you’re enjoying it, you can send me £2 for a coffee.</p>
+  <p class="opt">It’s completely optional. Please only send it if you can comfortably afford it. You get the same game either way.</p>
+  <div class="two"><button type="button" class="no">No thanks, just play</button><a class="yes" href="https://monzo.me/paulgerardgallagher/2.00?h=WBWfQu" target="_blank" rel="noopener">Send £2</a></div>
+  <small>Send £2 opens Monzo in a new tab.</small>
+  <button type="button" class="never">Don’t show this again</button>
+</dialog>
+<script>
+(() => {                                                          // asked once each time the game is opened, until someone says not to
+  const d = document.getElementById('coffee'), K = 'bankies-coffee'; let off = !!window.__TEST; try { off ||= localStorage.getItem(K) === 'no'; } catch (e) { }
+  const shut = () => { if (d.close) d.close(); else d.removeAttribute('open'); };
+  d.querySelector('.no').onclick = shut; d.querySelector('.yes').onclick = () => setTimeout(shut, 300); d.querySelector('.never').onclick = () => { try { localStorage.setItem(K, 'no'); } catch (e) { } shut(); };
+  d.addEventListener('keydown', e => e.stopPropagation());
+  if (!off && d.showModal) d.showModal();
+})();
+</script>
+
+<style>
 #hud{position:fixed;inset:0;pointer-events:none;z-index:5;opacity:0;transition:opacity .5s}
 #hud.on{opacity:1}
 #hud button{pointer-events:auto}
