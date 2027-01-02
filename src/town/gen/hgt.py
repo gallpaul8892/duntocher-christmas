@@ -8,12 +8,21 @@ def fill(im, poly, v, sh=4):
     for g in (poly.geoms if hasattr(poly, 'geoms') else [poly]):
         if g.is_empty or g.geom_type != 'Polygon': continue
         f = lambda r: np.round((np.array(r.coords)[:, :2] - [HX, HZ]) * (1 << sh)).astype(np.int32); cv2.fillPoly(im, [f(g.exterior)] + [f(r) for r in g.interiors], v, cv2.LINE_8, sh)
+# retaining walls seen in the street pictures: the line of each (just behind the pavement), the ground it holds up, its name, how far behind the survey is read, the least it stands up
+def _tw(pts, side, name, back=3.2, lift=.35):
+    l = LineString(pts); n = l.parallel_offset(7., side); c = list(n.coords); c = c if np.hypot(*(np.array(c[0]) - pts[0])) < np.hypot(*(np.array(c[-1]) - pts[0])) else c[::-1]; return l, Polygon(list(pts) + c[::-1]).buffer(0), name, back, lift
+TWALL = [_tw([(-2.75, -236.), (-4.4, -226.), (-5.7, -214.), (-6.3, -202.), (-6.6, -197.)], 'right', 'farm'),
+         _tw([(168.6, -90.4), (174., -92.7), (180., -95.), (186., -97.1), (192., -99.2), (196., -100.6)], 'right', 'fal', 2.6, .85), _tw([(149., -81.3), (153., -83.2), (156.6, -85.0)], 'right', 'fal', 2.6, .6)]
 OLDB = os.path.join(ROOT, 'tmp_old/'); OX, OZ = -704, -864                      # the first town's levels, kept as they were built
 def _survey():
     """the laser survey on a 1-unit grid, run into the first town's own levels along the join. Returns ground, weight of the old levels, the old levels"""
     import lid; from shapely import contains_xy; u = (np.arange(HW) + HX - lid.LX) / 2 - .5; v = (np.arange(HH) + HZ - lid.LZ) / 2 - .5; g = lid.GD; ok = np.isfinite(g); f = np.where(ok, g, 0).astype(np.float32); mx, my = np.meshgrid(u.astype(np.float32), v.astype(np.float32)); E = cv2.remap(f, mx, my, cv2.INTER_LINEAR, borderValue=0.); K = cv2.remap(ok.astype(np.float32), mx, my, cv2.INTER_LINEAR, borderValue=0.); E = np.where(K > .99, E / np.maximum(K, .01), np.nan)
     h = lid.HI.astype(np.float32).copy(); h[h < -900] = .4; hu = (np.arange(HW) + HX + 3600) / 24 - .5; hv = (np.arange(HH) + HZ + 3000) / 24 - .5; mx, my = np.meshgrid(hu.astype(np.float32), hv.astype(np.float32)); C = cv2.remap(h, mx, my, cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE); C = gaussian_filter(C, 11); m = np.isfinite(E); d = cv2.distanceTransform(m.astype(np.uint8), cv2.DIST_L2, 5); w = np.clip(d / 20, 0, 1); E = np.where(m, np.nan_to_num(E) * w + C * (1 - w), C); E = gaussian_filter((E - 57.5) * S, .8).astype(np.float32)
-    H0 = pickle.load(open(OLDB + 'height.pkl', 'rb'))['H']; Ho = E.copy(); Ho[OZ - HZ:OZ - HZ + H0.shape[0], OX - HX:OX - HX + H0.shape[1]] = H0; new = np.zeros((HH, HW), np.uint8); fill(new, unary_union([cbmap.REGION, __import__("base")._boxes(TILE1)]).difference(FULL0), 1); old = np.zeros((HH, HW), np.uint8); fill(old, FULL0, 1); sm = lambda t: (lambda t: t * t * (3 - 2 * t))(np.clip(t, 0, 1)); d1 = cv2.distanceTransform(1 - new, cv2.DIST_L2, 5); d2 = cv2.distanceTransform(1 - old, cv2.DIST_L2, 5); w = (sm((d1 - 3) / 48) * (1 - sm(d2 / 28))).astype(np.float32); w[w > .9995] = 1; return E * (1 - w) + Ho * w, w, Ho
+    H0 = pickle.load(open(OLDB + 'height.pkl', 'rb'))['H']; Ho = E.copy(); Ho[OZ - HZ:OZ - HZ + H0.shape[0], OX - HX:OX - HX + H0.shape[1]] = H0
+    # the first street was modelled at a level of its own, some 2 units above the survey. It stays as it is, and the land about it comes up to meet it and then eases back to the survey
+    from scipy.ndimage import distance_transform_edt as edt; sm = lambda t: (lambda t: t * t * (3 - 2 * t))(np.clip(t, 0, 1)); z = np.zeros((HH, HW), np.uint8); fill(z, unary_union([ribbon(SA, SB, -13, 16).buffer(0)] + [b['poly'].buffer(1.5) for b in bld.BLD if b['kind'] == 'old']), 1)
+    sl = (slice(-HZ - 400, -HZ + 400), slice(-HX - 420, -HX + 440)); zs = z[sl] > 0; df = np.where(zs, Ho[sl] - E[sl], 0).astype(np.float32); f0 = gaussian_filter(df, 12) / np.maximum(gaussian_filter(zs.astype(np.float32), 12), 1e-4); d, ix = edt(~zs, return_indices=True); up = gaussian_filter(f0[ix[0], ix[1]], 10) * (1 - sm(d / 170)); E = E.copy(); E[sl] += up
+    w = np.zeros((HH, HW), np.float32); w[sl] = 1 - sm(d / 11); w[w > .9995] = 1; return (E * (1 - w) + Ho * w).astype(np.float32), w, Ho
 def _relax(E, fix, val, it=160):
     D_ = np.ascontiguousarray(np.where(fix > 0, val - E, 0).astype(np.float32)); d = np.zeros_like(D_); L = ctypes.CDLL(TMP + 'librelax.so'); L.relax.argtypes = [ctypes.c_void_p] * 3 + [ctypes.c_int] * 2 + [ctypes.c_float, ctypes.c_int]; L.relax(d.ctypes, D_.ctypes, np.ascontiguousarray(fix).ctypes, HW, HH, .004, it); return E + d
 def _build():
@@ -46,6 +55,9 @@ def _build():
     a_ = (m > 0) & (mu == 0); mf = a_.astype(np.float32); R1 = gaussian_filter(np.where(a_, R, 0), 2.2) / np.maximum(gaussian_filter(mf, 2.2), 1e-4); fix[a_] = 1; val[a_] = R1[a_]
     if mu.any(): c_ = [(g, l, d0, d1, a, e, kd) for g, l, d0, d1, a, e, kd, i in SP.CORR]; U_ = np.concatenate([np.array([[*l.interpolate(np.clip(d0 + (d1 - d0) * j / 40, 0, l.length)).coords[0][:2], SP.Y_(a + (e - a) * j / 40)] for j in range(41)]) for g, l, d0, d1, a, e, kd in c_]); TU = cKDTree(U_[:, :2]); j, i = np.nonzero(mu); _, k = TU.query(np.stack([i + HX, j + HZ], 1)); fix[j, i] = 1; val[j, i] = U_[k, 2]
     say('streets'); H = _relax(E, fix, val); H[w >= 1] = Ho[w >= 1]; say('relaxed')
+    for l, ter, n_, back, lift in TWALL:                                     # where a wall holds the gardens up above the pavement
+        n = max(4, int(l.length)); q = np.array([l.interpolate(i / n, normalized=True).coords[0][:2] for i in range(n + 1)]); t = np.gradient(q, axis=0); t /= np.linalg.norm(t, axis=1)[:, None]; nn = np.stack([-t[:, 1], t[:, 0]], 1); nn = nn if ter.contains(Point(q[n // 2] + nn[n // 2] * 1.5)) else -nn
+        lv = gaussian_filter(np.maximum(np.max([sam(E, q + nn * o) for o in (back, back + 1)], 0), sam(H, q - nn * 1.2) + lift), 3, mode='nearest'); x0, z0, x1, z1 = ter.bounds; sl_ = (slice(int(z0 - HZ) - 1, int(z1 - HZ) + 2), slice(int(x0 - HX) - 1, int(x1 - HX) + 2)); gz_, gx_ = np.mgrid[sl_[0], sl_[1]]; P_ = np.stack([gx_.ravel() + HX, gz_.ravel() + HZ], 1).astype(float); dd, kk = cKDTree(q).query(P_); from shapely import contains_xy; ins = contains_xy(ter, P_[:, 0], P_[:, 1]) & (dd < back + .8); k_ = 1 - np.clip((dd - back + 1.) / 1.8, 0, 1); h_ = H[sl_].ravel().copy(); h_ = np.where(ins & (fix[sl_].ravel() == 0), h_ * (1 - k_) + np.maximum(h_, lv[kk]) * k_, h_); H[sl_] = h_.reshape(H[sl_].shape)
     # quays: the land runs level right up to the wall. Then the land's own level is carried a little way out over the water, so the wall has something to stand against (the bed itself is drawn separately)
     from scipy.ndimage import distance_transform_edt as _edt
     ry_ = (WLV - 57.5) * S; m = np.zeros((HH, HW), np.uint8); fill(m, RIVER, 1); do = cv2.distanceTransform(1 - m, cv2.DIST_L2, 5); near_ = (m > 0) | (do < 5.); ix_ = _edt(near_, return_distances=False, return_indices=True); src = H[ix_[0], ix_[1]]; lift_ = (m == 0) & (do < 5.) & (src > ry_ + 1.5 * S) & (fix == 0); H = np.where(lift_, np.maximum(H, src), H); del ix_, src
@@ -81,16 +93,20 @@ for b, s in zip(bld.BLD, R_['blds']): b['seg'] = s
 for b in bld.BLD:                                                               # one added since the survey was levelled stands on the ground in front of it
     if 'seg' not in b: q = b['cen'] + b['d'] * (b['ext'] + 2.5); b['seg'] = [(-b['L'] / 2, b['L'] / 2, float(H[int(q[1] - HZ), int(q[0] - HX)]))]
 _SW, _ST = SHELF['wall'], SHELF['ter']; from shapely import prepare as _prep; _prep(_ST); _SB = (418, -112, 504, -62)
+_WL = [(_SW, _ST, _SB)] + [(l, t, (l.bounds[0] - 1.6, l.bounds[1] - 1.6, l.bounds[2] + 1.6, l.bounds[3] + 1.6)) for l, t, *_ in TWALL]; [_prep(t) for _, t, _ in _WL]
 def _side(x, z):
-    """beside the retaining wall the ground is read on the spot's own side of it, so the step is a clean one"""
-    if not (_SB[0] < x < _SB[2] and _SB[1] < z < _SB[3]): return x, z
-    p = Point(x, z); d = _SW.distance(p)
-    if d >= 1.5: return x, z
-    q = _SW.interpolate(_SW.project(p)); ins = _ST.contains(p); vx, vz = x - q.x, z - q.y; L = math.hypot(vx, vz)
-    if L < .02: return x, z
-    return q.x + vx / L * 1.5, q.y + vz / L * 1.5
+    """beside a retaining wall the ground is read on the spot's own side of it, so the step is a clean one"""
+    for W_, T_, B_ in _WL:
+        if not (B_[0] < x < B_[2] and B_[1] < z < B_[3]): continue
+        p = Point(x, z); d = _W_d(W_, p)
+        if d >= 1.5: continue
+        q = W_.interpolate(W_.project(p)); ins = T_.contains(p); vx, vz = x - q.x, z - q.y; L = math.hypot(vx, vz)
+        if L < .02: return x, z
+        return q.x + vx / L * 1.5, q.y + vz / L * 1.5
+    return x, z
+_W_d = lambda l, p: l.distance(p)
 def hh(p):
-    p = np.array(p, float); k = np.nonzero((p[:, 0] > _SB[0]) & (p[:, 0] < _SB[2]) & (p[:, 1] > _SB[1]) & (p[:, 1] < _SB[3]))[0]
+    p = np.array(p, float); k = np.nonzero(np.any([(p[:, 0] > b[0]) & (p[:, 0] < b[2]) & (p[:, 1] > b[1]) & (p[:, 1] < b[3]) for _, _, b in _WL], 0))[0]
     for i in k: p[i] = _side(*p[i])
     return map_coordinates(H, [p[:, 1] - HZ, p[:, 0] - HX], order=1, mode='nearest')
 def h1(x, z):

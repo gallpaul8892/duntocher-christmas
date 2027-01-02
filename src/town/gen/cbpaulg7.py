@@ -1,7 +1,11 @@
 # ================================================= the ground round the places reported on New Year's Day: Goldenhill Primary's yards and car park, the play park and wall on New Street, the wooded burn by Old Mill Road, St Eunan's garden wall (exec'd after cbpaulg6.py)
 def airp(cx, cz, k=.1393): return lambda *q: [(cx + (a - 640) * k, cz + (b - 426.5) * k) for a, b in q]
 GS = airp(469.2, 55.1); NS = airp(-5.5, 70.9); EU = airp(722.1, 847.0)
-def _rest(g): return g.buffer(0).difference(unary_union([P['ROAD'], P['WALK']])).difference(P['BL'])
+_RST = {}
+def _rest(g):
+    k = g.wkb
+    if k not in _RST: b = sbox(*g.buffer(2).bounds); _RST[k] = g.buffer(0).difference(unary_union([P[n].intersection(b) for n in ('ROAD', 'WALK', 'BL')]))
+    return _RST[k]
 GYD = Polygon(GS((462, 300), (470, 262), (500, 236), (532, 215), (560, 190), (612, 168), (690, 178), (840, 160), (930, 162), (952, 205), (980, 250), (1000, 300), (985, 322), (935, 345), (905, 385), (880, 455), (945, 470), (905, 490), (850, 545), (822, 560), (812, 590), (740, 603), (640, 603), (600, 560), (600, 470), (570, 440), (520, 440), (475, 425), (450, 380), (452, 340))).buffer(1.2).buffer(-1.2)
 GRD = LineString(GS((1100, 640), (1102, 560), (1100, 505), (1082, 466), (1045, 446), (995, 458), (945, 494), (895, 530), (850, 548))); GBAY = LineString(GS((1070, 458), (1045, 446), (995, 458), (945, 494), (895, 530), (862, 545))); GCP = unary_union([GRD.buffer(3.0, cap_style=2), GBAY.buffer(7.6, cap_style=2), Polygon(GS((1058, 512), (1088, 512), (1088, 612), (1058, 612)))])
 GPLZ = Polygon(GS((806, 456), (945, 470), (905, 490), (850, 545), (822, 530))); GOV = [(Polygon([(925 + 42 * math.cos(t) * .94 + 24 * math.sin(t) * .34, 310 - 42 * math.cos(t) * .34 + 24 * math.sin(t) * .94) for t in np.linspace(0, 2 * math.pi, 29)[:-1]]), (.075, .330, .500)), (Polygon([(475, 395), (480, 365), (500, 358), (502, 385), (520, 405), (552, 408), (540, 425), (505, 426), (482, 415)]), (.080, .330, .480)), (Polygon([(484, 372), (496, 366), (498, 392), (512, 410), (530, 414), (515, 421), (494, 412)]), (.55, .46, .10))]; GOV = [(Polygon(GS(*list(g.exterior.coords)[:-1])), c) for g, c in GOV]

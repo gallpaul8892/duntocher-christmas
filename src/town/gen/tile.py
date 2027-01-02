@@ -315,7 +315,7 @@ def settle(s):
     for i in sorted(W.inst, key=lambda i: list(R_).index(i[0]) if i[0] in R_ else 99):
         r = R_.get(i[0])
         if r is None or id(i) in gone: continue
-        c = Point(i[1], i[3]); g = c.buffer(r); own = [q for q in W.solids if len(q) > 2 and Point(np.mean(q, 0)).distance(c) < .06]
+        c = Point(i[1], i[3]); g = c.buffer(r); own = [q for q in W.solids if len(q) > 2 and Point(np.mean(q, 0)).distance(c) < (.6 if i[0] == 'shed' else .06)]
         if C.hit(g, c) is not None or car_(g) or any(g.intersects(o) for o in seen): gone.add(id(i)); dead.update(id(q) for q in own); continue
         seen.append(g)
     W.inst = [i for i in W.inst if id(i) not in gone]; W.solids = [q for q in W.solids if id(q) not in dead]; ST = STRtree(seen) if seen else None
@@ -337,3 +337,4 @@ exec(open(HERE + '/cbpaulg4.py').read())
 exec(open(HERE + '/cbpaulg5.py').read())
 exec(open(HERE + '/cbpaulg6.py').read())
 exec(open(HERE + '/cbpaulg7.py').read())
+exec(open(HERE + '/cbpaulg8.py').read())
