@@ -4,8 +4,9 @@ def _edge20(a, b, side, gap=.30, wide=8.0, road='Dumbarton Road'):
     from shapely.ops import linemerge, substring
     L_ = [r['line'] for r in ROADS if r['name'] == road and r['line'].distance(LineString([a, b])) < 60]; m = linemerge([LineString(np.array(l.coords)[:, :2]) for l in L_]); g = min(getattr(m, 'geoms', [m]), key=lambda l: l.distance(Point(a)) + l.distance(Point(b))); d0, d1 = g.project(Point(a)), g.project(Point(b)); l = substring(g, min(d0, d1), max(d0, d1)); bx = l.buffer(14); G = ground_polys(); hd = prep(unary_union([G['ROAD'].intersection(bx), G['PAVE'].intersection(bx)]).buffer(.02)); out = []; cur = []
     n_ = max(2, int(l.length / 2.2)); P_, T_ = [], []
+    c_ = np.array(l.coords)[:, :2]; v_ = np.diff(c_, axis=0); sg_ = 1 if (float(np.sum(-v_[:, 1] * .94 - v_[:, 0] * .34)) > 0) == (side == 'E') else -1      # one side from end to end, however the road bends: asked afresh at every step, a wall would jump over the road where it bends past the test line
     for i in range(n_ + 1):
-        d = l.length * i / n_; p = np.array(l.interpolate(d).coords[0]); q0, q1 = np.array(l.interpolate(max(0, d - 2)).coords[0]), np.array(l.interpolate(min(l.length, d + 2)).coords[0]); u = (q1 - q0) / np.linalg.norm(q1 - q0); n = np.array([-u[1], u[0]]); n = n if (n[0] * .94 - n[1] * .34 > 0) == (side == 'E') else -n; t = 1.5
+        d = l.length * i / n_; p = np.array(l.interpolate(d).coords[0]); q0, q1 = np.array(l.interpolate(max(0, d - 2)).coords[0]), np.array(l.interpolate(min(l.length, d + 2)).coords[0]); u = (q1 - q0) / np.linalg.norm(q1 - q0); n = np.array([-u[1], u[0]]) * sg_; t = 1.5
         while t < wide + 1 and hd.contains(Point(p + n * t)): t += .1
         P_.append((p, n)); T_.append(t)
     T = np.array(T_); Tm = np.array([np.median(T[max(0, i - 2):i + 3]) for i in range(len(T))])
@@ -44,11 +45,14 @@ def _okgates():
     return o
 OKGATE2 = cached('okgates', _okgates)
 OKCAR = Polygon([(-2135.2, -271.8), (-2117.4, -258.6), (-2110.0, -250.0), (-2113.5, -245.4), (-2139.5, -264.6)])      # cars stand in front of the brick row
+def offroad(l):
+    """a wall stops at both sides of any road or lane that it would cross"""
+    return l.difference(ground_polys()['ROAD'].intersection(l.buffer(6)).buffer(.12))
 def okthings(s):
     for q, k, h, hh in OKL:
         l = LineString(q)
         if k == 'non' or not l.buffer(4).intersects(s.box): continue
-        for z in (lambda g: getattr(g, 'geoms', [g]))(l.difference(unary_union([p.buffer(2.3) for p in OKGATE] + [p.buffer(.62) for p in OKGATE2]))):
+        for z in (lambda g: getattr(g, 'geoms', [g]))(offroad(l).difference(unary_union([p.buffer(2.3) for p in OKGATE] + [p.buffer(.62) for p in OKGATE2]))):
             if z.length < .6: continue
             p = [np.array(v) for v in z.coords]
             if k == 'rub': _wal8(s, p, h, .42, 'rubble2', RUB, RUC)

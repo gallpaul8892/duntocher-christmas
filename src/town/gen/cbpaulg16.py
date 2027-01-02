@@ -17,7 +17,7 @@ def hgthings(s):
     for q, k, h, hh in HGL:
         l = LineString(q)
         if k == 'non' or not l.buffer(4).intersects(s.box): continue
-        for z in (lambda g: getattr(g, 'geoms', [g]))(l.difference(unary_union([p.buffer(.62) for p in HGG] + [Point(-231.6, 612.9).buffer(2.2), Point(0, 1e5)]))):
+        for z in (lambda g: getattr(g, 'geoms', [g]))(offroad(l).difference(unary_union([p.buffer(.62) for p in HGG] + [Point(-231.6, 612.9).buffer(2.2), Point(0, 1e5)]))):
             if z.length < .6: continue
             p = [np.array(v) for v in z.coords]
             if k == 'rub': _wal8(s, p, h, .42, 'rubble2', RUB, RUC)
