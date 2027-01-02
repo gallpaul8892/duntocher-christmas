@@ -4,7 +4,7 @@ def slab_(s, pts, y0, y1, col, mat='plain', dirt=.4):
     """a block with a level top standing on any outline"""
     W = s.w; c = [np.array(p, float) for p in pts]; c = c if Polygon(c).exterior.is_ccw else c[::-1]; m = sum(c) / len(c)
     for a, b in zip(c, c[1:] + c[:1]):
-        n = np.array([(b - a)[1], -(b - a)[0]]); q = [(a[0], y0, a[1]), (b[0], y0, b[1]), (b[0], y1, b[1]), (a[0], y1, a[1])]; W.poly(mat, q, col, dirt=dirt, dens=6, two=True)
+        n = np.array([(b - a)[1], -(b - a)[0]]); q = [(a[0], y0, a[1]), (b[0], y0, b[1]), (b[0], y1, b[1]), (a[0], y1, a[1])]; W.poly(mat, q[::-1], col, dirt=dirt, dens=6, two=True)
     W.poly(mat, [(p[0], y1, p[1]) for p in c[::-1]], col, dirt=dirt, dens=5, two=True)
 def bxs(s, p, u, L, D, H, col, roof=None, mat='trim', lift=0.):
     """a plain box set down square to u: length, depth, height in metres"""

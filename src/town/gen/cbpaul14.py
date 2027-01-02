@@ -1,5 +1,5 @@
 # ================================================= Second Avenue, looked at in street pictures (exec'd after cbpaul13.py)
-def rect_(c): return c.R[0]
+def rec14_(c): return c.R[0]
 def corner_(f, H, lo, QU=(.50, .46, .37)):
     """long and short stones up the corners of a front"""
     F = f[0]; L = F.W
@@ -23,7 +23,7 @@ def l_hope(c):
     f, lo = block(10.0, 15.6, 5.5, 14.4, 3.6); [window(c, q, q.W * .5 - .6, lo + 1.4, 1.2, 1.1, 'win2', 'kit', UP) for q in (f[0], f[1], f[3])]; fin(f); flat(c, f, lo + 3.5, .2, DK); return c
 def l_mans(c):
     """a pair of houses under a tall brown tiled mansard, the upper windows let into the slope, a shared wooden porch"""
-    a0, a1, t0, t1 = rect_(c); W = c.w; r = c.r; c.b = dict(c.b, rc=None); y = min(q[2] for q in c.b['seg']); C2 = (V((.47, .40, .33), r, .04), V((.66, .65, .62), r, .02)); TL = V((.150, .070, .048), r, .08); H = 2.75; f, _, lo = c.box4(a0, a1, t0, t1, H, 'harl', C2[0], dens=(8, 6, 6, 6), y=y); F, Rr, B, Lf = f; L = F.W; c.wall = C2[0]; F.zone(L / 2, 0, L, lo + H, 'harl', C2[1]); Rr.zone(0, 0, Rr.W, lo + H, 'harl', C2[1]); B.zone(0, 0, L / 2, lo + H, 'harl', C2[1]); [q.zone(0, 0, q.W, lo + .3, 'plain', (.2, .19, .18)) for q in f]
+    a0, a1, t0, t1 = rec14_(c); W = c.w; r = c.r; c.b = dict(c.b, rc=None); y = min(q[2] for q in c.b['seg']); C2 = (V((.47, .40, .33), r, .04), V((.66, .65, .62), r, .02)); TL = V((.150, .070, .048), r, .08); H = 2.75; f, _, lo = c.box4(a0, a1, t0, t1, H, 'harl', C2[0], dens=(8, 6, 6, 6), y=y); F, Rr, B, Lf = f; L = F.W; c.wall = C2[0]; F.zone(L / 2, 0, L, lo + H, 'harl', C2[1]); Rr.zone(0, 0, Rr.W, lo + H, 'harl', C2[1]); B.zone(0, 0, L / 2, lo + H, 'harl', C2[1]); [q.zone(0, 0, q.W, lo + .3, 'plain', (.2, .19, .18)) for q in f]
     [window(c, F, L * p - .75, lo + .95, 1.5, 1.35, 'win2', 'live', UP, C2[i]) for i, p in enumerate((.20, .78))]; [window(c, B, L * p - .8, lo + .95, 1.6, 1.3, 'win3', 'kit', UP, C2[1 - i]) for i, p in enumerate((.25, .75))]; [window(c, q, q.W * .5 - .45, lo + 1.1, .9, 1.0, 'win1', 'bath', UP) for q in (Rr, Lf)]
     slabdoor(c, F, L / 2 - 1.5, lo + .12, 1.2, 2.1, (.20, .045, .045), 1, .1, 1); door(c, F, L / 2 + .45, lo + .12, .95, 2.05, UP, 3); F.box('trim', L / 2 - 1.9, L / 2 + 1.8, lo + 2.4, lo + 2.55, 0, 1.0, (.07, .065, .06), .3, 'flrtu', dens=6); fin(f)
     e = y + KH + H * S; hh_ = 2.55; o, ins = .38, .85; P = lambda a, t, v: (lambda p: np.array([p[0], e + v * S, p[1]]))(c.pt(a, t)); Q0 = [(a0 - o, t1 + o), (a1 + o, t1 + o), (a1 + o, t0 - o), (a0 - o, t0 - o)]; Q1 = [(a0 + ins, t1 - ins), (a1 - ins, t1 - ins), (a1 - ins, t0 + ins), (a0 + ins, t0 + ins)]
@@ -43,7 +43,7 @@ def l_band(c):
 def l_arch(n_=2, BR=(.37, .185, .090), up=3.3):
     """newer flats: brick below and pale render above, a brick bay in the middle with its own gable, an arched window with a rail and double doors up a few steps"""
     def g(c):
-        a0, a1, t0, t1 = rect_(c); W = c.w; r = c.r; c.b = dict(c.b, rc=None); y = min(q[2] for q in c.b['seg']); CR, RF, QU = V((.60, .565, .50), r, .03), (.050, .046, .044), (.47, .42, .33); H = 2.75 * n_ + .35; B_ = V(BR, r, .04); f, _, lo = c.box4(a0, a1, t0, t1, H, 'harl', CR, dens=(8, 6, 6, 6), y=y); F, Rr, B, Lf = f; L = F.W; D_ = t1 - t0; c.wall = CR; [q.zone(0, 0, q.W, lo + up, 'brick', B_) for q in f]; corner_(f, H, lo, QU); m = [L / 2] if L < 26 else [L * .26, L * .74]
+        a0, a1, t0, t1 = rec14_(c); W = c.w; r = c.r; c.b = dict(c.b, rc=None); y = min(q[2] for q in c.b['seg']); CR, RF, QU = V((.60, .565, .50), r, .03), (.050, .046, .044), (.47, .42, .33); H = 2.75 * n_ + .35; B_ = V(BR, r, .04); f, _, lo = c.box4(a0, a1, t0, t1, H, 'harl', CR, dens=(8, 6, 6, 6), y=y); F, Rr, B, Lf = f; L = F.W; D_ = t1 - t0; c.wall = CR; [q.zone(0, 0, q.W, lo + up, 'brick', B_) for q in f]; corner_(f, H, lo, QU); m = [L / 2] if L < 26 else [L * .26, L * .74]
         [F.zone(x - 1.9, 0, x + 1.9, lo + H, 'brick', B_) for x in m]; vs = [1.0 + 2.75 * i for i in range(n_)]
         for v in vs:
             cl = B_ if v < up - 1 else CR
