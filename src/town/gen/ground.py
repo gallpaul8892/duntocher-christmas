@@ -5,7 +5,14 @@ def parts(g, t='LineString'):
 def off(l, d, a=.5):
     p, q, e = l.interpolate(max(0, d - a)), l.interpolate(min(l.length, d + a)), l.interpolate(d); u = np.array([q.x - p.x, q.y - p.y]); u /= np.linalg.norm(u) + 1e-9; return np.array([e.x, e.y]), u, np.array([-u[1], u[0]])
 _RT = STRtree([r['line'] for r in ROADS])
-_f60 = prep(FULL0.buffer(60)); TREES_ = [(*t, None) for t in gmap.TREES if _f60.contains(Point(t[0], t[1])) and not (newside(t[0], t[1]) or t[1] > 42)] + [t for t in __import__('cbveg').TREES if newside(t[0], t[1]) or t[1] > 42]; TT_ = STRtree([Point(t[0], t[1]) for t in TREES_])
+_f60 = prep(FULL0.buffer(60))
+def _oldtrees():
+    """the first town's trees: where the photographs from the air show one, as tall as the laser survey found it; and the ones only the survey saw"""
+    import cbveg, lid; from scipy.spatial import cKDTree; M = [t for t in gmap.TREES if _f60.contains(Point(t[0], t[1])) and not (newside(t[0], t[1]) or t[1] > 42)]; Q = np.array([t[:2] for t in M], float); o = [(a, b) for a in (-2.2, -1.1, 0, 1.1, 2.2) for b in (-2.2, -1.1, 0, 1.1, 2.2) if math.hypot(a, b) < 2.7]; H_ = np.stack([np.nan_to_num(lid.nd_at(Q[:, 0] + a, Q[:, 1] + b)) for a, b in o]); H_ = np.sort(H_, 0)[-3]; BT = STRtree([b for b in P['BL'].geoms]); out = []
+    for t, h in zip(M, H_):
+        q = Point(t[0], t[1]); roof_ = len(BT.query(q.buffer(3.2), predicate='intersects')) > 0; out.append((t[0], t[1], t[2], float(h) if 3.6 < h < 27 and not roof_ else None))
+    K = cKDTree(Q); out += [t for t in cbveg.TREES if not (newside(t[0], t[1]) or t[1] > 42) and t[3] >= 4 and K.query(t[:2])[0] > 4.5]; return out
+TREES_ = cached('oldtrees', _oldtrees) + [t for t in __import__('cbveg').TREES if newside(t[0], t[1]) or t[1] > 42]; TT_ = STRtree([Point(t[0], t[1]) for t in TREES_])
 def _junctions():
     """where a street ends against another that carries on past it"""
     out = {}; rank = {'primary': 4, 'secondary': 3.5, 'tertiary': 3, 'residential': 2, 'unclassified': 2}
