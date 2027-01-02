@@ -20,7 +20,7 @@ def island(s, r, pts, step=2.5):
     for d in np.arange(q[0, 0] + 1.2, q[-1, 0] - 1.2, step):
         if er(d) - el(d) > .7: ln(okp(r, d, el(d))[0], okp(r, d + 1.3, er(d + 1.3))[0], .22)
 def okgpre(s):
-    bed_ = Polygon([(-1866.0, -144.1), (-1864.6, -145.5), (-1854.7, -140.9), (-1856.1, -138.6)]); s.surf.append(('grass', bed_.buffer(-.15).difference(unary_union([P['ROAD'], P['WALK']])), (.078, .105, .036), -.3))
+    bed_ = Polygon([(-1866.0, -144.1), (-1864.6, -145.5), (-1854.7, -140.9), (-1856.1, -138.6)]); s.surf.append(('grass', bed_.buffer(-.15).difference(RWU()), (.078, .105, .036), -.3))
 def okgthings(s):
     rr = random.Random(61); q = [np.array(p) for p in ((-1866.0, -144.1), (-1864.6, -145.5), (-1854.7, -140.9), (-1856.1, -138.6), (-1866.0, -144.1))]
     [s.wall([a, b], .42, .22, 'brick', (.30, .24, .18), (.40, .385, .35)) for a, b in zip(q, q[1:])]

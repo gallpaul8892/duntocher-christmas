@@ -325,6 +325,10 @@ _ks = {}
 def kit_size(k):
     if not _ks: import carshape as CS; _ks.update({q: (c['L'], c['W']) for q, c in CS.CARS.items()})
     return _ks[k]
+_rwu = []
+def RWU():
+    if not _rwu: _rwu.append(unary_union([P['ROAD'], P['WALK']]))
+    return _rwu[0]
 exec(open(HERE + '/ground.py').read())
 exec(open(HERE + '/cbground.py').read())
 exec(open(HERE + '/cbbridge.py').read())
@@ -338,3 +342,4 @@ exec(open(HERE + '/cbpaulg5.py').read())
 exec(open(HERE + '/cbpaulg6.py').read())
 exec(open(HERE + '/cbpaulg7.py').read())
 exec(open(HERE + '/cbpaulg8.py').read())
+exec(open(HERE + '/cbpaulg9.py').read())

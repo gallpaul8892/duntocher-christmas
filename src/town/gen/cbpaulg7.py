@@ -40,7 +40,7 @@ def playgrounds(s):
     global PLAYG; k = PLAYG; PLAYG = [g for g in k if g.centroid.distance(NPK.centroid) > 14]; _pg7(s); PLAYG = k
 _pk7 = playpark
 def playpark(s, pg, i): return None if pg.centroid.distance(NPK.centroid) < 14 else _pk7(s, pg, i)
-_BRN = unary_union([LineString([tuple(p) for p in q if 20 < p[0] < 175 and 30 < p[1] < 182]) for q, w, b, n in hgt.BURNS if 'Duntocher' in n and sum(20 < p[0] < 175 and 30 < p[1] < 182 for p in q) > 3]); BWD = _BRN.buffer(6.6).difference(_BRN.buffer(1.75)).difference(unary_union([P['ROAD'], P['WALK']]).buffer(1.0))
+_BRN = unary_union([LineString([tuple(p) for p in q if 20 < p[0] < 175 and 30 < p[1] < 182]) for q, w, b, n in hgt.BURNS if 'Duntocher' in n and sum(20 < p[0] < 175 and 30 < p[1] < 182 for p in q) > 3]); BWD = _BRN.buffer(6.6).difference(_BRN.buffer(1.75)).difference(RWU().buffer(1.0))
 EWL = [np.array(p, float) for p in EU((519, 478), (522, 540), (545, 576), (592, 602), (626, 592))]; EW2 = [np.array(p, float) for p in EU((652, 585), (700, 568), (845, 520))]; EGR = Polygon(EU((521, 470), (524, 540), (547, 574), (592, 599), (628, 589), (700, 565), (845, 518), (830, 470), (700, 500), (625, 520), (560, 520), (548, 470)))
 _pre71, _things71 = paulpre, paulthings
 def paulpre(s):

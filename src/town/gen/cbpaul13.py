@@ -97,7 +97,7 @@ def l_hibs(c):
     for a, b in zip(R_, R_[1:] + R_[:1]): W.poly('plain', [(a[0], yt, a[1]), (b[0], yt, b[1]), (b[0], yt + 2.2 * S, b[1]), (a[0], yt + 2.2 * S, a[1])], GR, dirt=.5, dens=6, two=True)
     W.poly('felt', [(a[0], yt + 2.2 * S, a[1]) for a in R_], GR, dens=4, two=True); W.solids.append([[float(v) for v in p] for p in P]); c.nosolid = 1
     [W.cyl('trim', w_.P(L * p, lo + 3.0, .05), w_.P(L * p + .25, lo + 4.6, 1.0), .03 * S, .03 * S, (.1, .1, .1), 5, dens=4) for p in (.03, .86)]; [W.poly('cloth', [w_.P(L * p + .25, lo + 4.55, .98), w_.P(L * p + .22, lo + 3.75, .9), w_.P(L * p + .85, lo + 3.35, .85), w_.P(L * p + .8, lo + 4.2, .9)], (.58, .46, .05), dens=6, two=True) for p in (.03, .86)]; return c
-def l_titan(c):
+def l_titanpub(c):
     """the Titan on Great Western Road: a long white thirties front, the middle stepping out under a curved top with a green board, a deck behind white slats, and the tall function suite at the far end"""
     c.open = lambda *a, **k: True
     W = c.w; c.b = dict(c.b, rc=None); y = min(q[2] for q in c.b['seg']); WT, GN, DK, GY = (.66, .655, .635), (.022, .115, .085), (.045, .05, .055), (.16, .165, .17); a0, a1, t0, t1 = bbox(c)
@@ -120,13 +120,13 @@ def l_titan(c):
     f, lo = bx(12.5, xr, -6.5, 9.0, 9.6); F = f[0]; L = F.W; F.zone(0, 0, 1.0, lo + 9.6, 'rubble2', (.30, .245, .17)); us = np.linspace(0, L, 13); [F.box('harl', a, b, lo + 9.45, lo + 9.7 + .55 * (1 - ((a + b) / L - 1) ** 2), -.3, .02, WT, .3, 'fbt', dens=5) for a, b in zip(us, us[1:])]; top(f, lo, 9.6)
     f, lo = bx(9.2, xr, 9.0, 13.4, 3.2); F = f[0]; L = F.W; F.box('trim', -.5, L + .6, lo + 2.95, lo + 3.3, -.2, .9, (.20, .17, .15), .2, 'flrtub', dens=7); slabdoor(c, F, L * .08, lo + .1, 1.5, 2.3, DK, 2, .3, 1); [window(c, F, L * p - .95, lo + .95, 1.9, 1.5, 'win3', 'live', UP, WT) for p in (.38, .62, .85)]; [F.box('trim', L * p - .06, L * p + .06, lo, lo + 2.95, .6, .72, DK, .1, 'flrb', dens=5) for p in (.02, .27, .5, .74, .98)]; [F.box('harl', a, b, lo - .2, lo + 1.0, 1.6, 1.85, WT, .4, 'flrtb', dens=7) for a, b in ((L * -.02, L * .30), (L * .55, L * 1.0))]; top(f, lo, 3.2)
     return c
-LANDM[1383843487] = l_cochno; LANDM[1334603294] = l_cobung; LANDM[1383835212] = l_fallone; LANDM[1215605243] = l_esso2; LANDM[1383843484] = l_gshed; LANDM[1383843485] = l_motst; LANDM[178839497] = l_hibs; LANDM[1161107527] = l_titan
+LANDM[1383843487] = l_cochno; LANDM[1334603294] = l_cobung; LANDM[1383835212] = l_fallone; LANDM[1215605243] = l_esso2; LANDM[1383843484] = l_gshed; LANDM[1383843485] = l_motst; LANDM[178839497] = l_hibs; LANDM[1161107527] = l_titanpub
 # ---- the houses round Farm Road
 def whole_(fn):
     def g(c):
         R = c.R; fn(c, *R[0], True); [lean(c, *q) for q in R[1:]]; return c
     return g
-def chal_(col, rc, low=None, ch=(.16, .085, .055)): return whole_(lambda c, a0, a1, t0, t1, m: one_storey(c, a0, a1, t0, t1, m, mat='dash', col=V(col, c.r, .04), roofmat='tile', roofc=V(rc, c.r, .05), hip=False, pitch=.86, dorm=True, low=low, chcol=ch))
+def chal_(col, rc, low=None): return whole_(lambda c, a0, a1, t0, t1, m: k_chal(c, a0, a1, t0, t1, m, 'dash', V(col, c.r, .04), low and low[1], V(rc, c.r, .05), UP))
 def l_cragG(c):
     """the pairs on Craigielea Road: one wide shallow gable over two houses, buff brick on one side and dark tiles on the other, the outer strips set back in roughcast with the front doors in them"""
     R = c.R[0]; a0, a1, t0, t1 = R; W = c.w; r = c.r; c.b = dict(c.b, rc=None); y = min(q[2] for q in c.b['seg']); DS, BK, TL, RF = V((.300, .275, .245), r, .05), V((.300, .190, .115), r, .05), V((.050, .036, .032), r, .1), V((.085, .066, .056), r, .08); L = a1 - a0; D_ = t1 - t0; H = 4.75; fl = r.random() < .5; c.wall = DS
@@ -148,3 +148,4 @@ for _i in (1383841820, 1383841819, 1383841821, 1383841818, 1383841817, 138383793
 for _i, _c in ((1383837934, (_GYR, _GYT, ('brick', (.30, .185, .11), 2.5))), (1383837936, (_WHR, _GYT, ('brick', (.30, .185, .11), .7))), (1383837937, (_GYR, _BRT, ('brick', (.30, .185, .11), 2.5))), (1383837938, (_GYR, _GYT, None)), (1383837941, (_WHR, _GYT, _BKL)), (1383837604, (_GYR, _BRT, _BKL)), (1383837942, (_GYR, _BRT, None)), (1383837944, (_GYR, _BRT, None)), (1383837943, (_GYR, _BRT, None)), (1378169779, (_GYR, _BRT, _BKL)), (1378169783, (_WHR, _GYT, _BKL)), (1378169782, (_GYR, _GYT, _BKL)), (1378169781, (_WHR, _BRT, _BKL)), (1378169776, (_WHR, _GYT, _BKL)), (1378169777, (_WHR, _GYT, _BKL))): LANDM[_i] = chal_(*_c)
 for _b in bld.BLD:
     if _b['kind'] == 'c30' and _b.get('street') in ('Hillend Crescent', 'Farm Road', 'Beeches Terrace', 'Beeches Road') and -330 < _b['cen'][0] < 30: _b['v7'] = [(.57, .545, .48), (.60, .58, .53), (.545, .515, .445), (.62, .61, .58)][_b['id'] % 4]
+for _i in (1274516332, 1274516333, 1274516334, 1274516336, 1274516337, 1274516326, 1274516327, 1274516328, 1274516329): LANDM[_i] = whole_(lambda c, a0, a1, t0, t1, m: one_storey(c, a0, a1, t0, t1, m, mat='harl', col=V((.58, .545, .475), c.r, .03), roofmat='tile', roofc=V((.058, .050, .046), c.r, .06), hip=True, pitch=.74, low=('brick', (.24, .15, .10), .5), chcol=(.2, .12, .09)))

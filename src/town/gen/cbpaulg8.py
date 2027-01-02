@@ -12,25 +12,41 @@ def bxs(s, p, u, L, D, H, col, roof=None, mat='trim', lift=0.):
     p = np.array(p, float); u = np.array(u, float); u /= np.linalg.norm(u); v = np.array([-u[1], u[0]]); c = [p + u * a * L / 2 * S + v * b * D / 2 * S for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))]; y = min(float(s.yoff(*q)) for q in c); slab_(s, c, y - .15, y + (H + lift) * S, col, mat); s.w.solids.append([list(map(float, q)) for q in c]); return c, y
 def twall(s, l, ter, name, back, lift):
     """a retaining wall: brick or stone from the pavement up to the garden behind it, coped, with a railing along the top"""
-    W = s.w; n = max(2, int(l.length / 1.1)); q = [np.array(l.interpolate(i / n, normalized=True).coords[0][:2]) for i in range(n + 1)]; BR, CP = ((.120, .088, .066), (.20, .19, .17)) if name == 'farm' else ((.20, .17, .13), (.27, .26, .24))
+    W = s.w; n = max(2, int(l.length / 1.1)); q = [np.array(l.interpolate(i / n, normalized=True).coords[0][:2]) for i in range(n + 1)]; BR, CP = ((.120, .088, .066), (.20, .19, .17)) if name == 'farm' else ((.150, .075, .050), (.19, .10, .07)) if name == 'low' else ((.20, .17, .13), (.27, .26, .24))
     for a, b in zip(q, q[1:]):
         m = (a + b) / 2
         if not s.inside(*m): continue
         u = (b - a) / np.linalg.norm(b - a); k = np.array([-u[1], u[0]]); k = k if ter.contains(Point(m + k * .8)) else -k; lo = [float(s.yoff(*(p - k * .2))) for p in (a, b)]; hi = [max(float(s.yoff(*(p + k * 1.0))) + .05, l0 + .3) for p, l0 in zip((a, b), lo)]; A, B = a - k * .02, b - k * .02; C_, D_ = b + k * .30, a + k * .30; Y_ = lambda p, h: (float(p[0]), h, float(p[1]))
-        W.poly('brick' if name == 'farm' else 'rubble2', [Y_(A, lo[0] - .2), Y_(B, lo[1] - .2), Y_(B, hi[1]), Y_(A, hi[0])], BR, dirt=.65, dens=8, two=True); A2, B2 = a - k * .07, b - k * .07; W.poly('plain', [Y_(A2, hi[0] + .06), Y_(B2, hi[1] + .06), Y_(C_, hi[1] + .06), Y_(D_, hi[0] + .06)], CP, dirt=.5, dens=6, two=True); W.poly('plain', [Y_(A2, hi[0]), Y_(B2, hi[1]), Y_(B2, hi[1] + .06), Y_(A2, hi[0] + .06)], CP, dirt=.5, dens=6, two=True); W.poly('plain', [Y_(D_, hi[0] - .4), Y_(C_, hi[1] - .4), Y_(C_, hi[1] + .06), Y_(D_, hi[0] + .06)], CP, dirt=.5, dens=5, two=True)
+        W.poly('brick' if name != 'fal' else 'rubble2', [Y_(A, lo[0] - .2), Y_(B, lo[1] - .2), Y_(B, hi[1]), Y_(A, hi[0])], BR, dirt=.65, dens=8, two=True); A2, B2 = a - k * .07, b - k * .07; W.poly('plain', [Y_(A2, hi[0] + .06), Y_(B2, hi[1] + .06), Y_(C_, hi[1] + .06), Y_(D_, hi[0] + .06)], CP, dirt=.5, dens=6, two=True); W.poly('plain', [Y_(A2, hi[0]), Y_(B2, hi[1]), Y_(B2, hi[1] + .06), Y_(A2, hi[0] + .06)], CP, dirt=.5, dens=6, two=True); W.poly('plain', [Y_(D_, hi[0] - .4), Y_(C_, hi[1] - .4), Y_(C_, hi[1] + .06), Y_(D_, hi[0] + .06)], CP, dirt=.5, dens=5, two=True)
         if name != 'farm': W.solids.append([list(map(float, p)) for p in (A, B, C_, D_)]); continue
         W.solids.append([list(map(float, p)) for p in (A, B, C_, D_)]); WH = (.50, .50, .48); p0, p1 = a + k * .14, b + k * .14
         for h0, h1 in ((.14, .17), (.98, 1.04)): W.poly('trim', [Y_(p0, hi[0] + .06 + h0 * S), Y_(p1, hi[1] + .06 + h0 * S), Y_(p1, hi[1] + .06 + h1 * S), Y_(p0, hi[0] + .06 + h1 * S)], WH, dens=5, two=True)
         m_ = max(1, int(np.linalg.norm(b - a) / .135))
         for i in range(m_): p = p0 + (p1 - p0) * (i + .5) / m_; y = hi[0] + (hi[1] - hi[0]) * (i + .5) / m_ + .06; d = u * (.016 if i else .034); W.poly('trim', [Y_(p - d, y), Y_(p + d, y), Y_(p + d, y + 1.0 * S), Y_(p - d, y + 1.0 * S)], WH, dens=3, two=True)
 TWH = [[np.array(p) for p in l.parallel_offset(.75, 'right').coords] for l, t, n, *_ in hgt.TWALL if n == 'fal']
-TWG = unary_union([Polygon(list(l.parallel_offset(.34, 'right' if t.contains(Point(l.interpolate(.5, normalized=True).x + .8, l.interpolate(.5, normalized=True).y)) and l.coords[0][1] < l.coords[-1][1] else 'left').coords)[:] + list(l.parallel_offset(3.4, 'right').coords)[::-1]).buffer(0) for l, t, *_ in hgt.TWALL])
+CFC = Polygon(CO_((845, 498), (905, 492), (930, 560), (922, 618), (866, 640), (846, 606))); CVG = Polygon(CO_((868, 640), (905, 636), (888, 720), (862, 775), (845, 770), (862, 700))); CPE = Polygon(CO_((962, 682), (1046, 704), (1040, 752), (1008, 800), (976, 780), (960, 810), (925, 840), (900, 838), (925, 760)))
+def _str8(l, a, b): return Polygon(list(l.parallel_offset(a, 'right').coords) + list(l.parallel_offset(b, 'right').coords)[::-1]).buffer(0)
+TWG = unary_union([_str8(l, .34, 3.4) for l, *_ in hgt.TWALL]); TWF = unary_union([Polygon(list(l.parallel_offset(.05, 'left').coords) + list(l.parallel_offset(1.3, 'left').coords)[::-1]).buffer(0) for l, *_ in hgt.TWALL])
+DFN = [np.array(p) for p in ((240., -102.5), (252., -105.4), (262., -107.8), (278., -111.7), (294., -115.4), (310., -119.), (326., -121.8), (342., -122.8), (352., -122.2))]; NOWL = unary_union([CFC.union(CVG).buffer(2.4), LineString(DFN).buffer(.8)] + [l.buffer(.5) for l, *_ in hgt.TWALL])
+_wal8, _hed8, _pie8 = Tile.wall, Tile.hedge, Tile.pier
+def _wall8(s, pts, *a, **k): return None if len(pts) and NOWL.contains(Point(np.mean([p[:2] for p in pts], 0))) else _wal8(s, pts, *a, **k)
+def _hedge8(s, p, *a, **k): return None if len(p) and NOWL.contains(Point(np.mean(p, 0))) else _hed8(s, p, *a, **k)
+def _pier8(s, p, *a, **k): return None if NOWL.contains(Point(p[0], p[1])) else _pie8(s, p, *a, **k)
+Tile.wall, Tile.hedge, Tile.pier = _wall8, _hedge8, _pier8
+def railp(s, pts, h, col):
+    """a plain pedestrian rail in a colour of its own"""
+    W = s.w; Y_ = lambda p, v: (float(p[0]), float(s.yoff(*p)) + v * S, float(p[1]))
+    for a, b in zip(pts, pts[1:]):
+        if not s.inside(*((a + b) / 2)): continue
+        L = np.linalg.norm(b - a); u = (b - a) / L; [W.poly('trim', [Y_(a, v), Y_(b, v), Y_(b, v + .05), Y_(a, v + .05)], col, dens=5, two=True) for v in (.14, h - .2, h - .05)]; W.solids.append([list(map(float, a)), list(map(float, b))])
+        for i in range(int(L / .11)): p = a + u * (.055 + i * .11); W.poly('trim', [Y_(p - u * .012, .15), Y_(p + u * .012, .15), Y_(p + u * .012, h - .2), Y_(p - u * .012, h - .2)], (.42, .42, .42), dens=3, two=True)
+        for p in (a, b): W.cyl('trim', Y_(p, -.1), Y_(p, h), .03 * S, .03 * S, col, 6, dens=4)
 # ---- the Hibs' ground: brick wall and painted palisades to Farm Road, containers behind, the long stand along Beeches Road
 HGY = Polygon(HB((552, 395), (628, 395), (622, 470), (592, 560), (572, 590), (545, 560), (551, 470))); HST = [np.array(p) for p in HB((580, 582), (868, 632), (852, 668), (574, 606))]
 def hibsthings(s):
     W = s.w; rr = random.Random(4); BK, RD, WH, TB = (.030, .032, .036), (.40, .030, .035), (.56, .56, .55), (.082, .046, .032); ed = lambda z: float(np.interp(z, [-196, -184, -172, -160, -148, -136], [-6.75, -6.2, -5.75, -5.2, -4.5, -3.7]))
     line = lambda z0, z1, n=6, o=.25: [np.array([ed(z) + o, z]) for z in np.linspace(z0, z1, n)]
-    s.panels('tim', line(-195.5, -168.5, 12), 1.9, 1.9, TB); g = line(-184.5, -174., 5, -1.75); s.panels('guard', g, 1.05, 2., (1.0, .10, .10))
+    s.panels('tim', line(-195.5, -168.5, 12), 1.9, 1.9, TB); railp(s, line(-184.5, -174., 6, -1.75), 1.05, (.40, .03, .035))
     s.wall(line(-166.5, -155.6, 5), 1.9, .36, 'brick', (.155, .110, .080), (.22, .21, .19)); s.wall(line(-151., -137.5, 6), 1.95, .36, 'brick', (.155, .110, .080), (.22, .21, .19))
     def pal(pts, h=1.9):
         for a, b in zip(pts, pts[1:]):
@@ -60,7 +76,6 @@ def essothings(s):
     s.wall([np.array(p) for p in ((441.6, -107.6), (447.0, -106.9), (453.6, -106.2), (460.2, -105.2))], 1.05, .45, 'rubble2', (.135, .120, .100), (.16, .15, .135)); s.wall([np.array(p) for p in ((416.9, -110.6), (413.0, -111.2), (407.5, -112.0))], .9, .32, 'brick', (.18, .09, .06), (.2, .19, .18))
     for p, u, k in (((429.2, -116.2), (.99, .12), 3), ((434.4, -122.3), (.99, .12), 9), ((421.4, -118.4), (.1, -1), 21), ((420.9, -124.6), (.1, -1), 5), ((447.9, -112.6), (.99, .14), 14), ((437.0, -134.2), (.12, -1), 8), ((437.9, -140.), (.12, -1), 17)): s.car(np.array(p), np.array(u) / np.linalg.norm(u), random.Random(k))
 # ---- Cochno Road: broken tarmac in front of the shops, cars on the verge, the bottle banks, the car park over the way
-CFC = Polygon(CO_((845, 498), (905, 492), (930, 560), (922, 618), (866, 640), (846, 606))); CVG = Polygon(CO_((868, 640), (905, 636), (888, 720), (862, 775), (845, 770), (862, 700))); CPE = Polygon(CO_((962, 682), (1046, 704), (1040, 752), (1008, 800), (976, 780), (960, 810), (925, 840), (900, 838), (925, 760)))
 def cochthings(s):
     rr = random.Random(8); no = unary_union([CFC, CVG, CPE]).buffer(.8); s.trees[:] = [t for t in s.trees if not no.contains(Point(t[1], t[2]))]; s.bush[:] = [b for b in s.bush if not no.contains(Point(b[1], b[2]))]
     for p, u, k in (((872, 524), (-.15, 1), 5), ((888, 522), (-.1, 1), 12), ((868, 748), (-.28, 1), 4), ((876, 714), (-.18, 1), 9), ((965, 702), (.25, 1), 2), ((980, 704), (.25, 1), 7), ((996, 708), (.25, 1), 13), ((921, 770), (-.45, 1), 15), ((905, 826), (-.5, 1), 20), ((968, 815), (-.5, 1), 31)): s.car(np.array(CO_(p)[0]), np.array(u) / np.linalg.norm(u), random.Random(k))
@@ -88,7 +103,7 @@ def titanthings(s):
         for j, t in enumerate((17.0, 18.9)): p = tp_(-22.5 + i * 5.4, t); s.inside(*p) and s.thing('bench', p, TU)
 # ---- PureGym: the sign and doors at the car park end of the shopping centre
 def gymsign(s):
-    a, b = np.array([651.9, 1440.5]), np.array([650.3, 1449.0]); m = (a + b) / 2
+    a, b = np.array([654.1, 1437.2]), np.array([652.7, 1444.9]); m = (a + b) / 2
     if not s.inside(*m): return
     W = s.w; y = float(s.yoff(*(m + np.array([2., 0])))); F = Frame(W, a, b, y - .02, 7.5, 'trim', (.02, .05, .065)); F = F if F.N[0] > 0 else Frame(W, b, a, y - .02, 7.5, 'trim', (.02, .05, .065)); c_ = type('Q', (), dict(w=W))(); TL, WH = (.03, .36, .38), (.66, .66, .66); L = F.W
     F.box('trim', 0, L, 0, 6.6, 0, .55, (.022, .045, .06), .2, 'flrt', dens=7); F.box('trim', 0, L, 6.3, 6.62, .5, .6, TL, .1, 'flrtu', dens=6); HM.let8(c_, F, 'PureGym', 'Liberation Sans', L * .5, 4.3, 1.15, .6, WH, maxw=L * .8, thick=.05); HM.let8(c_, F, 'OPEN 24 HOURS', 'Liberation Sans', L * .5, 3.55, .34, .58, TL, maxw=L * .6)
@@ -98,9 +113,9 @@ _pre81, _things81 = paulpre, paulthings
 def old8pre(s):
     for g, m, c_, o in ((HGY, 'tar', (.20, .19, .17), -2), (EYD, 'tar', (.175, .165, .150), -2), (CFC, 'tar', (.085, .083, .082), -2), (CVG, 'tar', (.13, .115, .095), -2), (CPE, 'tar', (.140, .125, .110), -2), (MTA, 'tar', (.120, .116, .110), -2), (MGR, 'grass', (.090, .120, .040), -3), (TDK, 'slab', (.28, .27, .25), -2)):
         if g.intersects(s.big): s.clear.append(g); s.surf.append((m, _rest(g), c_, o))
-    TWG.intersects(s.big) and s.surf.append(('grass', _rest(TWG), (.088, .118, .040), -3))
+    if TWG.intersects(s.big): s.surf.append(('grass', _rest(TWG), (.088, .118, .040), -3)); s.surf.append(('tar', _rest(TWF), (.17, .155, .135), -3))
 def old8things(s):
-    near = lambda g, k=14: g.buffer(k).intersects(s.box); [twall(s, *t) for t in hgt.TWALL if near(t[0], 2)]; [s.hedge(h, 1.05, random.Random(7)) for h in TWH if near(LineString(h), 2)]
+    near = lambda g, k=14: g.buffer(k).intersects(s.box); near(LineString(DFN), 1) and s.panels('tim', DFN, 1.8, 1.9, (.115, .095, .068)); [twall(s, *t) for t in hgt.TWALL if near(t[0], 2)]; [s.hedge(h, 1.05, random.Random(7)) for h in TWH if near(LineString(h), 2)]
     for g, f in ((HGY, hibsthings), (EYD, essothings), (CFC, cochthings), (MTA, mountthings), (TDK, titanthings), (Point(651, 1445), gymsign)): near(g, 30) and f(s)
 def paulpre(s): _pre81(s); old8pre(s)
 def paulthings(s): _things81(s); old8things(s)

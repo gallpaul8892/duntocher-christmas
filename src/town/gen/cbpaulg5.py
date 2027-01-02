@@ -4,7 +4,7 @@ DSQ = Polygon([(-577.8, 944.2), (-587.3, 959.2), (-595.2, 954.5), (-598.8, 961.7
 DLAWN = [Polygon(ovs((505, 455), (590, 440), (700, 395), (872, 512), (835, 590), (750, 560), (640, 500), (560, 470))).buffer(-.2), Polygon(ovs((500, 480), (560, 490), (640, 525), (745, 585), (825, 618), (782, 668), (700, 640), (600, 580), (520, 530))).buffer(-.2)]; DPL = Polygon(ovs((885, 640), (945, 650), (935, 722), (885, 715)))
 DCL = np.array([-567.15, 982.0]); DLEG = [np.array(p) for p in ((-570.1, 983.0), (-565.9, 976.6), (-565.3, 986.6))]; DKR = (.24, .105, .078); DKB = (.30, .235, .175); RDS = (.46, .030, .026)
 def dalpre(s):
-    cut = lambda g: g.buffer(0).difference(unary_union([P['ROAD'], P['WALK']])).difference(P['BL']); s.clear.append(DSQ.buffer(-.1)); s.surf.append(('slab', cut(DSQ), (.285, .215, .165), -.6))
+    cut = lambda g: g.buffer(0).difference(RWU()).difference(P['BL']); s.clear.append(DSQ.buffer(-.1)); s.surf.append(('slab', cut(DSQ), (.285, .215, .165), -.6))
     [s.surf.append(('grass', cut(g), (.088, .125, .040), -2)) for g in DLAWN]; s.surf.append(('bed' if 0 else 'grass', cut(DPL), (.050, .080, .028), -3)); c = np.array(DPL.centroid.coords[0]); q = lambda r: Polygon([tuple(c + np.array([.86, .51]) * a * r + np.array([-.51, .86]) * b * r) for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))])
     for r0, r1, col in ((9.6, 10.5, DKR), (7.0, 7.9, DKR), (4.4, 5.3, DKR)): s.surf.append(('mono', cut(q(r1).difference(q(r0))).intersection(DSQ.buffer(-.3)), col, -1.5))
     u = np.array([-.716, -.698]); n = np.array([-.698, .716]); a = np.array([-556.5, 1001.2])                    # darker bands of blocks across the pavement side
@@ -66,7 +66,7 @@ def dalpark(s):
     for x, z, h in ((-547, 999, 7), (-541, 1007, 7.6), (-534, 1013, 8.2), (-527, 1019, 8), (-523, 1010, 7.4), (-530, 1004, 6.8), (-538, 1000, 6.4), (-531, 1011, 7)): s.free_tree((x, z), (6, 0, 6, 2)[int(-x) % 4], h)
     for nm, p in (('swing', (-541.5, 1002.5)), ('slide', (-536.0, 1006.0))): s.inside(*p) and s.thing(nm, np.array(p), np.array([.86, .51]))
 _pre5, _things5 = paulpre, paulthings
-def paulpre(s): _pre5(s); DSQ.intersects(s.big) and dalpre(s); DPK.intersects(s.big) and s.surf.append(('grass', DPK.difference(unary_union([P['ROAD'], P['WALK']])), (.082, .115, .038), -1))
+def paulpre(s): _pre5(s); DSQ.intersects(s.big) and dalpre(s); DPK.intersects(s.big) and s.surf.append(('grass', DPK.difference(RWU()), (.082, .115, .038), -1))
 def paulthings(s): _things5(s); DSQ.buffer(20).intersects(s.big) and dalthings(s); DPK.intersects(s.big) and dalpark(s)
 
 DWST = Polygon([(-540, 1041), (-506, 1069), (-514, 1074), (-530, 1078), (-545, 1052)])
@@ -97,7 +97,7 @@ MPARK = Polygon([(407, 1218), (433.5, 1223.6), (432.8, 1232.9), (407, 1226.3)])
 _pre7, _things7 = paulpre, paulthings
 def paulpre(s):
     _pre7(s)
-    if MPARK.intersects(s.big): s.surf.append(('tar', MPARK.buffer(0).difference(unary_union([P['ROAD'], P['WALK']])), (.125, .125, .13), -2)); s.surf.append(('grass', Polygon([(394.6, 1214.5), (406.6, 1217.8), (406.6, 1224), (395, 1219)]).difference(unary_union([P['ROAD'], P['WALK']])), (.090, .130, .042), -1))
+    if MPARK.intersects(s.big): s.surf.append(('tar', MPARK.buffer(0).difference(RWU()), (.125, .125, .13), -2)); s.surf.append(('grass', Polygon([(394.6, 1214.5), (406.6, 1217.8), (406.6, 1224), (395, 1219)]).difference(RWU()), (.090, .130, .042), -1))
 def paulthings(s):
     _things7(s); [thicket(s, g, sd) for g, sd in WOODS8]
     if MPARK.buffer(20).intersects(s.big):

@@ -60,10 +60,10 @@ def heras(s, a, b):
         s.w.solids.append([list(map(float, p)), list(map(float, q))])
 BARN, GREYF, BRNF = (.40, .29, .18), (.135, .150, .165), (.135, .090, .060)
 def knoxpre(s):
-    W = s.w; cut = lambda g: g.buffer(0).difference(unary_union([P['ROAD'], P['WALK']])).difference(P['BL'])
+    W = s.w; cut = lambda g: g.buffer(0).difference(RWU()).difference(P['BL'])
     s.surf += [('grass', cut(_KGREEN), (.080, .108, .036), -.5), ('tar', cut(Polygon([(951, 2192), (1023, 2256.6), (1027, 2252.8), (954.6, 2187.6)])), (.118, .113, .106), 2), ('tar', cut(Polygon([(1024.6, 2256.0), (1050, 2227.5), (1045.4, 2224.4), (1021, 2251)])), (.118, .113, .106), 2)]
     for cen, sg in (((1001.8, 2259.8), -1), ((976.7, 2237.6), -1), ((951.7, 2215.2), 1)):           # slabs to the close doors
-        u, d = np.array([.756, .6545]), np.array([-.6545, .756]); q = np.array(cen) + u * sg * 2.45 * S - d * 6.3 * S; s.surf.append(('slab', LineString([tuple(q), tuple(q - d * 8.)]).buffer(.62, cap_style=2).difference(unary_union([P['ROAD'], P['WALK']])), (.20, .195, .185), -1))
+        u, d = np.array([.756, .6545]), np.array([-.6545, .756]); q = np.array(cen) + u * sg * 2.45 * S - d * 6.3 * S; s.surf.append(('slab', LineString([tuple(q), tuple(q - d * 8.)]).buffer(.62, cap_style=2).difference(RWU()), (.20, .195, .185), -1))
     for g in (Polygon([(847, 2109.5), (851.5, 2106.5), (865.3, 2118), (861, 2121), (859.5, 2119.2)]), Polygon([(841.6, 2114.2), (846.8, 2109), (850.3, 2106.8), (846, 2107.6), (832, 2108.4), (832, 2116)]), Polygon([(852.4, 2097.6), (855.7, 2100.7), (870, 2113.4), (873, 2116), (871, 2117), (851.5, 2100)]), Polygon([(853, 2094.6), (860.4, 2095.4), (855.8, 2100.6), (851.4, 2098.4)])): s.surf.append(('grass', cut(g), (.085, .122, .036), -.5))
     # St Andrews Way: beds behind the pavement, staked trees, a clipped hedge, boards from the gable
     bw = _SAW['w'] + 1.95 * S; bed(s, [tuple(saw(e, bw + .42)) for e in np.linspace(5.2, 15.5, 8)], .8, seed=5); bed(s, [(847.0, 2108.4), (844, 2108.6), (840.6, 2108.8)], seed=6); bed(s, [tuple(saw(e, -bw - .42)) for e in np.linspace(5.5, 21.5, 11)], .8, seed=7); s.hedge([np.array(p) for p in ((839.2, 2109.3), (834.5, 2109.6), (829.8, 2109.9))], 1.55, random.Random(4)); s.hedge([np.array(p) for p in ((860.0, 2094.7), (853.5, 2094.5))], 2.0, random.Random(4)); s.panels('tim', [(837.2, 2099.9), (829.4, 2100.3), (829.4, 2090.5)], 1.75, 1.8, BARN)

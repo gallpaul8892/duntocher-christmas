@@ -14,7 +14,7 @@ if _pan6: Tile.panels = _panels6
 _pre8, _things8 = paulpre, paulthings
 def paulpre(s):
     _pre8(s)
-    if GYARD.intersects(s.big): g = GYARD.difference(unary_union([P['ROAD'], P['WALK']])).difference(P['BL']); s.clear.append(GYARD); s.surf.append(('tar', g, (.158, .152, .145), -2))
+    if GYARD.intersects(s.big): g = GYARD.difference(RWU()).difference(P['BL']); s.clear.append(GYARD); s.surf.append(('tar', g, (.158, .152, .145), -2))
     if GMID.intersects(s.big): s.clear.append(GMID)
     if GMD2.intersects(s.big):
         g = GMD2.difference(P['ROAD']).buffer(-.22)
