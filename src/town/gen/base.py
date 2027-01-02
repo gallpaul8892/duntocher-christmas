@@ -189,8 +189,29 @@ def _ground3():
     for k in ('PATH', 'TRAIL'): g[k] = g[k].difference(WIDZ.intersection(unary_union([rd, wk])))
     Z, rd, wk = cached('frontage', _frontages); g['ROAD'] = g['ROAD'].difference(Z).union(rd).buffer(.02).buffer(-.02).difference(MEDP); g['PAVE'] = g['PAVE'].difference(Z).union(wk).difference(g['ROAD']).buffer(-.05).buffer(.05); g['PATH'] = g['PATH'].difference(rd)
     return g
+# stretches with grass at the edge of the road and the footpath behind it, or no footpath at all: checked against street pictures
+VERG4 = [('Glasgow Road', (768, -45), (1037, -42), 'S'), ('Glasgow Road', (1037, -42), (1078, -45), 'S', 1), ('Glasgow Road', (1022, -41), (1445, -160), 'N'), ('Great Western Road', (-1085, -44), (-812, -17), 'N'), ('Faifley Road', (600, -112), (617, -192), 'W'), ('Faifley Road', (604, -122), (628, -310), 'E'), ('Argyll Road', (694, 1895), (661, 2022), 'E'), ('Argyll Road', (690, 1905), (664, 2012), 'W')]
+def _verge4():
+    from shapely.ops import substring
+    Z, K = [], []
+    for nm, a, b, sd, *mk in VERG4:
+        box = LineString([a, b]).buffer(70)
+        for r in ROADS:
+            if r['name'] != nm or r['tun'] or not r['line'].intersects(box): continue
+            l = LineString(np.array(r['line'].coords)[:, :2]); d0, d1 = sorted((l.project(Point(a)), l.project(Point(b))))
+            if d1 - d0 < 3: continue
+            g = substring(l, d0, d1); c = np.array(g.coords); u = c[-1] - c[0]; n = np.array([-u[1], u[0]]); k = n @ dict(N=(0, -1), S=(0, 1), E=(1, 0), W=(-1, 0))[sd]
+            if g.distance(LineString([a, b])) > 30: continue
+            oth = unary_union([q['line'].buffer(q['w'] + 2.6, cap_style=2) for q in ROADS if q is not r and q['name'] != nm and q['line'].intersects(box) and not q['tun'] and not q['br']] + [Point(0, 1e5).buffer(1)])
+            E_ = []; sg = 1 if k > 0 else -1
+            for d in np.linspace(0, g.length, max(2, int(g.length / 2.5))): p = np.array(g.interpolate(d).coords[0]); u = np.array(g.interpolate(min(g.length, d + 1)).coords[0]) - np.array(g.interpolate(max(0, d - 1)).coords[0]); n = np.array([-u[1], u[0]]) / np.hypot(*u) * sg; E_.append((p + n * (r['w'] - .3), p + n * (r['w'] + 1.95 * S + .12)))
+            Z.append(unary_union([Polygon([a_[0], b_[0], b_[1], a_[1]]).buffer(.01) for a_, b_ in zip(E_, E_[1:])]).difference(oth))
+            if mk: o_ = [a_[0] + (a_[1] - a_[0]) / np.linalg.norm(a_[1] - a_[0]) * 2.55 for a_ in E_]; K.append(LineString(o_).buffer(.68, cap_style=2))      # a footpath of its own behind the grass
+    return unary_union(Z), unary_union(K + [Point(0, 1e5).buffer(.1)])
+def _ground4():
+    g = dict(cached('ground3', _ground3)); z, k4 = cached('verge4', _verge4); zz = z.buffer(3.); g['PAVE'] = unary_union([g['PAVE'].difference(zz), g['PAVE'].intersection(zz).difference(z).buffer(-.12).buffer(.12), k4.difference(P['BL']).difference(g['ROAD'])]); g['PATH'] = g['PATH'].difference(k4); return g
 def ground_polys():
-    if not _GP: _GP.update(cached('ground3', _ground3))
+    if not _GP: _GP.update(cached('ground4', _ground4))
     return dict(_GP)
 # ------------------------------------------------ water, woods, open land
 def _nature():
