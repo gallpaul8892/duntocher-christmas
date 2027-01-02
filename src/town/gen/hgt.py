@@ -93,6 +93,17 @@ def _lower(B):
 for b, s in zip(bld.BLD, R_['blds']): b['seg'] = s
 for b in bld.BLD:                                                               # one added since the survey was levelled stands on the ground in front of it
     if 'seg' not in b: q = b['cen'] + b['d'] * (b['ext'] + 2.5); b['seg'] = [(-b['L'] / 2, b['L'] / 2, float(H[int(q[1] - HZ), int(q[0] - HX)]))]
+def _repad(ids, x0, z0, x1, z1):
+    """a few buildings put at a level of their own after the survey was levelled: every one stands at the street in front of it, and the ground between is run smoothly again"""
+    G = ground_polys(); bx = sbox(x0, z0, x1, z1); sl = (slice(z0 - HZ, z1 - HZ), slice(x0 - HX, x1 - HX)); h = H[sl].astype(float).copy(); gx, gz = np.meshgrid(np.arange(x0, x1, 1.), np.arange(z0, z1, 1.)); from shapely import contains_xy as cxy; hard = unary_union([G['ROAD'].intersection(bx), G['PAVE'].intersection(bx)]).buffer(.4); fix = cxy(hard, gx, gz); fix[0], fix[-1], fix[:, 0], fix[:, -1] = True, True, True, True; B_ = [b for b in bld.BLD if b['id'] in ids]
+    for b in bld.BLD:
+        if b['id'] not in ids and b['poly'].intersects(bx): fix |= cxy(b['poly'].buffer(.6), gx, gz)
+    T = cKDTree(np.stack([gx[fix], gz[fix]], 1)); vf = h[fix]
+    for b in B_: q = b['cen'] + b['d'] * (b['ext'] + 2.5); k = T.query(q)[1]; y = float(vf[k]) + .06; b['seg'] = [(-b['L'] / 2, b['L'] / 2, y)]
+    for b in sorted(B_, key=lambda b: -b['seg'][0][2]): m = cxy(b['poly'].buffer(.9), gx, gz) & ~cxy(hard, gx, gz); h[m] = b['seg'][0][2]; fix |= m
+    for _ in range(900): n = h.copy(); n[1:-1, 1:-1] = (h[:-2, 1:-1] + h[2:, 1:-1] + h[1:-1, :-2] + h[1:-1, 2:]) / 4; h = np.where(fix, h, n)
+    H[sl] = h.astype(H.dtype)
+_repad((1389917115, 1389917116, 9100000101, 9100000102, 9100000103, 9100000104, 9100000105, 9100000106), -1722, 222, -1632, 292)
 _SW, _ST = SHELF['wall'], SHELF['ter']; from shapely import prepare as _prep; _prep(_ST); _SB = (418, -112, 504, -62)
 _WL = [(_SW, _ST, _SB)] + [(l, t, (l.bounds[0] - 1.6, l.bounds[1] - 1.6, l.bounds[2] + 1.6, l.bounds[3] + 1.6)) for l, t, *_ in TWALL]; [_prep(t) for _, t, _ in _WL]
 def _side(x, z):

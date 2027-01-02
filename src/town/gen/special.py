@@ -349,6 +349,8 @@ exec(open(HERE + '/cbpaul16.py').read())
 exec(open(HERE + '/cbpaul17.py').read())
 exec(open(HERE + '/cbpaul18.py').read())
 exec(open(HERE + '/cbpaul19.py').read())
+exec(open(HERE + '/cbpaul20.py').read())
+exec(open(HERE + '/cbpaul21.py').read())
 _dw = dwelling
 def dwelling(w, b):
     k = b['kind']; c = landwell(w, b) if b.get('new') or b['id'] in LANDM else None

@@ -176,10 +176,21 @@ def _ground2():
     g = dict(cached('ground', _merge)); g['ROAD'] = g['ROAD'].difference(MEDP).difference(VERGE); g['PAVE'] = g['PAVE'].union(P['WALK'].intersection(VERGE).difference(P['BL'])).buffer(.02).buffer(-.02).difference(g['ROAD'])
     if DECKF: g['ROAD'] = g['ROAD'].union(DECKF['R'].difference(P['BL'])).buffer(.03).buffer(-.03); g['PAVE'] = g['PAVE'].union(DECKF['P'].difference(P['BL'])).difference(g['ROAD']).buffer(-.05).buffer(.05); g['PATH'] = g['PATH'].difference(DECKF['P']); g['TRAIL'] = g['TRAIL'].difference(DECKF['P'])
     return g
+def _between2(f, ms):
+    A = f['line']; M = [m['line'] for m in ms]; q = []
+    for d in np.arange(0, A.length + .01, 2.): p = A.interpolate(min(d, A.length)); m = min(M, key=lambda l: l.distance(p)); e = m.interpolate(m.project(p)); q.append((p, e) if 5 < p.distance(e) < 15 else None)
+    return unary_union([Polygon([(a[0].x, a[0].y), (b[0].x, b[0].y), (b[1].x, b[1].y), (a[1].x, a[1].y)]).buffer(.02) for a, b in zip(q, q[1:]) if a and b])
+def _frontages():
+    """side roads that run along a dual carriageway: the strip between is grass with trees on it, its footpath at the edge of the main road"""
+    R = {r['id']: r for r in ROADS}; ms = [R[i] for i in (31725508, 31725509)]; Z = unary_union([_between2(R[i], ms) for i in (119336650, 119344117)]); core = unary_union([r['line'].buffer(r['w'], quad_segs=6) for r in ROADS if r['line'].intersects(Z.buffer(6)) and not r['tun']]).buffer(1.6).buffer(-1.6)
+    return Z, core.intersection(Z.buffer(.05)), Z.intersection(unary_union([m['line'].buffer(m['w'] + 1.5) for m in ms])).difference(core)
+def _ground3():
+    g = dict(cached('ground2', _ground2)); rd = P['ROAD'].intersection(WIDZ); wk = WIDW.difference(P['BL']); g['ROAD'] = g['ROAD'].union(rd).buffer(.02).buffer(-.02); g['PAVE'] = g['PAVE'].union(wk).difference(g['ROAD']).buffer(-.05).buffer(.05)
+    for k in ('PATH', 'TRAIL'): g[k] = g[k].difference(WIDZ.intersection(unary_union([rd, wk])))
+    Z, rd, wk = cached('frontage', _frontages); g['ROAD'] = g['ROAD'].difference(Z).union(rd).buffer(.02).buffer(-.02).difference(MEDP); g['PAVE'] = g['PAVE'].difference(Z).union(wk).difference(g['ROAD']).buffer(-.05).buffer(.05); g['PATH'] = g['PATH'].difference(rd)
+    return g
 def ground_polys():
-    if not _GP:
-        _GP.update(cached('ground2', _ground2)); g = _GP; rd = P['ROAD'].intersection(WIDZ); wk = WIDW.difference(P['BL']); g['ROAD'] = g['ROAD'].union(rd).buffer(.02).buffer(-.02); g['PAVE'] = g['PAVE'].union(wk).difference(g['ROAD']).buffer(-.05).buffer(.05)
-        for k in ('PATH', 'TRAIL'): g[k] = g[k].difference(WIDZ.intersection(unary_union([rd, wk])))
+    if not _GP: _GP.update(cached('ground3', _ground3))
     return dict(_GP)
 # ------------------------------------------------ water, woods, open land
 def _nature():
