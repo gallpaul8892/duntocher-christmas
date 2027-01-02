@@ -58,6 +58,7 @@ for _i in (1381368684, 1381368686, 1381368687, 1381368689, 1381368690): _T20[_i]
 # ---- Cochno Road: white cottages under dark slate-coloured tiles on the one side, bungalows with dormers on the other
 _SLK = (.066, .068, .075)
 def l_coch24(c):
+    c.b = dict(c.b, rc=None)
     for i, R_ in enumerate(c.R):
         L_, D_ = R_[1] - R_[0], R_[3] - R_[2]
         if min(L_, D_) < 7.2 and i == 0 and len(c.R) == 1: one_storey(c, *R_, True, mat='harl', col=WHT20, roofmat='tile', roofc=_SLK, hip=False, pitch=.62, chmat='harl', chcol=WHT20)
@@ -65,6 +66,7 @@ def l_coch24(c):
     return c
 for _i in (1386664868, 1386664873, 1386664874, 1386664875, 1386664876, 1386665067, 1386665068, 1386665069, 1386665070, 1386665071): LANDM[_i] = l_coch24
 def l_bdor24(c):
+    c.b = dict(c.b, rc=None)
     for i, R_ in enumerate(c.R): one_storey(c, *R_, i == 0, mat='harl', col=(.55, .535, .49), roofmat='tile', roofc=(.085, .078, .076), hip=False, pitch=.72, bay=1, dorm=1 if i == 0 else 0, chmat='harl', chcol=(.42, .40, .36), low=('brick', (.23, .10, .07), .5))
     return c
 for _i in (1387354414, 1387354415, 1387354416): LANDM[_i] = l_bdor24
